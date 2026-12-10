@@ -36,8 +36,8 @@ class CardActions {
   final ValueChanged<TrendItem>? onTrendDraft;
   final ValueChanged<ProactiveAlertItem>? onAlertAction;
   final ValueChanged<ProactiveAlertItem>? onAlertMute;
-  final VoidCallback? onSavePlan;
-  final VoidCallback? onPreorder;
+  final ValueChanged<ForecastCardData>? onSavePlan;
+  final ValueChanged<ForecastCardData>? onPreorder;
   final VoidCallback? onUndo;
   final VoidCallback? onEditRule;
   final VoidCallback? onEditDraft;

@@ -8,9 +8,9 @@
 
 ## 0. Lokasi Kerja (WAJIB)
 
-| Bagian | Folder kerja |
-|---|---|
-| **Frontend** (Flutter) | `D:\Ikatara-CLIENT` |
+| Bagian                               | Folder kerja           |
+| ------------------------------------ | ---------------------- |
+| **Frontend** (Flutter)         | `D:\Ikatara-CLIENT`  |
 | **Backend** (Express + Prisma) | `D:\Ikatara-BACKEND` |
 
 1. Frontend **hanya** di `D:\Ikatara-CLIENT`, backend **hanya** di `D:\Ikatara-BACKEND`.
@@ -26,7 +26,9 @@
 ## 1. Konsep Produk
 
 ### 1.1 Ringkasan
+
 **Ikatera** adalah **asisten agen AI berbasis chat** untuk pengrajin dan penjual UMKM yang berjualan di **beberapa marketplace sekaligus** (Shopee, Tokopedia, TikTok Shop). Dari satu percakapan, penjual bisa:
+
 1. Melihat **omzet** per bulan dan per penjualan, per marketplace maupun gabungan.
 2. Melihat **produk terlaris** di tiap marketplace.
 3. Menerima **pesanan masuk secara real-time**. Agen **bertanya ke penjual apakah stoknya ada**, lalu menindaklanjuti (terima pesanan, update stok).
@@ -36,20 +38,24 @@
 7. **Aturan toko & tingkat otonomi:** penjual menetapkan aturan yang wajib dipatuhi agen dan memilih seberapa banyak aksi yang boleh dijalankan otomatis.
 
 ### 1.2 Pengguna utama
+
 Pengrajin/penjual UMKM (fokus awal: pengrajin NTT) yang punya toko di 2–3 marketplace, literasi digital rendah–menengah, dan kewalahan membuka banyak Seller Centre.
 
 ### 1.3 Positioning
+
 > *"Ikatera adalah asisten toko yang bisa diajak ngobrol: satu tempat untuk semua toko marketplace kamu. Dia memantau pesanan, menghitung omzet, membaca tren pasar, dan mengerjakan tugasnya, dengan keputusan tetap di tanganmu."*
 
 ### 1.4 Kenapa ini bukan sekadar chatbot (WAJIB dipenuhi, sesuai guideline lomba)
-| Kriteria lomba | Cara Ikatera memenuhinya |
-|---|---|
+
+| Kriteria lomba             | Cara Ikatera memenuhinya                                                                                                                                              |
+| -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Bukan sekadar respons teks | Setiap jawaban berasal dari **data toko** lewat tool, dan banyak alur berakhir dengan **aksi**: update stok, terima pesanan, buat draf produk, ubah harga |
-| Tool calling | Agen memanggil adapter marketplace, query database, dan service perhitungan omzet |
-| Pemecahan tugas | Perintah seperti *"siapkan tokoku untuk tren bulan ini"* dipecah jadi: cek tren → cek produk yang sudah ada → cek stok → susun draf → minta persetujuan |
-| Human-in-the-loop | Semua aksi yang mengubah toko di marketplace **wajib disetujui** penjual lewat kartu persetujuan (kecuali aksi MEDIUM yang diizinkan aturan toko, lihat Alur 7) |
+| Tool calling               | Agen memanggil adapter marketplace, query database, dan service perhitungan omzet                                                                                     |
+| Pemecahan tugas            | Perintah seperti *"siapkan tokoku untuk tren bulan ini"* dipecah jadi: cek tren → cek produk yang sudah ada → cek stok → susun draf → minta persetujuan         |
+| Human-in-the-loop          | Semua aksi yang mengubah toko di marketplace **wajib disetujui** penjual lewat kartu persetujuan (kecuali aksi MEDIUM yang diizinkan aturan toko, lihat Alur 7) |
 
 ### 1.5 Kenapa butuh sistem ini, bukan AI biasa (ChatGPT/Gemini)
+
 AI biasa **tidak punya akses** ke data toko, **tidak bisa memantau** pesanan masuk, **lupa** setelah chat ditutup, dan **tidak bisa bertindak** di marketplace. Ikatera terhubung ke semua toko, menyimpan riwayat, memantau terus-menerus, dan mengeksekusi aksi.
 
 ---
@@ -57,11 +63,13 @@ AI biasa **tidak punya akses** ke data toko, **tidak bisa memantau** pesanan mas
 ## 2. Strategi Akses Data Marketplace (PENTING, dibaca sebelum coding)
 
 ### 2.1 Kenyataan
+
 - API resmi Shopee (Shopee Open Platform) dan Tokopedia/TikTok Shop (TikTok Shop Partner Center) **membutuhkan pendaftaran partner dan persetujuan**, dan Shopee bisa mensyaratkan volume pesanan atau tier penjual tertentu. Ini **tidak realistis** didapat selama periode lomba.
 - API penjual hanya memberi data **toko sendiri**. Data **tren pasar** (produk yang sedang hype) **tidak tersedia** lewat API penjual.
 - **Scraping marketplace dilarang** (ketentuan layanan marketplace + aturan lomba).
 
 ### 2.2 Solusi: Marketplace Simulator + Adapter Pattern
+
 1. Backend punya **antarmuka adapter** yang sama untuk semua marketplace:
    ```ts
    interface MarketplaceAdapter {
@@ -82,18 +90,20 @@ AI biasa **tidak punya akses** ke data toko, **tidak bisa memantau** pesanan mas
 6. Setiap layar dan jawaban yang memakai data simulasi memberi label kecil **"Mode simulasi"**. Hal ini juga ditulis di README, proposal, dan pitch deck.
 
 ### 2.3 Mode Impor Laporan (data toko asli, tanpa API)
+
 1. Penjual mengunggah file laporan pesanan (CSV/XLSX) hasil ekspor dari Seller Centre masing-masing marketplace.
 2. Backend punya **parser per marketplace** + **pemetaan kolom fleksibel** (kolom dicocokkan berdasarkan nama, dengan layar konfirmasi pemetaan bila ada kolom yang tidak dikenali). Sediakan juga **template CSV Ikatera** sebagai format cadangan.
 3. Format kolom ekspor asli **harus dicek dari contoh file sungguhan** (toko milik anggota tim/kenalan, dengan izin tertulis). **Jangan menebak** nama kolom.
-4. Data hasil impor ditandai `source = IMPORTED` dan label **"Data impor · diunggah <tanggal>"** di UI. Data impor dipakai untuk analisis, omzet, dan prediksi. **Aksi ke marketplace** (stok, harga, pesanan) untuk toko mode impor hanya berupa **saran/checklist manual**, karena tidak ada koneksi tulis.
+4. Data hasil impor ditandai `source = IMPORTED` dan label **"Data impor · diunggah <tanggal></tanggal>"** di UI. Data impor dipakai untuk analisis, omzet, dan prediksi. **Aksi ke marketplace** (stok, harga, pesanan) untuk toko mode impor hanya berupa **saran/checklist manual**, karena tidak ada koneksi tulis.
 5. Data pribadi pembeli di file impor (nama, alamat, HP) **dibuang atau disamarkan saat impor** dan tidak disimpan.
 
 ### 2.4 Mode Koneksi Toko
-| Mode | Baca data | Aksi ke marketplace | Status lomba |
-|---|---|---|---|
-| `SIMULATED` | ✅ | ✅ (ke simulator) | Dipakai untuk demo real-time |
-| `IMPORTED` | ✅ (dari file) | ❌ hanya saran manual | Dipakai untuk analisis data asli |
-| `LIVE` | ✅ | ✅ | Stub; aktif setelah persetujuan partner API resmi |
+
+| Mode          | Baca data      | Aksi ke marketplace   | Status lomba                                      |
+| ------------- | -------------- | --------------------- | ------------------------------------------------- |
+| `SIMULATED` | ✅             | ✅ (ke simulator)     | Dipakai untuk demo real-time                      |
+| `IMPORTED`  | ✅ (dari file) | ❌ hanya saran manual | Dipakai untuk analisis data asli                  |
+| `LIVE`      | ✅             | ✅                    | Stub; aktif setelah persetujuan partner API resmi |
 
 Tim **boleh mendaftar** ke Shopee Open Platform / TikTok Shop Partner Center secara paralel, tetapi **tidak boleh bergantung** padanya untuk submission.
 
@@ -102,26 +112,30 @@ Tim **boleh mendaftar** ke Shopee Open Platform / TikTok Shop Partner Center sec
 ## 3. Perintah Chat
 
 ### 3.1 Format perintah singkat (slash command)
+
 ```
 /ikatera@<MARKETPLACE>/<NAMA_TOKO>/<NAMA_PRODUK>
 ```
+
 Semua bagian setelah `@` **opsional**, dibaca dari kiri ke kanan:
 
-| Contoh | Arti |
-|---|---|
-| `/ikatera` | Ringkasan semua toko di semua marketplace |
-| `/ikatera@semua` | Sama dengan di atas |
-| `/ikatera@shopee` | Ringkasan semua toko di Shopee |
-| `/ikatera@shopee/TenunMamaRia` | Ringkasan toko TenunMamaRia di Shopee |
-| `/ikatera@shopee/TenunMamaRia/Selendang Sumba` | Detail satu produk di toko tersebut |
+| Contoh                                           | Arti                                      |
+| ------------------------------------------------ | ----------------------------------------- |
+| `/ikatera`                                     | Ringkasan semua toko di semua marketplace |
+| `/ikatera@semua`                               | Sama dengan di atas                       |
+| `/ikatera@shopee`                              | Ringkasan semua toko di Shopee            |
+| `/ikatera@shopee/TenunMamaRia`                 | Ringkasan toko TenunMamaRia di Shopee     |
+| `/ikatera@shopee/TenunMamaRia/Selendang Sumba` | Detail satu produk di toko tersebut       |
 
 Aturan parser:
+
 1. `MARKETPLACE` tidak peka huruf besar/kecil. Nilai valid: `shopee`, `tokopedia`, `tiktok` (alias `tiktokshop`), `semua`.
 2. Nama toko/produk dicocokkan dengan **pencarian mirip (fuzzy match)**. Kalau ada lebih dari satu kecocokan, agen **menanyakan** pilihan dalam bentuk tombol.
 3. Kalau tidak ditemukan, agen membalas dengan saran yang paling mirip, **tidak menebak**.
 4. Parser berjalan di **backend** (deterministik, ada unit test), **bukan** ditebak oleh LLM.
 
 ### 3.2 Bahasa bebas tetap didukung
+
 Pengguna dengan literasi digital rendah tidak wajib menghafal format. Kalimat seperti *"berapa omzet Shopee bulan ini?"* atau *"ada pesanan baru?"* diproses agen dengan function calling. UI menyediakan **autocomplete** untuk slash command dan **kartu saran / chip** untuk pertanyaan umum.
 
 ---
@@ -129,11 +143,14 @@ Pengguna dengan literasi digital rendah tidak wajib menghafal format. Kalimat se
 ## 4. Fitur & Alur Agen
 
 ### Alur 1: Ringkasan toko & omzet
+
 `/ikatera@shopee/TenunMamaRia` → agen memanggil `get_sales_summary` + `get_top_products` → membalas dengan **kartu ringkasan** (omzet bulan ini vs bulan lalu, jumlah pesanan, rata-rata nilai per penjualan, 5 produk terlaris).
+
 - **Semua angka dihitung di `services/sales.ts`**, bukan oleh LLM.
 - LLM hanya merangkum dan menjelaskan dalam bahasa awam.
 
 ### Alur 2: Pesanan masuk real-time + konfirmasi stok (alur utama demo)
+
 1. Pesanan baru masuk dari adapter → backend menyimpan dan membuat **notifikasi proaktif** di chat.
 2. Agen mengecek stok di database. Kalau stok tercatat cukup, agen tetap **bertanya ke penjual** karena stok fisik bisa berbeda: *"Ada pesanan 2 Selendang Sumba dari Shopee. Stok tercatat 3. Barangnya ada?"* dengan tombol **Ada / Habis / Ada sebagian**.
 3. Berdasarkan jawaban, agen menyusun rencana:
@@ -143,6 +160,7 @@ Pengguna dengan literasi digital rendah tidak wajib menghafal format. Kalimat se
 4. Penjual menyetujui → agen mengeksekusi lewat adapter → hasil dicatat di riwayat aktivitas.
 
 ### Alur 3: Tren pasar & produk baru
+
 1. Perintah *"produk apa yang lagi hype?"* atau tombol "Lihat tren".
 2. Agen memecah tugas: `get_market_trends` → `get_store_products` (bandingkan dengan katalog penjual) → `find_trend_gaps` (tren yang **belum** dijual penjual, cocok dengan kategori/keahliannya).
 3. Agen membalas dengan 2–3 kartu saran: nama produk/kategori, marketplace tempat tren terjadi, indikator tren (mis. kenaikan penjualan kategori), **sumber + tanggal data**, dan alasan kenapa cocok untuk penjual ini.
@@ -150,9 +168,11 @@ Pengguna dengan literasi digital rendah tidak wajib menghafal format. Kalimat se
 5. Deskripsi buatan AI diberi label **"Dibuat dengan bantuan AI"** (sesuai kewajiban pencantuman promosi berbantuan AI dari Kemendag).
 
 ### Alur 4: Perintah tingkat tinggi (pemecahan tugas)
+
 Contoh: *"Siapkan tokoku untuk bulan depan."* Agen menampilkan **rencana bernomor** (cek omzet & produk lambat laku → cek tren → saran restok → draf produk baru → saran penyesuaian harga), lalu menjalankan langkah RENDAH secara otomatis dan berhenti di setiap langkah yang butuh persetujuan.
 
 ### Alur 5: Agen proaktif (monitor)
+
 1. **Job terjadwal** (`services/monitor.ts`) berjalan berkala (mis. tiap 15 menit; lebih cepat saat `DEMO_MODE=true`) dan memeriksa aturan pemicu **deterministik**:
    - **Batas waktu kirim:** pesanan belum dikirim dan batas kirim < 24 jam.
    - **Anomali penjualan:** penjualan 7 hari terakhir turun/naik > 30% dibanding rata-rata 4 minggu sebelumnya, per marketplace.
@@ -162,6 +182,7 @@ Contoh: *"Siapkan tokoku untuk bulan depan."* Agen menampilkan **rencana bernomo
 4. Pemicu dihitung oleh kode; LLM hanya menyusun kalimat dan menawarkan langkah berikutnya.
 
 ### Alur 6: Prediksi stok habis + rencana produksi
+
 1. Setiap produk punya `productionLeadDays` (berapa hari untuk membuat 1 batch) dan `batchSize`, diisi penjual saat menambah/mengedit produk.
 2. `services/forecast.ts` menghitung:
    - **Laju penjualan harian** = rata-rata bergerak 14 hari (gabungan semua marketplace), dengan fallback 30 hari bila data sedikit.
@@ -174,6 +195,7 @@ Contoh: *"Siapkan tokoku untuk bulan depan."* Agen menampilkan **rencana bernomo
 6. Model prediksi sengaja sederhana dan bisa dijelaskan di sesi tanya jawab. Model yang lebih canggih masuk roadmap.
 
 ### Alur 7: Aturan toko & tingkat otonomi
+
 1. **Aturan toko** (`StoreRule`) adalah batasan yang **wajib** dipatuhi agen, dicek oleh `services/rules-engine.ts` **sebelum** setiap aksi. Jenis aturan yang didukung (pilih dari template, bukan teks bebas):
    - `MIN_PRICE`: harga produk/kategori tidak boleh di bawah nilai tertentu.
    - `MAX_PRICE_CHANGE_PCT`: perubahan harga maksimal X% sekali ubah.
@@ -193,34 +215,35 @@ Contoh: *"Siapkan tokoku untuk bulan depan."* Agen menampilkan **rencana bernomo
 
 ## 5. Registry Tool & Tingkat Risiko
 
-| Tool | Risiko | Fungsi |
-|---|---|---|
-| `parse_command` | (kode, bukan tool LLM) | Parser slash command |
-| `import_sales_report` | (kode, bukan tool LLM) | Parser file laporan impor |
-| `list_connected_stores` | LOW | Daftar toko terhubung per marketplace |
-| `get_sales_summary` | LOW | Omzet per periode/marketplace/toko/produk (service deterministik) |
-| `get_top_products` | LOW | Produk terlaris per marketplace |
-| `get_orders` | LOW | Pesanan berdasarkan status |
-| `get_stock` | LOW | Stok tercatat per produk & marketplace |
-| `get_store_products` | LOW | Katalog produk penjual (dipakai Alur 3 untuk dibandingkan dengan tren) |
-| `ask_seller_stock_confirmation` | LOW | Mengirim pertanyaan stok dengan tombol jawaban |
-| `get_market_trends` | LOW | Data tren dari tabel `MarketTrend` (dengan sumber) |
-| `find_trend_gaps` | LOW | Bandingkan tren dengan katalog penjual |
-| `create_listing_draft` | LOW | Simpan draf produk di Ikatera (belum ke marketplace) |
-| `get_shipping_deadlines` | LOW | Pesanan yang mendekati batas waktu kirim |
-| `get_sales_anomalies` | LOW | Hasil deteksi anomali penjualan (service) |
-| `forecast_stockout` | LOW | Perkiraan hari stok habis per produk (service) |
-| `create_production_plan` | LOW | Simpan rencana produksi di Ikatera |
-| `get_store_rules` | LOW | Baca aturan toko & tingkat otonomi |
-| `accept_order` | **MEDIUM** | Terima pesanan di marketplace |
-| `update_stock` | **MEDIUM** | Ubah stok di satu/beberapa marketplace |
-| `set_preorder_mode` | **MEDIUM** | Tandai produk sebagai pre-order di marketplace |
-| `propose_store_rule` | **MEDIUM** | Usulkan aturan baru (aktif hanya setelah disetujui) |
-| `publish_listing` | **HIGH** | Pasang produk baru ke marketplace |
-| `update_price` | **HIGH** | Ubah harga produk aktif |
-| `reject_or_cancel_order` | **HIGH** | Tolak/batalkan pesanan |
+| Tool                              | Risiko                 | Fungsi                                                                 |
+| --------------------------------- | ---------------------- | ---------------------------------------------------------------------- |
+| `parse_command`                 | (kode, bukan tool LLM) | Parser slash command                                                   |
+| `import_sales_report`           | (kode, bukan tool LLM) | Parser file laporan impor                                              |
+| `list_connected_stores`         | LOW                    | Daftar toko terhubung per marketplace                                  |
+| `get_sales_summary`             | LOW                    | Omzet per periode/marketplace/toko/produk (service deterministik)      |
+| `get_top_products`              | LOW                    | Produk terlaris per marketplace                                        |
+| `get_orders`                    | LOW                    | Pesanan berdasarkan status                                             |
+| `get_stock`                     | LOW                    | Stok tercatat per produk & marketplace                                 |
+| `get_store_products`            | LOW                    | Katalog produk penjual (dipakai Alur 3 untuk dibandingkan dengan tren) |
+| `ask_seller_stock_confirmation` | LOW                    | Mengirim pertanyaan stok dengan tombol jawaban                         |
+| `get_market_trends`             | LOW                    | Data tren dari tabel `MarketTrend` (dengan sumber)                   |
+| `find_trend_gaps`               | LOW                    | Bandingkan tren dengan katalog penjual                                 |
+| `create_listing_draft`          | LOW                    | Simpan draf produk di Ikatera (belum ke marketplace)                   |
+| `get_shipping_deadlines`        | LOW                    | Pesanan yang mendekati batas waktu kirim                               |
+| `get_sales_anomalies`           | LOW                    | Hasil deteksi anomali penjualan (service)                              |
+| `forecast_stockout`             | LOW                    | Perkiraan hari stok habis per produk (service)                         |
+| `create_production_plan`        | LOW                    | Simpan rencana produksi di Ikatera                                     |
+| `get_store_rules`               | LOW                    | Baca aturan toko & tingkat otonomi                                     |
+| `accept_order`                  | **MEDIUM**       | Terima pesanan di marketplace                                          |
+| `update_stock`                  | **MEDIUM**       | Ubah stok di satu/beberapa marketplace                                 |
+| `set_preorder_mode`             | **MEDIUM**       | Tandai produk sebagai pre-order di marketplace                         |
+| `propose_store_rule`            | **MEDIUM**       | Usulkan aturan baru (aktif hanya setelah disetujui)                    |
+| `publish_listing`               | **HIGH**         | Pasang produk baru ke marketplace                                      |
+| `update_price`                  | **HIGH**         | Ubah harga produk aktif                                                |
+| `reject_or_cancel_order`        | **HIGH**         | Tolak/batalkan pesanan                                                 |
 
 **Alur keputusan eksekusi (di kode, urutan wajib):**
+
 1. `rules-engine` mengecek semua `StoreRule` → kalau melanggar: **tolak**, jelaskan ke penjual.
 2. Cek `riskLevel`:
    - LOW → jalankan.
@@ -237,20 +260,20 @@ Contoh: *"Siapkan tokoku untuk bulan depan."* Agen menampilkan **rencana bernomo
 
 ## 6. Tech Stack
 
-| Lapisan | Teknologi | Catatan |
-|---|---|---|
-| Mobile | **Flutter** (Dart, null-safety), Material 3 | Android; APK via **GitHub Releases** |
-| State | **Riverpod** | |
-| Routing | **go_router** | |
-| HTTP | **dio** | |
-| Grafik | Library chart Flutter (pilih satu, mis. `fl_chart`) | Kartu omzet |
-| Backend | **Node.js LTS + Express.js**, **TypeScript** | |
-| ORM | **Prisma ORM v7** | Prisma adalah ORM, bukan database |
-| Database | **Neon** (PostgreSQL serverless) | |
-| LLM | **Gemini API** via SDK **`@google/genai`** | Model lewat env |
-| Validasi | **zod** | |
-| Real-time | **Server-Sent Events (SSE)**, fallback polling 5 detik | Notifikasi pesanan masuk |
-| Deploy BE | **Vercel** (Vercel Functions, preset Express) | Aktif hingga **19 Januari 2027**; job berkala lewat Vercel Schedules |
+| Lapisan   | Teknologi                                                    | Catatan                                                                    |
+| --------- | ------------------------------------------------------------ | -------------------------------------------------------------------------- |
+| Mobile    | **Flutter** (Dart, null-safety), Material 3            | Android; APK via **GitHub Releases**                                 |
+| State     | **Riverpod**                                           |                                                                            |
+| Routing   | **go_router**                                          |                                                                            |
+| HTTP      | **dio**                                                |                                                                            |
+| Grafik    | Library chart Flutter (pilih satu, mis. `fl_chart`)        | Kartu omzet                                                                |
+| Backend   | **Node.js LTS + Express.js**, **TypeScript**     |                                                                            |
+| ORM       | **Prisma ORM v7**                                      | Prisma adalah ORM, bukan database                                          |
+| Database  | **Neon** (PostgreSQL serverless)                       |                                                                            |
+| LLM       | **Gemini API** via SDK **`@google/genai`**     | Model lewat env                                                            |
+| Validasi  | **zod**                                                |                                                                            |
+| Real-time | **Server-Sent Events (SSE)**, fallback polling 5 detik | Notifikasi pesanan masuk                                                   |
+| Deploy BE | **Vercel** (Vercel Functions, preset Express)          | Aktif hingga **19 Januari 2027**; job berkala lewat Vercel Schedules |
 
 Semua versi **dipin** di `pubspec.yaml` / `package.json` dan dicatat di README. **Cek dokumentasi resmi terbaru** sebelum memakai API library yang belum ada di kode.
 
@@ -259,6 +282,7 @@ Semua versi **dipin** di `pubspec.yaml` / `package.json` dan dicatat di README. 
 ## 7. Struktur Repositori
 
 ### Frontend: `D:\Ikatara-CLIENT`
+
 ```
 D:\Ikatara-CLIENT\
 ├── AGENTS.md
@@ -291,6 +315,7 @@ D:\Ikatara-CLIENT\
 ```
 
 ### Backend: `D:\Ikatara-BACKEND`
+
 ```
 D:\Ikatara-BACKEND\
 ├── AGENTS.md
@@ -348,6 +373,7 @@ D:\Ikatara-BACKEND\
 ```
 
 ### Kontrak API antar repositori
+
 - `D:\Ikatara-BACKEND\docs\api.md` adalah satu-satunya sumber kebenaran untuk endpoint, request, dan response.
 - Setiap kali endpoint berubah di backend, perbarui `docs/api.md` **sebelum** mengubah frontend.
 
@@ -356,6 +382,7 @@ D:\Ikatara-BACKEND\
 ## 8. Database (Prisma v7 + Neon)
 
 ### Koneksi
+
 - `DATABASE_URL` = Neon **pooled** connection (host mengandung `-pooler`) untuk runtime.
 - `DIRECT_URL` = Neon **direct** connection untuk Prisma CLI.
 - `prisma.config.ts`:
@@ -378,26 +405,28 @@ D:\Ikatara-BACKEND\
   ```
 
 ### Model inti
-| Model | Isi penting |
-|---|---|
-| `User` | Penjual pemilik akun |
-| `Store` | `marketplace` (enum), `name`, `mode` (`SIMULATED`/`IMPORTED`/`LIVE`), `userId`, `lastImportedAt` |
-| `Product` | Produk induk milik penjual (satu produk bisa dijual di beberapa toko), `productionLeadDays`, `batchSize` |
-| `Listing` | Produk di toko tertentu: `storeId`, `productId`, `externalId`, `price`, `stock`, `status` |
-| `ListingDraft` | Draf produk baru dari agen/penjual (belum dipasang), termasuk penanda konten AI |
-| `Order` / `OrderItem` | Pesanan per toko: status, total, waktu, batas kirim, `source` (`SIMULATED`/`IMPORTED`/`LIVE`) |
-| `ProductionPlan` | `productId`, `quantity`, `startBy`, `estimatedReadyAt`, `status` |
-| `StoreRule` | `userId`, `type` (enum template), `params` (JSON), `active`, `proposedByAgent`, `approvedAt` |
-| `AutonomySetting` | `userId`, `level` (`ALWAYS_ASK`/`BALANCED`/`FULL_TRUST`) |
-| `ProactiveAlert` | `type` (`SHIPPING_DEADLINE`/`SALES_ANOMALY`/`LOW_STOCK`), `payload`, `status`, `mutedUntil` |
-| `ImportJob` | `storeId`, `fileName`, `rowsImported`, `columnMapping` (JSON), `status`, `createdAt` |
-| `MarketTrend` | `marketplace`, `category`, `keyword`, `period`, `trendScore`, `growthPct`, `sourceUrl`, `checkedAt`, `isSynthetic` |
-| `Conversation` / `Message` | Riwayat chat, termasuk `cardType` + `cardPayload` (JSON) untuk kartu |
-| `AgentTask` / `AgentStep` | Perintah, rencana, dan setiap tool call |
-| `ApprovalRequest` | `toolName`, `args`, `riskLevel`, `summary`, `affectedMarketplaces`, `status`, `decidedAt` |
-| `AuditLog` | Semua aksi + siapa yang memutuskan (penjual, otomatis karena aturan, atau ditolak aturan) |
+
+| Model                          | Isi penting                                                                                                                          |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `User`                       | Penjual pemilik akun                                                                                                                 |
+| `Store`                      | `marketplace` (enum), `name`, `mode` (`SIMULATED`/`IMPORTED`/`LIVE`), `userId`, `lastImportedAt`                     |
+| `Product`                    | Produk induk milik penjual (satu produk bisa dijual di beberapa toko), `productionLeadDays`, `batchSize`                         |
+| `Listing`                    | Produk di toko tertentu: `storeId`, `productId`, `externalId`, `price`, `stock`, `status`                                |
+| `ListingDraft`               | Draf produk baru dari agen/penjual (belum dipasang), termasuk penanda konten AI                                                      |
+| `Order` / `OrderItem`      | Pesanan per toko: status, total, waktu, batas kirim, `source` (`SIMULATED`/`IMPORTED`/`LIVE`)                                |
+| `ProductionPlan`             | `productId`, `quantity`, `startBy`, `estimatedReadyAt`, `status`                                                           |
+| `StoreRule`                  | `userId`, `type` (enum template), `params` (JSON), `active`, `proposedByAgent`, `approvedAt`                             |
+| `AutonomySetting`            | `userId`, `level` (`ALWAYS_ASK`/`BALANCED`/`FULL_TRUST`)                                                                   |
+| `ProactiveAlert`             | `type` (`SHIPPING_DEADLINE`/`SALES_ANOMALY`/`LOW_STOCK`), `payload`, `status`, `mutedUntil`                            |
+| `ImportJob`                  | `storeId`, `fileName`, `rowsImported`, `columnMapping` (JSON), `status`, `createdAt`                                     |
+| `MarketTrend`                | `marketplace`, `category`, `keyword`, `period`, `trendScore`, `growthPct`, `sourceUrl`, `checkedAt`, `isSynthetic` |
+| `Conversation` / `Message` | Riwayat chat, termasuk `cardType` + `cardPayload` (JSON) untuk kartu                                                             |
+| `AgentTask` / `AgentStep`  | Perintah, rencana, dan setiap tool call                                                                                              |
+| `ApprovalRequest`            | `toolName`, `args`, `riskLevel`, `summary`, `affectedMarketplaces`, `status`, `decidedAt`                              |
+| `AuditLog`                   | Semua aksi + siapa yang memutuskan (penjual, otomatis karena aturan, atau ditolak aturan)                                            |
 
 ### Aturan
+
 1. Semua perubahan skema lewat `prisma migrate`.
 2. Uang = **integer rupiah**.
 3. Seed membuat: 1–2 akun demo, masing-masing dengan **3 toko** (Shopee, Tokopedia, TikTok Shop), 15–25 produk, riwayat pesanan **3 bulan** (supaya ada perbandingan omzet), data tren, `productionLeadDays` per produk (mis. tenun 21 hari, kopi 3 hari), dan beberapa skenario demo: produk yang stoknya tinggal sedikit, pesanan yang mendekati batas kirim, penurunan penjualan di satu marketplace, tren yang belum dijual penjual, serta 1 contoh file laporan impor sintetis.
@@ -409,6 +438,7 @@ D:\Ikatara-BACKEND\
 ## 9. Aturan Agen AI
 
 ### 9.1 Agent loop
+
 ```
 Pesan/perintah atau event (pesanan baru, pemicu monitor)
   → command-parser (kalau diawali /ikatera)
@@ -428,6 +458,7 @@ Pesan/perintah atau event (pesanan baru, pemicu monitor)
 ```
 
 ### 9.2 Aturan mutlak
+
 1. **Approval gate ditegakkan di kode backend.** Tool MEDIUM/HIGH **hanya** dieksekusi oleh handler `POST /approvals/:id/approve` setelah status `APPROVED` dicek di DB, **kecuali** tool MEDIUM yang diizinkan `rules-engine` + tingkat otonomi. LLM tidak bisa melewatinya.
 2. **LLM tidak menghitung angka.** Omzet, rata-rata, persentase, stok, prediksi, dan skor tren berasal dari service deterministik dengan unit test.
 3. **Tren wajib bersumber.** Agen selalu menyertakan sumber + tanggal data tren dan label "Mode simulasi" bila datanya sintetis. Kalau data tidak ada, katakan tidak ada, **jangan mengarang**.
@@ -439,6 +470,7 @@ Pesan/perintah atau event (pesanan baru, pemicu monitor)
 9. **Aksi otomatis selalu dilaporkan** ke penjual dan tercatat di riwayat aktivitas.
 
 ### 9.3 Integrasi Gemini
+
 - SDK `@google/genai`; model lewat env:
   - `GEMINI_MODEL_AGENT=gemini-3.8-flash`
   - `GEMINI_MODEL_LIGHT=gemini-3.5-flash-lite` (ringkasan, draf deskripsi)
@@ -449,6 +481,7 @@ Pesan/perintah atau event (pesanan baru, pemicu monitor)
 - **API key Gemini hanya di backend.** Tidak boleh ada di APK.
 
 ### 9.4 Real-time
+
 - Endpoint `GET /events` (SSE, butuh token) mengirim event: `order.created`, `approval.created`, `approval.decided`, `agent.step`, `alert.created`.
 - Flutter mendengarkan SSE saat aplikasi terbuka, dengan fallback polling 5 detik kalau koneksi SSE putus.
 - Pesanan baru dan pemicu monitor langsung memunculkan pesan proaktif dari agen di chat.
@@ -477,6 +510,7 @@ Pesan/perintah atau event (pesanan baru, pemicu monitor)
 ## 11. Aturan Mobile (Flutter)
 
 ### 11.1 Struktur & perilaku
+
 1. Struktur **feature-first**; tiap fitur punya `data/`, `application/`, `presentation/`.
 2. `API_BASE_URL` lewat `--dart-define`. **Tidak ada secret di APK.**
 3. **Layar utama = room chat layar penuh, tanpa bottom navigation.** Navigasi lain (Ringkasan, Persetujuan, Rencana produksi, Aturan toko, Riwayat aktivitas, Toko terhubung, Pengaturan) ada di **side drawer** yang dibuka dari ikon ☰ di kiri atas. Top bar: ☰ · "Ikatera" + pemilih cakupan toko ("Semua toko ▾") · lonceng notifikasi (badge) · avatar.
@@ -488,7 +522,7 @@ Pesan/perintah atau event (pesanan baru, pemicu monitor)
    - Saat agen bekerja: baris status (ikon agen beranimasi) yang bisa dibuka menjadi daftar langkah.
 5. Setiap `cardType` dari backend punya widget sendiri. Kartu yang tidak dikenal ditampilkan sebagai teks biasa (tidak crash).
 6. Input chat punya **autocomplete** `/ikatera@...` (marketplace → toko → produk) dan **chip** pertanyaan lanjutan.
-7. Komponen bersama: `ApprovalCard` (Setujui / Ubah / Tolak), `RiskBadge` (warna + ikon + label), `AgentStepTimeline` (bisa dibuka/tutup di dalam chat), `SimulationBadge`, `ImportedDataBadge` ("Data impor · <tanggal>"), `EmptyState`, `ErrorState`.
+7. Komponen bersama: `ApprovalCard` (Setujui / Ubah / Tolak), `RiskBadge` (warna + ikon + label), `AgentStepTimeline` (bisa dibuka/tutup di dalam chat), `SimulationBadge`, `ImportedDataBadge` ("Data impor · <tanggal></tanggal>"), `EmptyState`, `ErrorState`.
 8. Approval HIGH selalu memunculkan dialog konfirmasi kedua.
 9. Aksi yang dijalankan otomatis karena aturan tampil di chat dengan label **"Otomatis sesuai aturanmu"** + tombol "Batalkan" bila masih memungkinkan.
 10. Kartu prediksi selalu menampilkan kata **"Perkiraan"** dan dasar hitungannya.
@@ -497,26 +531,27 @@ Pesan/perintah atau event (pesanan baru, pemicu monitor)
 13. Bahasa UI: Indonesia sederhana; istilah teknis tidak tampil di UI penjual.
 
 ### 11.2 Identitas visual & warna
+
 Sumber identitas: `assets/icons/` (logo K Ikatera + app icon). Semua warna lewat token di `lib/app/theme.dart`; **jangan hard-code warna** di widget.
 
-| Token | Terang | Gelap |
-|---|---|---|
-| `bg` | `#F6F7FB` | `#0C1121` |
-| `surface` (kartu) | `#FFFFFF` | `#151B2E` |
-| `textPrimary` | `#0C1121` | `#EEF1F8` |
-| `textSecondary` | `#4A5168` | `#A9B0C6` |
+| Token                                 | Terang      | Gelap       |
+| ------------------------------------- | ----------- | ----------- |
+| `bg`                                | `#F6F7FB` | `#0C1121` |
+| `surface` (kartu)                   | `#FFFFFF` | `#151B2E` |
+| `textPrimary`                       | `#0C1121` | `#EEF1F8` |
+| `textSecondary`                     | `#4A5168` | `#A9B0C6` |
 | `primary` (tombol, link, tab aktif) | `#2B67E3` | `#46A4E8` |
-| `onPrimary` | `#FFFFFF` | `#0C1121` |
-| `secondary` (violet) | `#4E48DC` | `#9B93F5` |
-| `accentText` (oranye untuk teks) | `#A84B14` | `#F59A5C` |
-| `userBubble` | `#E6EEFC` | `#1E2A4A` |
-| `border` | `#E1E4EE` | `#252C42` |
+| `onPrimary`                         | `#FFFFFF` | `#0C1121` |
+| `secondary` (violet)                | `#4E48DC` | `#9B93F5` |
+| `accentText` (oranye untuk teks)    | `#A84B14` | `#F59A5C` |
+| `userBubble`                        | `#E6EEFC` | `#1E2A4A` |
+| `border`                            | `#E1E4EE` | `#252C42` |
 
-| Risiko (fg; latar = fg 12%) | Terang | Gelap | Ikon + label |
-|---|---|---|---|
-| LOW | `#0F7A5F` | `#2DD4A7` | centang · "Otomatis" |
-| MEDIUM | `#8A5A00` | `#F5B544` | tangan · "Perlu persetujuan" |
-| HIGH | `#B3261E` | `#F2836B` | perisai · "Konfirmasi ganda" |
+| Risiko (fg; latar = fg 12%) | Terang      | Gelap       | Ikon + label                  |
+| --------------------------- | ----------- | ----------- | ----------------------------- |
+| LOW                         | `#0F7A5F` | `#2DD4A7` | centang · "Otomatis"         |
+| MEDIUM                      | `#8A5A00` | `#F5B544` | tangan · "Perlu persetujuan" |
+| HIGH                        | `#B3261E` | `#F2836B` | perisai · "Konfirmasi ganda" |
 
 1. **Gradasi brand** `#46A4E8 → #4E48DC → #EE762F` **hanya** untuk logo, ikon agen, teks sapaan, dan splash.
 2. Oranye murni `#EE762F` dan biru langit `#46A4E8` **dilarang** untuk teks/tombol di mode terang (kontras di atas putih < 3). Oranye tidak dipakai untuk status, supaya tidak tertukar dengan warna risiko.
@@ -531,6 +566,7 @@ Sumber identitas: `assets/icons/` (logo K Ikatera + app icon). Semua warna lewat
 ## 12. Build, Rilis, Deploy
 
 **APK**
+
 1. Build dari `D:\Ikatara-CLIENT`: `flutter build apk --release --dart-define=API_BASE_URL=<url-backend-produksi>`
 2. Signing key (`.jks`, `key.properties`) **tidak di-commit**.
 3. Versi `1.0.0+1`, tag `v1.0.0` = versi submission.
@@ -538,12 +574,14 @@ Sumber identitas: `assets/icons/` (logo K Ikatera + app icon). Semua warna lewat
 5. Uji di minimal 1 HP Android fisik.
 
 **Backend**
+
 1. `prisma migrate deploy` saat deploy.
 2. `GET /health` OK, akun demo sudah di-seed, `DEMO_MODE=true` di lingkungan demo.
 3. Deploy di **Vercel**. Entrypoint `index.js` memakai hasil `npm run build` (transpilasi TS milik Vercel belum mendukung TypeScript 7); jangan menamai file `src/app.*`, `src/index.*`, atau `src/server.*` karena Vercel memilihnya lebih dulu. Fungsi bisa tidur saat sepi: job berkala (generator pesanan, monitor) dijalankan **Vercel Schedules** yang memanggil endpoint internal, bukan `setInterval`; koneksi SSE `/events` bisa ditutup platform, jadi klien wajib menyambung ulang (fallback polling 5 detik).
 4. Budget alert bila tier berbayar Gemini aktif.
 
 **Env (`D:\Ikatara-BACKEND\.env.example`)**
+
 ```
 NODE_ENV=development
 PORT=3000
@@ -594,6 +632,7 @@ AGENT_DAILY_LIMIT_PER_USER=50
 > Total ±3 menit; latih supaya pas. Kalau terlalu panjang, persingkat langkah 6.
 
 **Angka contoh yang dipakai bersama** (mockup, seed, dan video harus sama):
+
 - Aturan harga minimum tenun: **Rp200.000**; permintaan yang ditolak: "turunkan harga selendang jadi Rp150.000".
 - Selendang Tenun Sumba: stok 3, 4 terjual dalam 14 hari terakhir (±0,3/hari), habis ±10 hari lagi, waktu tenun 21 hari, batch 4 → produksi **terlambat**, saran tenun **12** lembar.
 - Penjualan Kopi Flores Bajawa di TikTok Shop turun **±32%** minggu ini.

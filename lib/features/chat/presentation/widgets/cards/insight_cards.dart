@@ -82,8 +82,8 @@ class ForecastCard extends StatelessWidget {
   const ForecastCard({super.key, required this.data, this.onSavePlan, this.onPreorder});
 
   final ForecastCardData data;
-  final VoidCallback? onSavePlan;
-  final VoidCallback? onPreorder;
+  final ValueChanged<ForecastCardData>? onSavePlan;
+  final ValueChanged<ForecastCardData>? onPreorder;
 
   @override
   Widget build(BuildContext context) {
@@ -111,9 +111,9 @@ class ForecastCard extends StatelessWidget {
             child: Text(data.suggestion, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
           ),
           const SizedBox(height: 12),
-          SizedBox(width: double.infinity, child: FilledButton(onPressed: onSavePlan, child: const Text('Simpan rencana produksi'))),
+          SizedBox(width: double.infinity, child: FilledButton(onPressed: onSavePlan == null ? null : () => onSavePlan!(data), child: const Text('Simpan rencana produksi'))),
           const SizedBox(height: 8),
-          SizedBox(width: double.infinity, child: OutlinedButton(onPressed: onPreorder, child: const Text('Tandai pre-order di marketplace'))),
+          SizedBox(width: double.infinity, child: OutlinedButton(onPressed: onPreorder == null ? null : () => onPreorder!(data), child: const Text('Tandai pre-order di marketplace'))),
         ],
       ),
     );

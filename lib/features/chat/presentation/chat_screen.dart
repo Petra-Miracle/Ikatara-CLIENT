@@ -7,8 +7,11 @@ import '../../../app/routes.dart';
 import '../../../app/theme.dart';
 import '../../../core/marketplace.dart';
 import '../../../core/widgets/agent_avatar.dart';
+import '../../../core/network/api_exception.dart';
 import '../../approvals/application/approvals_controller.dart';
 import '../../auth/application/session_controller.dart';
+import '../../production/application/production_controller.dart';
+import '../application/alerts_controller.dart';
 import '../application/chat_controller.dart';
 import '../data/chat_models.dart';
 import 'widgets/app_drawer.dart';
@@ -65,17 +68,44 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     await _chat.answerStock(card, answer, available: available);
   }
 
+  String _errorText(Object error) => error is ApiException ? error.message : 'Gagal. Coba lagi sebentar lagi.';
+
+  /// Ketuk peringatan: kirim kalimat aksinya ke agen (agen yang memanggil tool).
+  void _actOnAlert(ProactiveAlertItem alert) {
+    _send(alert.actionCommand ?? alert.title);
+    ref.read(alertsProvider.notifier).markActed(alert).ignore();
+  }
+
+  Future<void> _muteAlert(ProactiveAlertItem alert) async {
+    try {
+      await ref.read(alertsProvider.notifier).mute(alert);
+      if (mounted) _toast('Peringatan jenis ini dibisukan 24 jam.');
+    } catch (e) {
+      if (mounted) _toast(_errorText(e));
+    }
+  }
+
+  Future<void> _savePlan(ForecastCardData card) async {
+    final productId = card.productId;
+    if (productId == null) return _toast('Rencana dari data contoh tidak bisa disimpan.');
+    try {
+      final summary = await ref.read(productionPlansProvider.notifier).create(productId);
+      if (mounted) _toast(summary);
+    } catch (e) {
+      if (mounted) _toast(_errorText(e));
+    }
+  }
+
   CardActions get _actions => CardActions(
         onStockAnswer: _answerStock,
         onApprovalDecision: (card, approved) => _chat.decideApproval(card, approved: approved),
         onChoice: _send,
-        // Kartu di bawah ini belum dikirim backend (tren, prediksi, aturan, draf);
-        // tombolnya baru aktif saat fiturnya dibangun.
+        // Kartu tren & draf belum dikirim backend; tombolnya aktif saat fiturnya dibangun.
         onTrendDraft: (trend) => _send('Buatkan draf produk ${trend.title}'),
-        onAlertAction: (_) => _toast('Fitur ini segera hadir.'),
-        onAlertMute: (_) => _toast('Fitur ini segera hadir.'),
-        onSavePlan: () => _toast('Rencana produksi segera hadir.'),
-        onPreorder: () => _toast('Pre-order segera hadir.'),
+        onAlertAction: _actOnAlert,
+        onAlertMute: _muteAlert,
+        onSavePlan: _savePlan,
+        onPreorder: (_) => _toast('Tandai pre-order segera hadir.'),
         onUndo: () => _toast('Fitur ini segera hadir.'),
         onEditRule: () => context.push(AppRoutes.storeRules),
         onEditDraft: () => _toast('Edit draf segera hadir.'),
@@ -123,6 +153,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     final offline = ref.watch(offlineProvider);
     final pendingApprovals = ref.watch(pendingApprovalCountProvider);
     final user = ref.watch(currentUserProvider);
+    final alerts = ref.watch(alertsProvider).value ?? const <ProactiveAlertItem>[];
 
     // Pesan baru (jawaban agen, pesanan masuk) → gulir ke bawah.
     ref.listen(chatControllerProvider.select((s) => (s.messages.length, s.sending)), (previous, next) {
@@ -141,6 +172,19 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                 onFollowUp: _send,
                 onRetry: m.failed ? () => _chat.retry(m) : null,
               ),
+      // Peringatan proaktif (Alur 5): agen menyapa duluan, tepat di atas kolom input.
+      if (alerts.isNotEmpty)
+        AgentMessageView(
+          message: ChatMessage(
+            id: 'proactive-alerts',
+            role: ChatRole.agent,
+            text: 'Ada yang perlu kamu cek:',
+            cards: [ProactiveAlertsCardData(alerts: alerts)],
+            isProactive: true,
+          ),
+          actions: _actions,
+          onFollowUp: _send,
+        ),
       if (state.sending) const AgentStatusRow(summary: 'Ikatera sedang bekerja...', working: true),
     ];
 

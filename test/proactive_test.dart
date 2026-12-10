@@ -1,0 +1,222 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:ikatara/app/theme.dart';
+import 'package:ikatara/core/network/api_exception.dart';
+import 'package:ikatara/features/auth/application/session_controller.dart';
+import 'package:ikatara/features/chat/application/alerts_controller.dart';
+import 'package:ikatara/features/chat/data/card_mapper.dart';
+import 'package:ikatara/features/chat/data/chat_models.dart';
+import 'package:ikatara/features/chat/presentation/chat_screen.dart';
+import 'package:ikatara/features/production/application/production_controller.dart';
+import 'package:ikatara/features/production/data/production_repository.dart';
+import 'package:ikatara/features/production/presentation/production_screen.dart';
+
+import 'fakes.dart';
+
+/// Payload kartu `forecast` persis seperti backend (angka contoh AGENTS.md §15).
+const forecastPayload = <String, dynamic>{
+  'productId': 'p-sel',
+  'productName': 'Selendang Tenun Sumba',
+  'stock': 3,
+  'dailyRate': 0.2857142857,
+  'windowDays': 14,
+  'unitsSold': 4,
+  'basis': 'berdasarkan rata-rata 14 hari terakhir (4 terjual, gabungan semua marketplace)',
+  'daysUntilStockout': 10,
+  'stockoutDate': '2026-12-19T16:00:00.000Z',
+  'productionLeadDays': 21,
+  'batchSize': 4,
+  'startBy': '2026-11-25T16:00:00.000Z',
+  'readyAt': '2026-12-30T16:00:00.000Z',
+  'lateByDays': 14,
+  'suggestedQty': 12,
+  'status': 'LATE',
+  'suggestion': 'Produksi sudah terlambat 14 hari. Sebaiknya mulai buat 12 barang hari ini dan pertimbangkan pre-order.',
+  'isEstimate': true,
+  'isSimulated': true,
+};
+
+void main() {
+  group('pemetaan', () {
+    test('kartu forecast: laju dibulatkan, dasar hitungan, productId', () {
+      final card = mapCard('forecast', forecastPayload) as ForecastCardData;
+      expect(card.productId, 'p-sel');
+      expect(card.rateLabel, '±0,3 terjual/hari');
+      expect(card.basisLabel, 'rata-rata 14 hari terakhir (4 terjual, gabungan semua marketplace)');
+      expect(card.stockoutLabel, '±10 hari lagi');
+      expect(card.isLate, isTrue);
+      expect(card.suggestedQty, 12);
+      expect(card.isSimulated, isTrue);
+    });
+
+    test('belum ada penjualan → teks biasa berisi kalimat saran', () {
+      final card = mapCard('forecast', {
+        ...forecastPayload,
+        'daysUntilStockout': null,
+        'stockoutDate': null,
+        'startBy': null,
+        'readyAt': null,
+        'suggestion': 'Selendang belum terjual dalam 30 hari terakhir, jadi belum bisa diperkirakan kapan habis.',
+      });
+      expect(card, isA<UnknownCardData>());
+      expect((card as UnknownCardData).fallbackText, contains('belum bisa diperkirakan'));
+    });
+
+    test('peringatan: jenis tak dikenal diabaikan', () {
+      expect(ProactiveAlertItem.fromJson({'id': 'x', 'type': 'SPAM', 'title': 'T'}), isNull);
+      final a = ProactiveAlertItem.fromJson({'id': 'a1', 'type': 'LOW_STOCK', 'title': 'T', 'actionCommand': 'C'})!;
+      expect((a.kind, a.actionLabel, a.actionCommand), (ProactiveAlertKind.lowStock, 'Lihat', 'C'));
+    });
+
+    test('formatDecimal', () {
+      expect(formatDecimal(0.2857), '0,3');
+      expect(formatDecimal(2.0), '2');
+      expect(formatDecimal(1.25), '1,3');
+    });
+  });
+
+  group('chat', () {
+    Future<(ProviderContainer, Fakes)> pump(WidgetTester tester, {List<ProactiveAlertItem> alerts = const []}) async {
+      tester.view.physicalSize = const Size(390 * 3, 1600 * 3);
+      tester.view.devicePixelRatio = 3;
+      addTearDown(tester.view.reset);
+      final fakes = Fakes();
+      fakes.alerts.alerts.addAll(alerts);
+      final container = ProviderContainer(overrides: fakes.overrides);
+      addTearDown(container.dispose);
+      await container.read(sessionProvider.future);
+      await tester.pumpWidget(UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(theme: AppTheme.light(), home: const ChatScreen()),
+      ));
+      await tester.pumpAndSettle();
+      return (container, fakes);
+    }
+
+    testWidgets('agen menyapa dengan peringatan; ketuk → kirim kalimat aksi + tandai ditindaklanjuti', (tester) async {
+      final (container, fakes) = await pump(tester, alerts: [lowStockAlert, anomalyAlert]);
+      expect(find.text('Ada yang perlu kamu cek:'), findsOneWidget);
+      expect(find.text(lowStockAlert.title), findsOneWidget);
+
+      await tester.tap(find.text(lowStockAlert.title));
+      await tester.pumpAndSettle();
+      expect(fakes.chat.sent, [lowStockAlert.actionCommand]);
+      expect(fakes.alerts.calls, ['dismiss:a1:true']);
+      expect(container.read(alertsProvider).value, [anomalyAlert]);
+    });
+
+    testWidgets('bisukan 24 jam lewat menu ⋮', (tester) async {
+      final (container, fakes) = await pump(tester, alerts: [anomalyAlert]);
+      await tester.tap(find.byTooltip('Pilihan lain'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Bisukan 24 jam'));
+      await tester.pumpAndSettle();
+      expect(fakes.alerts.calls, ['mute:SALES_ANOMALY']);
+      expect(find.text('Ada yang perlu kamu cek:'), findsNothing);
+      expect(find.text('Peringatan jenis ini dibisukan 24 jam.'), findsOneWidget);
+    });
+
+    testWidgets('event alert.created menambah peringatan tanpa duplikat', (tester) async {
+      final (container, _) = await pump(tester);
+      expect(find.text('Ada yang perlu kamu cek:'), findsNothing);
+      container.read(alertsProvider.notifier)
+        ..addFromEvent(lowStockAlert)
+        ..addFromEvent(lowStockAlert);
+      await tester.pumpAndSettle();
+      expect(find.text(lowStockAlert.title), findsOneWidget);
+    });
+
+    testWidgets('kartu prediksi: Perkiraan, terlambat, simpan rencana → POST /production-plans', (tester) async {
+      final (container, fakes) = await pump(tester);
+      fakes.chat.replies.add(reply([agentCard('forecast', forecastPayload, text: 'Perkiraan: habis ±10 hari lagi.')]));
+      await tester.enterText(find.byType(TextField), 'Kapan stok selendang habis?');
+      await tester.testTextInput.receiveAction(TextInputAction.send);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Perkiraan'), findsWidgets);
+      expect(find.text('Terlambat 14 hari'), findsOneWidget);
+      expect(find.textContaining('Dasar hitungan: rata-rata 14 hari terakhir'), findsOneWidget);
+
+      await tester.ensureVisible(find.text('Simpan rencana produksi'));
+      await tester.tap(find.text('Simpan rencana produksi'));
+      await tester.pumpAndSettle();
+      expect(fakes.production.calls, ['create:p-sel']);
+      expect(find.textContaining('Rencana produksi 12 Selendang Tenun Sumba disimpan'), findsOneWidget);
+      expect(container.read(productionPlansProvider).value, hasLength(1));
+
+      // Kedua kali: server menolak (sudah ada rencana) → pesan server tampil.
+      fakes.production.failNext = const ApiException(code: 'CONFLICT', message: 'Rencana produksi Selendang Tenun Sumba sudah ada.');
+      await tester.tap(find.text('Simpan rencana produksi'));
+      await tester.pumpAndSettle();
+      expect(find.text('Rencana produksi Selendang Tenun Sumba sudah ada.'), findsOneWidget);
+    });
+  });
+
+  group('layar rencana produksi', () {
+    Future<Fakes> pump(WidgetTester tester, List<ProductionPlan> plans) async {
+      tester.view.physicalSize = const Size(360 * 3, 900 * 3);
+      tester.view.devicePixelRatio = 3;
+      addTearDown(tester.view.reset);
+      final fakes = Fakes();
+      fakes.production.plans.addAll(plans);
+      final container = ProviderContainer(overrides: fakes.overrides);
+      addTearDown(container.dispose);
+      await container.read(sessionProvider.future);
+      await tester.pumpWidget(UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(theme: AppTheme.light(), home: const ProductionScreen()),
+      ));
+      await tester.pumpAndSettle();
+      return fakes;
+    }
+
+    final latePlan = ProductionPlan(
+      id: 'plan1',
+      productName: 'Selendang Tenun Sumba',
+      quantity: 12,
+      startBy: DateTime(2026, 12, 8),
+      readyAt: DateTime(2026, 12, 29),
+      status: PlanStatus.notStarted,
+      late: true,
+      basis: 'berdasarkan rata-rata 14 hari terakhir (4 terjual)',
+    );
+
+    testWidgets('kosong → arahan', (tester) async {
+      await pump(tester, const []);
+      expect(find.text('Belum ada rencana produksi'), findsOneWidget);
+    });
+
+    testWidgets('terlambat ditandai; Mulai buat → Sedang dibuat; Tandai selesai → hilang', (tester) async {
+      final fakes = await pump(tester, [latePlan]);
+      expect(find.text('12 × Selendang Tenun Sumba'), findsOneWidget);
+      expect(find.text('Terlambat: seharusnya mulai 8 Des'), findsOneWidget);
+      expect(find.text('Perkiraan siap 29 Des'), findsOneWidget);
+      expect(find.textContaining('Perkiraan berdasarkan rata-rata 14 hari'), findsOneWidget);
+
+      await tester.tap(find.text('Mulai buat'));
+      await tester.pumpAndSettle();
+      expect(fakes.production.calls, ['status:plan1:IN_PROGRESS']);
+      expect(find.text('Sedang dibuat'), findsOneWidget);
+      expect(find.textContaining('Terlambat'), findsNothing);
+
+      await tester.tap(find.text('Tandai selesai'));
+      await tester.pumpAndSettle();
+      expect(find.text('Belum ada rencana produksi'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('mode gelap tanpa error', (tester) async {
+      tester.view.physicalSize = const Size(360 * 3, 900 * 3);
+      tester.view.devicePixelRatio = 3;
+      addTearDown(tester.view.reset);
+      final fakes = Fakes()..production.plans.add(latePlan);
+      await tester.pumpWidget(ProviderScope(
+        overrides: fakes.overrides,
+        child: MaterialApp(theme: AppTheme.dark(), home: const ProductionScreen()),
+      ));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    });
+  });
+}

@@ -12,7 +12,7 @@ Dibuat untuk Tech League 2026 (GDGoC IPB), cabang Software Development. Nama rep
 
 ## 1. Header
 
-- Status: **Terhubung ke backend.** Login, chat agen (`POST /chat`), kartu data, persetujuan (approve/reject dengan konfirmasi ganda untuk risiko tinggi), riwayat percakapan, dan notifikasi real-time (SSE + fallback polling) memakai API sungguhan. Kartu yang backend-nya belum ada (tren, prediksi stok, aturan toko, draf produk) baru tampil di **Galeri kartu** (mode debug) dengan data contoh.
+- Status: **Terhubung ke backend.** Login, chat agen (`POST /chat`), kartu data, persetujuan (approve/reject dengan konfirmasi ganda untuk risiko tinggi), riwayat percakapan, notifikasi real-time (SSE + fallback polling), jawaban stok + sinkron stok 3 marketplace, aturan toko & tingkat otonomi, peringatan proaktif (sapaan agen + bisukan), prediksi stok habis, dan rencana produksi memakai API sungguhan. Kartu yang backend-nya belum ada (tren, draf produk) baru tampil di **Galeri kartu** (mode debug) dengan data contoh.
 - Screenshot: _ditambahkan setelah integrasi API._
 
 ## 2. Fitur utama

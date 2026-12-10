@@ -6,7 +6,9 @@ import '../core/realtime/realtime_client.dart';
 import '../core/utils/json.dart';
 import '../features/approvals/application/approvals_controller.dart';
 import '../features/auth/application/session_controller.dart';
+import '../features/chat/application/alerts_controller.dart';
 import '../features/chat/application/chat_controller.dart';
+import '../features/chat/data/chat_models.dart';
 import 'config.dart';
 
 /// Status koneksi real-time (untuk banner offline & debug).
@@ -43,7 +45,11 @@ final realtimeBridgeProvider = Provider<void>((ref) {
           ref.read(chatControllerProvider.notifier).applyApprovalStatus(id, status);
         }
         ref.invalidate(pendingApprovalsProvider);
-      // agent.step sudah ada di respons POST /chat; alert.created belum dikirim server.
+      case 'alert.created':
+        if (ProactiveAlertItem.fromJson(asJson(event.payload)) case final alert?) {
+          ref.read(alertsProvider.notifier).addFromEvent(alert);
+        }
+      // agent.step sudah ada di respons POST /chat.
     }
   }
 

@@ -4,8 +4,11 @@ import 'package:ikatara/core/utils/json.dart';
 import 'package:ikatara/features/approvals/data/approvals_repository.dart';
 import 'package:ikatara/features/auth/data/auth_repository.dart';
 import 'package:ikatara/features/auth/data/session.dart';
+import 'package:ikatara/features/chat/data/alerts_repository.dart';
 import 'package:ikatara/features/chat/data/chat_models.dart';
 import 'package:ikatara/features/chat/data/chat_repository.dart';
+import 'package:ikatara/features/production/data/production_repository.dart';
+import 'package:ikatara/features/store_rules/data/rules_repository.dart';
 
 /// Repository palsu untuk widget test (tanpa jaringan).
 
@@ -139,11 +142,160 @@ Json approvalPayload({String riskLevel = 'MEDIUM', String toolName = 'accept_ord
       'expiresAt': DateTime.now().add(const Duration(hours: 24)).toUtc().toIso8601String(),
     };
 
+class FakeRulesRepository implements RulesRepository {
+  FakeRulesRepository({this.autonomy = AutonomyLevel.alwaysAsk, List<StoreRule>? rules}) : rules = rules ?? [];
+
+  AutonomyLevel autonomy;
+  final List<StoreRule> rules;
+  final calls = <String>[];
+
+  /// Diisi untuk membuat panggilan tulis berikutnya gagal.
+  ApiException? failNext;
+
+  void _maybeFail() {
+    final e = failNext;
+    failNext = null;
+    if (e != null) throw e;
+  }
+
+  @override
+  Future<RulesOverview> overview() async => RulesOverview(autonomy: autonomy, rules: List.of(rules));
+
+  @override
+  Future<AutonomyLevel> setAutonomy(AutonomyLevel level) async {
+    calls.add('autonomy:${level.apiValue}');
+    _maybeFail();
+    return autonomy = level;
+  }
+
+  @override
+  Future<StoreRule> setActive(String id, bool active) async {
+    calls.add('active:$id:$active');
+    _maybeFail();
+    final i = rules.indexWhere((r) => r.id == id);
+    return rules[i] = rules[i].copyWith(active: active);
+  }
+
+  @override
+  Future<StoreRule> create(RuleType type, Json params, {bool active = true}) async {
+    calls.add('create:${type.apiValue}:$params');
+    _maybeFail();
+    final rule = StoreRule(id: 'r${rules.length + 1}', type: type, params: params, active: active, proposedByAgent: false, approved: true, description: 'Aturan baru ${type.label}');
+    rules.add(rule);
+    return rule;
+  }
+
+  @override
+  Future<void> remove(String id) async {
+    calls.add('remove:$id');
+    _maybeFail();
+    rules.removeWhere((r) => r.id == id);
+  }
+}
+
+const minPriceRule = StoreRule(
+  id: 'r-min',
+  type: RuleType.minPrice,
+  params: {'category': 'Tenun', 'minPrice': 200000},
+  active: true,
+  proposedByAgent: false,
+  approved: true,
+  description: 'Harga tenun minimal Rp200.000',
+);
+
+const autoAcceptProposal = StoreRule(
+  id: 'r-auto',
+  type: RuleType.autoAcceptOrderMaxQty,
+  params: {'maxQty': 2},
+  active: false,
+  proposedByAgent: true,
+  approved: false,
+  description: 'Pesanan ≤ 2 barang boleh diterima otomatis (setelah kamu jawab stok ada)',
+);
+
+class FakeAlertsRepository implements AlertsRepository {
+  FakeAlertsRepository([List<ProactiveAlertItem>? alerts]) : alerts = alerts ?? [];
+
+  final List<ProactiveAlertItem> alerts;
+  final calls = <String>[];
+
+  @override
+  Future<List<ProactiveAlertItem>> list() async => List.of(alerts);
+
+  @override
+  Future<void> dismiss(String id, {bool acted = false}) async => calls.add('dismiss:$id:$acted');
+
+  @override
+  Future<void> mute(ProactiveAlertKind kind) async => calls.add('mute:${kind.apiValue}');
+}
+
+class FakeProductionRepository implements ProductionRepository {
+  FakeProductionRepository([List<ProductionPlan>? plans]) : plans = plans ?? [];
+
+  final List<ProductionPlan> plans;
+  final calls = <String>[];
+
+  /// Diisi untuk membuat panggilan tulis berikutnya gagal.
+  ApiException? failNext;
+
+  void _maybeFail() {
+    final e = failNext;
+    failNext = null;
+    if (e != null) throw e;
+  }
+
+  @override
+  Future<List<ProductionPlan>> list() async => List.of(plans);
+
+  @override
+  Future<CreatedPlan> create(String productId, {int? quantity}) async {
+    calls.add('create:$productId');
+    _maybeFail();
+    final plan = ProductionPlan(
+      id: 'plan${plans.length + 1}',
+      productName: 'Selendang Tenun Sumba',
+      quantity: quantity ?? 12,
+      startBy: DateTime(2026, 12, 10),
+      readyAt: DateTime(2026, 12, 31),
+      status: PlanStatus.notStarted,
+    );
+    plans.add(plan);
+    return CreatedPlan(plan: plan, summary: 'Rencana produksi 12 Selendang Tenun Sumba disimpan: mulai hari ini, perkiraan siap 31 Des.');
+  }
+
+  @override
+  Future<ProductionPlan> setStatus(String id, PlanStatus status) async {
+    calls.add('status:$id:${status.apiValue}');
+    _maybeFail();
+    final i = plans.indexWhere((p) => p.id == id);
+    return plans[i] = plans[i].copyWith(status: status);
+  }
+}
+
+const lowStockAlert = ProactiveAlertItem(
+  id: 'a1',
+  kind: ProactiveAlertKind.lowStock,
+  title: 'Selendang Tenun Sumba diperkirakan habis ±10 hari lagi, produksi sudah terlambat',
+  actionLabel: 'Lihat prediksi',
+  actionCommand: 'Kapan stok Selendang Tenun Sumba habis?',
+);
+
+const anomalyAlert = ProactiveAlertItem(
+  id: 'a2',
+  kind: ProactiveAlertKind.salesAnomaly,
+  title: 'Penjualan Kopi Flores Bajawa 250 g di TikTok Shop turun 32% minggu ini',
+  actionLabel: 'Cek penyebabnya',
+  actionCommand: 'Kenapa penjualan Kopi Flores Bajawa 250 g di TikTok Shop turun minggu ini?',
+);
+
 class Fakes {
   Fakes() : storage = MemorySessionStorage(demoSession);
 
   final chat = FakeChatRepository();
   final approvals = FakeApprovalsRepository();
+  final rules = FakeRulesRepository(rules: [minPriceRule, autoAcceptProposal]);
+  final alerts = FakeAlertsRepository();
+  final production = FakeProductionRepository();
   final MemorySessionStorage storage;
 
   List<Override> get overrides => [
@@ -151,5 +303,8 @@ class Fakes {
         chatRepositoryProvider.overrideWithValue(chat),
         approvalsRepositoryProvider.overrideWithValue(approvals),
         demoRepositoryProvider.overrideWithValue(FakeDemoRepository()),
+        rulesRepositoryProvider.overrideWithValue(rules),
+        alertsRepositoryProvider.overrideWithValue(alerts),
+        productionRepositoryProvider.overrideWithValue(production),
       ];
 }

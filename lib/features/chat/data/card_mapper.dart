@@ -34,6 +34,15 @@ AgentCard? mapCard(String? cardType, Object? payload, {DateTime? now}) {
           checklist: readStrings(p, 'checklist'),
           marketplaces: [for (final m in readStrings(p, 'affectedMarketplaces')) ?Marketplace.tryFromApi(m)],
         ),
+      'auto_action' => AutoActionCardData(
+          text: readString(p, 'summary') ?? 'Aksi dijalankan otomatis.',
+          ruleLabel: readString(p, 'ruleLabel') ?? 'aturan tokomu',
+          canUndo: readBool(p, 'canUndo'),
+        ),
+      'rule_blocked' => RuleBlockedCardData(
+          ruleText: readString(p, 'ruleText') ?? 'Aksi ini melanggar aturan tokomu, jadi tidak dijalankan.',
+        ),
+      'forecast' => _forecast(p, cardType),
       'action_result' => ActionResultCardData(
           approvalId: readString(p, 'approvalId'),
           ok: readBool(p, 'ok'),
@@ -45,6 +54,46 @@ AgentCard? mapCard(String? cardType, Object? payload, {DateTime? now}) {
   } catch (_) {
     return _unknown(cardType);
   }
+}
+
+/// Kartu prediksi (Alur 6). Angka & kalimat dari `services/forecast.ts`;
+/// aplikasi hanya membulatkan laju untuk tampilan.
+AgentCard _forecast(Json p, String cardType) {
+  final suggestion = readString(p, 'suggestion') ?? '';
+  final days = readInt(p, 'daysUntilStockout');
+  final stockoutDate = readDate(p, 'stockoutDate');
+  final startBy = readDate(p, 'startBy');
+  final readyAt = readDate(p, 'readyAt');
+  // Belum ada penjualan → tidak ada tanggal untuk ditampilkan; cukup kalimatnya.
+  if (days == null || stockoutDate == null || startBy == null || readyAt == null) {
+    return UnknownCardData(cardType: cardType, fallbackText: suggestion.isEmpty ? 'Belum bisa diperkirakan.' : suggestion);
+  }
+  final rate = readDouble(p, 'dailyRate') ?? 0;
+  final basis = readString(p, 'basis') ?? 'rata-rata penjualan terakhir';
+  return ForecastCardData(
+    productId: readString(p, 'productId'),
+    productName: readString(p, 'productName') ?? 'Produk',
+    currentStock: readInt(p, 'stock') ?? 0,
+    rateLabel: '±${formatDecimal(rate)} terjual/hari',
+    basisLabel: basis.startsWith('berdasarkan ') ? basis.substring('berdasarkan '.length) : basis,
+    stockoutLabel: days == 0 ? 'hari ini' : '±$days hari lagi',
+    stockoutDate: stockoutDate,
+    productionLeadDays: readInt(p, 'productionLeadDays') ?? 0,
+    batchSize: readInt(p, 'batchSize') ?? 1,
+    startBy: startBy,
+    readyAt: readyAt,
+    lateByDays: readInt(p, 'lateByDays') ?? 0,
+    suggestedQty: readInt(p, 'suggestedQty'),
+    suggestion: suggestion,
+    isSimulated: readBool(p, 'isSimulated'),
+  );
+}
+
+/// Satu angka desimal gaya Indonesia: 0.2857 → "0,3"; 2.0 → "2".
+String formatDecimal(double value) {
+  final rounded = (value * 10).round() / 10;
+  final text = rounded == rounded.roundToDouble() ? rounded.toStringAsFixed(0) : rounded.toStringAsFixed(1);
+  return text.replaceAll('.', ',');
 }
 
 UnknownCardData _unknown(String cardType) =>
@@ -212,6 +261,7 @@ const _toolTitles = {
   'list_connected_stores': 'Melihat toko terhubung',
   'get_orders': 'Mengecek pesanan',
   'get_stock': 'Mengecek stok tercatat',
+  'get_store_rules': 'Membaca aturan tokomu',
   'ask_seller_stock_confirmation': 'Mencatat jawaban stokmu',
   'accept_order': 'Menyiapkan penerimaan pesanan',
   'reject_or_cancel_order': 'Menyiapkan penolakan pesanan',
@@ -225,7 +275,7 @@ List<AgentStepView> stepViews(List<ApiStep> steps) => [
           title: _toolTitles[s.toolName] ?? 'Langkah agen',
           result: s.resultSummary,
           state: switch (s.status) {
-            'FAILED' => AgentStepState.failed,
+            'FAILED' || 'BLOCKED_BY_RULE' => AgentStepState.failed,
             'WAITING_APPROVAL' => AgentStepState.waitingApproval,
             'SKIPPED' => AgentStepState.pending,
             _ => AgentStepState.done,
@@ -239,6 +289,8 @@ String? stepsSummary(List<ApiStep> steps, {required bool waitingApproval}) {
   if (waitingApproval) return 'Menunggu persetujuanmu';
   final failed = steps.where((s) => s.status == 'FAILED').length;
   final done = steps.where((s) => s.status == 'SUCCESS').length;
+  final blocked = steps.where((s) => s.status == 'BLOCKED_BY_RULE').length;
+  if (blocked > 0) return 'Ditahan aturan tokomu';
   if (failed > 0) return 'Selesai $done langkah, $failed gagal';
   return 'Selesai $done langkah';
 }

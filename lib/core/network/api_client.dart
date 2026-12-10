@@ -63,6 +63,12 @@ class ApiClient {
   Future<T> patch<T>(String path, {Object? body, required T Function(Object? data) parse}) =>
       _send(() => _dio.patch<Object?>(path, data: body), parse);
 
+  Future<T> put<T>(String path, {Object? body, required T Function(Object? data) parse}) =>
+      _send(() => _dio.put<Object?>(path, data: body), parse);
+
+  Future<T> delete<T>(String path, {required T Function(Object? data) parse}) =>
+      _send(() => _dio.delete<Object?>(path), parse);
+
   Future<T> _send<T>(Future<Response<Object?>> Function() request, T Function(Object? data) parse) async {
     if (!AppConfig.hasApiBaseUrl) {
       throw const ApiException(

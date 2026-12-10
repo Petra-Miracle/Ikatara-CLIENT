@@ -1,5 +1,6 @@
 import '../../../core/marketplace.dart';
 import '../../../core/risk_level.dart';
+import '../../../core/utils/json.dart';
 import '../../../core/widgets/agent_step_timeline.dart';
 
 /// Model tampilan chat. Sengaja berupa kelas Dart biasa (bukan JSON mentah):
@@ -309,9 +310,14 @@ class ForecastCardData extends AgentCard {
     required this.readyAt,
     required this.lateByDays,
     required this.suggestion,
+    this.productId,
+    this.suggestedQty,
     super.isSimulated,
   });
 
+  /// Untuk tombol "Simpan rencana produksi" (POST /production-plans).
+  final String? productId;
+  final int? suggestedQty;
   final String productName;
   final int currentStock;
 
@@ -338,7 +344,22 @@ class ForecastCardData extends AgentCard {
   bool get isLate => lateByDays > 0;
 }
 
-enum ProactiveAlertKind { shippingDeadline, salesAnomaly, lowStock }
+enum ProactiveAlertKind {
+  shippingDeadline('SHIPPING_DEADLINE'),
+  salesAnomaly('SALES_ANOMALY'),
+  lowStock('LOW_STOCK');
+
+  const ProactiveAlertKind(this.apiValue);
+
+  final String apiValue;
+
+  static ProactiveAlertKind? tryFromApi(Object? value) {
+    for (final k in values) {
+      if (k.apiValue == value) return k;
+    }
+    return null;
+  }
+}
 
 class ProactiveAlertsCardData extends AgentCard {
   const ProactiveAlertsCardData({required this.alerts, super.isSimulated});
@@ -347,11 +368,35 @@ class ProactiveAlertsCardData extends AgentCard {
 }
 
 class ProactiveAlertItem {
-  const ProactiveAlertItem({required this.kind, required this.title, required this.actionLabel});
+  const ProactiveAlertItem({
+    required this.kind,
+    required this.title,
+    required this.actionLabel,
+    this.id,
+    this.actionCommand,
+  });
 
+  /// Id peringatan di server (null untuk data contoh).
+  final String? id;
   final ProactiveAlertKind kind;
   final String title;
   final String actionLabel;
+
+  /// Kalimat yang dikirim ke chat saat tombol aksi diketuk (dari backend).
+  final String? actionCommand;
+
+  static ProactiveAlertItem? fromJson(Json json) {
+    final kind = ProactiveAlertKind.tryFromApi(json['type']);
+    final title = readString(json, 'title');
+    if (kind == null || title == null) return null;
+    return ProactiveAlertItem(
+      id: readString(json, 'id'),
+      kind: kind,
+      title: title,
+      actionLabel: readString(json, 'actionLabel') ?? 'Lihat',
+      actionCommand: readString(json, 'actionCommand'),
+    );
+  }
 }
 
 class AutoActionCardData extends AgentCard {
