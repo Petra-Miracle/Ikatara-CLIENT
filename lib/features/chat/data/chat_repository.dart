@@ -109,6 +109,13 @@ class ChatRepository {
         parse: (data) => ChatReply.fromJson(asJson(data)),
       );
 
+  /// Tombol "Tandai pre-order" (Alur 6): usulan `set_preorder_mode` (MEDIUM) di percakapan.
+  Future<ChatReply> proposePreorder(String productId, {bool enabled = true, String? conversationId}) => _api.post(
+        '/products/${Uri.encodeComponent(productId)}/preorder',
+        body: {'enabled': enabled, 'conversationId': ?conversationId},
+        parse: (data) => ChatReply.fromJson(asJson(data)),
+      );
+
   Future<List<ConversationSummary>> conversations() => _api.get(
         '/conversations',
         parse: (data) => [

@@ -5,6 +5,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../../app/theme.dart';
 import '../../application/chat_controller.dart';
 import '../../application/slash_suggestions.dart';
+import '../../../stores/data/account_repository.dart';
 
 /// Input pill mengambang: "+" · teks · mikrofon/kirim, plus autocomplete
 /// `/ikatera@...` dan teks pengingat di bawahnya.
@@ -54,7 +55,8 @@ class _ChatInputState extends ConsumerState<ChatInput> {
         if (mounted && draft != _text.text) _set(draft);
       });
     }
-    final suggestions = slashSuggestions(draft);
+    final catalog = ref.watch(storesProvider).value?.catalog ?? SlashCatalog.empty;
+    final suggestions = slashSuggestions(draft, catalog: catalog);
     final hasText = draft.trim().isNotEmpty;
 
     return SafeArea(

@@ -51,6 +51,23 @@ String approvalImpactText(String toolName, Json impact) {
       final pct = formatPercentChange(readDouble(impact, 'changePct'));
       return 'Harga ${readString(impact, 'title') ?? 'produk'}$at: ${formatRupiah(from)} → ${formatRupiah(to)}'
           '${pct == null ? '' : ' ($pct)'}';
+    case 'set_preorder_mode':
+      String stores(String key) => [
+            for (final s in asJsonList(impact[key]))
+              '${readString(s, 'storeName') ?? 'Toko'} (${Marketplace.tryFromApi(s['marketplace'])?.label ?? '-'})',
+          ].join(', ');
+      final manual = stores('manualStores');
+      return [
+        readString(impact, 'consequence'),
+        if (stores('listings') case final s when s.isNotEmpty) 'Diubah di: $s',
+        if (manual.isNotEmpty) 'Ubah manual (data impor): $manual',
+      ].whereType<String>().where((l) => l.isNotEmpty).join('\n');
+    case 'propose_store_rule':
+      return [
+        readString(impact, 'description'),
+        if (readString(impact, 'reason') case final r?) 'Alasan: $r',
+        readString(impact, 'consequence'),
+      ].whereType<String>().where((l) => l.isNotEmpty).join('\n');
     case 'publish_listing':
       String stores(String key) => [
             for (final s in asJsonList(impact[key]))

@@ -113,7 +113,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
         onAlertAction: _actOnAlert,
         onAlertMute: _muteAlert,
         onSavePlan: _savePlan,
-        onPreorder: (_) => _toast('Tandai pre-order segera hadir.'),
+        onPreorder: _chat.proposePreorder,
         onUndo: () => _toast('Fitur ini segera hadir.'),
         onEditRule: () => context.push(AppRoutes.storeRules),
         onEditDraft: _openDraft,

@@ -9,6 +9,7 @@ import '../../../../app/theme.dart';
 import '../../../../core/widgets/agent_avatar.dart';
 import '../../../approvals/application/approvals_controller.dart';
 import '../../../auth/application/session_controller.dart';
+import '../../../stores/data/account_repository.dart';
 import '../../application/chat_controller.dart';
 
 /// Side drawer (menggantikan bottom navigation, AGENTS.md §11.1 butir 3).
@@ -19,6 +20,7 @@ class AppDrawer extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final c = context.ikatera;
     final pendingApprovals = ref.watch(pendingApprovalCountProvider);
+    final quota = ref.watch(agentQuotaProvider).value;
     final user = ref.watch(currentUserProvider);
     final conversations = ref.watch(conversationsProvider).value ?? const [];
     final activeId = ref.watch(chatControllerProvider.select((s) => s.conversationId));
@@ -75,6 +77,14 @@ class AppDrawer extends ConsumerWidget {
                 ),
               ),
             ),
+            if (quota != null)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                child: Text(
+                  'Sisa pertanyaan hari ini: ${quota.remaining} dari ${quota.limit}',
+                  style: TextStyle(fontSize: 14, color: c.textSecondary),
+                ),
+              ),
             Expanded(
               child: ListView(
                 padding: EdgeInsets.zero,

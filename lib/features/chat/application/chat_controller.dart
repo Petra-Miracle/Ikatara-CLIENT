@@ -3,7 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/marketplace.dart';
 import '../../../core/network/api_exception.dart';
 import '../../approvals/application/approvals_controller.dart';
+import '../../activity_log/application/activity_controller.dart';
 import '../../auth/application/session_controller.dart';
+import '../../store_rules/application/store_rules_controller.dart';
 import '../data/card_mapper.dart';
 import '../data/chat_models.dart';
 import '../data/chat_repository.dart';
@@ -189,6 +191,21 @@ class ChatController extends Notifier<ChatState> {
     _applyReply(reply);
   }
 
+  /// "Tandai pre-order" dari kartu prediksi → usulan di percakapan ini.
+  Future<void> proposePreorder(ForecastCardData card) async {
+    final productId = card.productId;
+    if (productId == null || state.sending) return;
+    _append(ChatMessage(id: _id('s'), role: ChatRole.seller, text: 'Tandai ${card.productName} sebagai pre-order.'));
+    state = state.copyWith(sending: true);
+    try {
+      _applyReply(await _repo.proposePreorder(productId, conversationId: state.conversationId));
+    } on ApiException catch (e) {
+      if (e.isNetwork) _setOffline(true);
+      state = state.copyWith(sending: false);
+      _append(_agentText(e.message));
+    }
+  }
+
   // ---------- Persetujuan ----------
 
   Future<void> decideApproval(ApprovalCardData card, {required bool approved}) async {
@@ -199,6 +216,10 @@ class ChatController extends Notifier<ChatState> {
       if (approved) {
         final outcome = await decider.approve(card);
         _updateApproval(card.id, (c) => c.withState(ApprovalState.approved));
+        // Usulan aturan dari agen bisa jadi aturan aktif; riwayat bertambah.
+        ref
+          ..invalidate(storeRulesProvider)
+          ..invalidate(activityProvider);
         _append(ChatMessage(
           id: _id('a'),
           role: ChatRole.agent,

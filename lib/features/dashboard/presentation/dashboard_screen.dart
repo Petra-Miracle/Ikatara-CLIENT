@@ -1,15 +1,68 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
-import '../../../core/widgets/placeholder_screen.dart';
+import '../../../core/marketplace.dart';
+import '../../../core/network/api_exception.dart';
+import '../../../core/widgets/state_views.dart';
+import '../../chat/data/chat_models.dart';
+import '../../chat/presentation/widgets/cards/sales_summary_card.dart';
+import '../../stores/data/account_repository.dart';
 
-class DashboardScreen extends StatelessWidget {
+/// Ringkasan omzet di luar chat. Angka dari backend (services/sales.ts), sama
+/// dengan kartu omzet di chat.
+class DashboardScreen extends ConsumerStatefulWidget {
   const DashboardScreen({super.key});
 
   @override
-  Widget build(BuildContext context) => const PlaceholderScreen(
-        title: 'Ringkasan',
-        icon: LucideIcons.chartColumn,
-        subtitle: 'Ringkasan omzet semua toko akan tampil di sini.',
-      );
+  ConsumerState<DashboardScreen> createState() => _DashboardScreenState();
+}
+
+class _DashboardScreenState extends ConsumerState<DashboardScreen> {
+  Marketplace? _marketplace;
+
+  @override
+  Widget build(BuildContext context) {
+    final summary = ref.watch(dashboardProvider(_marketplace));
+    return Scaffold(
+      appBar: AppBar(title: const Text('Ringkasan')),
+      body: RefreshIndicator(
+        onRefresh: () => ref.refresh(dashboardProvider(_marketplace).future),
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+          children: [
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(children: [
+                for (final m in <Marketplace?>[null, ...Marketplace.values]) ...[
+                  ChoiceChip(
+                    materialTapTargetSize: MaterialTapTargetSize.padded,
+                    label: Text(m?.label ?? 'Semua', style: const TextStyle(fontSize: 14)),
+                    selected: m == _marketplace,
+                    onSelected: (_) => setState(() => _marketplace = m),
+                  ),
+                  const SizedBox(width: 8),
+                ],
+              ]),
+            ),
+            const SizedBox(height: 12),
+            switch (summary) {
+              AsyncData(:final value) when value is SalesSummaryCardData => SalesSummaryCard(data: value),
+              AsyncData() => const EmptyState(
+                  icon: LucideIcons.chartColumn,
+                  title: 'Belum ada data omzet',
+                  subtitle: 'Hubungkan toko atau unggah laporan penjualan dulu.',
+                ),
+              AsyncError(:final error) => ErrorState(
+                  title: 'Ringkasan belum bisa dimuat',
+                  subtitle: error is ApiException ? error.message : 'Coba lagi sebentar lagi.',
+                  onRetry: () => ref.invalidate(dashboardProvider(_marketplace)),
+                ),
+              _ => const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator())),
+            },
+          ],
+        ),
+      ),
+    );
+  }
 }

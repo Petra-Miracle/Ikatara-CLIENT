@@ -1,13 +1,15 @@
 import '../../../core/marketplace.dart';
 
-/// Toko & produk untuk autocomplete. Fase UI: data contoh (DATA CONTOH UI);
-/// nanti dari `list_connected_stores` / katalog backend. Parser sebenarnya
-/// tetap di backend (AGENTS.md §3.1 butir 4); ini hanya bantuan mengetik.
+/// Toko & produk untuk autocomplete, dari `GET /stores` (lihat `storesProvider`).
+/// Parser sebenarnya tetap di backend (AGENTS.md §3.1 butir 4); ini hanya
+/// bantuan mengetik. [demo] = data contoh untuk tes & galeri.
 class SlashCatalog {
   const SlashCatalog({required this.stores, required this.products});
 
   final Map<Marketplace, List<String>> stores;
   final List<String> products;
+
+  static const empty = SlashCatalog(stores: {}, products: []);
 
   static const demo = SlashCatalog(
     stores: {

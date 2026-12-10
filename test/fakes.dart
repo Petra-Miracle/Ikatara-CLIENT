@@ -2,7 +2,9 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:ikatara/core/marketplace.dart';
 import 'package:ikatara/core/network/api_exception.dart';
 import 'package:ikatara/core/utils/json.dart';
+import 'package:ikatara/features/activity_log/data/activity_repository.dart';
 import 'package:ikatara/features/approvals/data/approvals_repository.dart';
+import 'package:ikatara/features/stores/data/account_repository.dart';
 import 'package:ikatara/features/auth/data/auth_repository.dart';
 import 'package:ikatara/features/auth/data/session.dart';
 import 'package:ikatara/features/chat/data/alerts_repository.dart';
@@ -50,6 +52,16 @@ class FakeChatRepository implements ChatRepository {
   @override
   Future<ChatReply> publishDraft(String draftId, List<Marketplace> marketplaces, {String? conversationId}) async {
     publishCalls.add((draftId: draftId, marketplaces: marketplaces, conversationId: conversationId));
+    final next = replies.isEmpty ? reply([agentText('Oke.')]) : replies.removeAt(0);
+    if (next is ApiException) throw next;
+    return next as ChatReply;
+  }
+
+  final preorderCalls = <({String productId, bool enabled, String? conversationId})>[];
+
+  @override
+  Future<ChatReply> proposePreorder(String productId, {bool enabled = true, String? conversationId}) async {
+    preorderCalls.add((productId: productId, enabled: enabled, conversationId: conversationId));
     final next = replies.isEmpty ? reply([agentText('Oke.')]) : replies.removeAt(0);
     if (next is ApiException) throw next;
     return next as ChatReply;
@@ -390,6 +402,47 @@ class FakeListingDraftsRepository implements ListingDraftsRepository {
   }
 }
 
+class FakeActivityRepository implements ActivityRepository {
+  /// Halaman per (filter, before). Kunci: 'auto' atau 'actions|a2'.
+  final pages = <String, ActivityPage>{};
+  final calls = <String>[];
+
+  @override
+  Future<ActivityPage> list({ActivityFilter filter = ActivityFilter.actions, String? before, int limit = 30}) async {
+    final key = before == null ? filter.apiValue : '${filter.apiValue}|$before';
+    calls.add(key);
+    return pages[key] ?? const ActivityPage(items: [], nextCursor: null);
+  }
+}
+
+class FakeAccountRepository implements AccountRepository {
+  AgentQuota quotaValue = const AgentQuota(used: 3, limit: 50, remaining: 47);
+  StoresOverview storesValue = StoresOverview.fromJson({
+    'stores': [
+      {'id': 's1', 'name': 'TenunMamaRia', 'marketplace': 'SHOPEE', 'mode': 'SIMULATED', 'productCount': 12, 'orderCount': 40},
+      {'id': 's2', 'name': 'Tenun Mama Ria', 'marketplace': 'TOKOPEDIA', 'mode': 'IMPORTED', 'lastImportedAt': '2026-12-01T02:00:00.000Z', 'productCount': 8, 'orderCount': 25},
+    ],
+    'products': [
+      {'name': 'Selendang Tenun Sumba', 'storeIds': ['s1', 's2']},
+      {'name': 'Kopi Flores Bajawa 250 g', 'storeIds': ['s1']},
+    ],
+  });
+  AgentCard? dashboardValue;
+  final dashboardCalls = <Marketplace?>[];
+
+  @override
+  Future<AgentQuota> quota() async => quotaValue;
+
+  @override
+  Future<StoresOverview> stores() async => storesValue;
+
+  @override
+  Future<AgentCard?> dashboard({Marketplace? marketplace}) async {
+    dashboardCalls.add(marketplace);
+    return dashboardValue;
+  }
+}
+
 class Fakes {
   Fakes() : storage = MemorySessionStorage(demoSession);
 
@@ -400,6 +453,8 @@ class Fakes {
   final production = FakeProductionRepository();
   final imports = FakeImportsRepository();
   final drafts = FakeListingDraftsRepository();
+  final activity = FakeActivityRepository();
+  final account = FakeAccountRepository();
 
   /// File yang "dipilih" penjual (null = batal).
   ReportFile? pickedFile;
@@ -415,6 +470,8 @@ class Fakes {
         productionRepositoryProvider.overrideWithValue(production),
         importsRepositoryProvider.overrideWithValue(imports),
         listingDraftsRepositoryProvider.overrideWithValue(drafts),
+        activityRepositoryProvider.overrideWithValue(activity),
+        accountRepositoryProvider.overrideWithValue(account),
         reportFilePickerProvider.overrideWithValue(() async => pickedFile),
       ];
 }
