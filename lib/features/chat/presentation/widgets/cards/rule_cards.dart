@@ -1,0 +1,99 @@
+import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+
+import '../../../../../app/theme.dart';
+import '../../../../../core/utils/format.dart';
+import '../../../../../core/widgets/data_badges.dart';
+import '../../../data/chat_models.dart';
+import 'card_frame.dart';
+
+/// Aksi yang berjalan otomatis karena aturan toko; selalu dilaporkan
+/// dan bisa dibatalkan selama masih memungkinkan (AGENTS.md §4 Alur 7).
+class AutoActionCard extends StatelessWidget {
+  const AutoActionCard({super.key, required this.data, this.onUndo});
+
+  final AutoActionCardData data;
+  final VoidCallback? onUndo;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.ikatera;
+    return CardFrame(
+      data: data,
+      borderColor: c.riskLow,
+      trailingBadges: const [AutoByRuleBadge()],
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(data.text, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+          const SizedBox(height: 4),
+          Text('Sesuai aturanmu: ${data.ruleLabel}', style: TextStyle(fontSize: 14, color: c.textSecondary)),
+          if (data.canUndo) TextButton(onPressed: onUndo, child: const Text('Batalkan')),
+        ],
+      ),
+    );
+  }
+}
+
+/// Permintaan yang tidak dijalankan karena melanggar aturan toko.
+class RuleBlockedCard extends StatelessWidget {
+  const RuleBlockedCard({super.key, required this.data, this.onEditRule});
+
+  final RuleBlockedCardData data;
+  final VoidCallback? onEditRule;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.ikatera;
+    return CardFrame(
+      data: data,
+      borderColor: c.riskHigh,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(LucideIcons.ban, size: 18, color: c.riskHigh),
+              const SizedBox(width: 8),
+              Text('Tidak saya jalankan', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: c.riskHigh)),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text(data.ruleText, style: const TextStyle(fontSize: 14)),
+          TextButton(onPressed: onEditRule, child: const Text('Ubah aturan')),
+        ],
+      ),
+    );
+  }
+}
+
+/// Ringkasan draf produk baru (Alur 3); deskripsi buatan AI wajib berlabel.
+class ListingDraftCard extends StatelessWidget {
+  const ListingDraftCard({super.key, required this.data, this.onEdit});
+
+  final ListingDraftCardData data;
+  final VoidCallback? onEdit;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.ikatera;
+    return CardFrame(
+      data: data,
+      title: 'Draf produk: ${data.title}',
+      icon: LucideIcons.squarePen,
+      trailingBadges: [if (data.aiGenerated) const AiContentBadge()],
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(data.description, style: const TextStyle(fontSize: 14)),
+          const SizedBox(height: 8),
+          StatRow(label: 'Kategori', value: data.category),
+          StatRow(label: 'Saran harga', value: '${formatRupiah(data.priceMin)}–${formatRupiah(data.priceMax)}'),
+          const SizedBox(height: 4),
+          Text('Belum dipasang ke marketplace.', style: TextStyle(fontSize: 14, color: c.textSecondary)),
+          TextButton(onPressed: onEdit, child: const Text('Ubah & pilih marketplace')),
+        ],
+      ),
+    );
+  }
+}

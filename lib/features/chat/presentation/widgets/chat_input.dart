@@ -1,0 +1,135 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+
+import '../../../../app/theme.dart';
+import '../../application/chat_controller.dart';
+import '../../application/slash_suggestions.dart';
+
+/// Input pill mengambang: "+" · teks · mikrofon/kirim, plus autocomplete
+/// `/ikatera@...` dan teks pengingat di bawahnya.
+class ChatInput extends ConsumerStatefulWidget {
+  const ChatInput({super.key, required this.onSend, required this.onPlus});
+
+  final ValueChanged<String> onSend;
+  final VoidCallback onPlus;
+
+  @override
+  ConsumerState<ChatInput> createState() => _ChatInputState();
+}
+
+class _ChatInputState extends ConsumerState<ChatInput> {
+  // Isi awal dari provider supaya teks yang diketik tidak hilang.
+  late final TextEditingController _text = TextEditingController(text: ref.read(chatDraftProvider));
+
+  @override
+  void dispose() {
+    _text.dispose();
+    super.dispose();
+  }
+
+  void _set(String value) {
+    _text.value = TextEditingValue(text: value, selection: TextSelection.collapsed(offset: value.length));
+    ref.read(chatDraftProvider.notifier).set(value);
+  }
+
+  void _submit() {
+    final value = _text.text.trim();
+    if (value.isEmpty) return;
+    widget.onSend(value);
+    _set('');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.ikatera;
+    final draft = ref.watch(chatDraftProvider);
+    // Sinkron bila draf diisi dari luar (mis. kartu saran).
+    if (draft != _text.text) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && draft != _text.text) _set(draft);
+      });
+    }
+    final suggestions = slashSuggestions(draft);
+    final hasText = draft.trim().isNotEmpty;
+
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (suggestions.isNotEmpty)
+              SizedBox(
+                height: 56,
+                child: ListView(
+                  scrollDirection: Axis.horizontal,
+                  children: [
+                    for (final s in suggestions)
+                      Padding(
+                        padding: const EdgeInsets.only(right: 6),
+                        child: ActionChip(label: Text(s), onPressed: () => _set(s)),
+                      ),
+                  ],
+                ),
+              ),
+            Container(
+              decoration: BoxDecoration(
+                color: c.surface,
+                borderRadius: BorderRadius.circular(AppRadius.pill),
+                border: Border.all(color: c.border),
+                boxShadow: [BoxShadow(color: c.textPrimary.withValues(alpha: 0.06), blurRadius: 16, offset: const Offset(0, 4))],
+              ),
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              child: Row(
+                children: [
+                  IconButton(tooltip: 'Lainnya', icon: const Icon(LucideIcons.plus), onPressed: widget.onPlus),
+                  Expanded(
+                    child: TextField(
+                      controller: _text,
+                      onChanged: (v) => ref.read(chatDraftProvider.notifier).set(v),
+                      onSubmitted: (_) => _submit(),
+                      textInputAction: TextInputAction.send,
+                      minLines: 1,
+                      maxLines: 4,
+                      style: TextStyle(fontSize: 16, color: c.textPrimary),
+                      decoration: const InputDecoration(
+                        hintText: 'Tanya Ikatera atau ketik /ikatera...',
+                        filled: false,
+                        border: InputBorder.none,
+                        enabledBorder: InputBorder.none,
+                        focusedBorder: InputBorder.none,
+                        contentPadding: EdgeInsets.symmetric(vertical: 12),
+                      ),
+                    ),
+                  ),
+                  if (hasText)
+                    IconButton.filled(
+                      tooltip: 'Kirim',
+                      style: IconButton.styleFrom(backgroundColor: c.primary, foregroundColor: c.onPrimary),
+                      icon: const Icon(LucideIcons.arrowUp),
+                      onPressed: _submit,
+                    )
+                  else
+                    IconButton(
+                      tooltip: 'Bicara (segera hadir)',
+                      icon: const Icon(LucideIcons.mic),
+                      onPressed: () => ScaffoldMessenger.of(context)
+                          .showSnackBar(const SnackBar(content: Text('Input suara segera hadir.'))),
+                    ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              'Ikatera bisa keliru. Aksi ke tokomu selalu menunggu persetujuanmu.',
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 14, color: c.textSecondary),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

@@ -1,0 +1,363 @@
+import 'package:flutter/material.dart';
+
+/// Token warna Ikatera v2 (AGENTS.md §11.2), diturunkan dari logo di
+/// `assets/icons/`. Semua pasangan teks/latar lolos WCAG AA (dites di
+/// `test/theme_contrast_test.dart`). Widget TIDAK boleh hard-code warna:
+/// ambil dari `context.ikatera` atau `Theme.of(context).colorScheme`.
+@immutable
+class IkateraColors extends ThemeExtension<IkateraColors> {
+  const IkateraColors({
+    required this.bg,
+    required this.surface,
+    required this.surfaceMuted,
+    required this.textPrimary,
+    required this.textSecondary,
+    required this.primary,
+    required this.onPrimary,
+    required this.secondary,
+    required this.accentText,
+    required this.userBubble,
+    required this.border,
+    required this.riskLow,
+    required this.riskMedium,
+    required this.riskHigh,
+    required this.shopee,
+    required this.tokopedia,
+    required this.tiktokShop,
+  });
+
+  final Color bg;
+  final Color surface;
+
+  /// Latar lembut untuk kartu saran, kartu usulan, dsb.
+  final Color surfaceMuted;
+  final Color textPrimary;
+  final Color textSecondary;
+
+  /// Tombol, tautan, tab aktif.
+  final Color primary;
+  final Color onPrimary;
+
+  /// Violet brand (badge "Mode simulasi").
+  final Color secondary;
+
+  /// Oranye yang aman untuk TEKS (oranye murni hanya di gradasi brand).
+  final Color accentText;
+  final Color userBubble;
+  final Color border;
+
+  /// Warna depan risiko. Latar badge = warna ini dengan opasitas 12%.
+  final Color riskLow;
+  final Color riskMedium;
+  final Color riskHigh;
+
+  /// Titik warna chip marketplace (bukan logo resmi).
+  final Color shopee;
+  final Color tokopedia;
+  final Color tiktokShop;
+
+  /// AGENTS.md §11.2 menyebut 12%, tetapi pada 12% teks hijau LOW mode terang
+  /// hanya 4,48:1 (< AA). 10% memberi ≥4,6:1 dengan tampilan nyaris sama.
+  static const double tintAlpha = 0.10;
+
+  /// Latar tipis untuk badge/kartu bertema risiko atau aksen.
+  Color tint(Color fg) => Color.alphaBlend(fg.withValues(alpha: tintAlpha), surface);
+
+  static const light = IkateraColors(
+    bg: Color(0xFFF6F7FB),
+    surface: Color(0xFFFFFFFF),
+    surfaceMuted: Color(0xFFEEF1F8),
+    textPrimary: Color(0xFF0C1121),
+    textSecondary: Color(0xFF4A5168),
+    primary: Color(0xFF2B67E3),
+    onPrimary: Color(0xFFFFFFFF),
+    secondary: Color(0xFF4E48DC),
+    accentText: Color(0xFFA84B14),
+    userBubble: Color(0xFFE6EEFC),
+    border: Color(0xFFE1E4EE),
+    riskLow: Color(0xFF0F7A5F),
+    riskMedium: Color(0xFF8A5A00),
+    riskHigh: Color(0xFFB3261E),
+    shopee: Color(0xFFA84B14),
+    tokopedia: Color(0xFF0F7A5F),
+    tiktokShop: Color(0xFF0C1121),
+  );
+
+  static const dark = IkateraColors(
+    bg: Color(0xFF0C1121),
+    surface: Color(0xFF151B2E),
+    surfaceMuted: Color(0xFF1B2238),
+    textPrimary: Color(0xFFEEF1F8),
+    textSecondary: Color(0xFFA9B0C6),
+    primary: Color(0xFF46A4E8),
+    onPrimary: Color(0xFF0C1121),
+    secondary: Color(0xFF9B93F5),
+    accentText: Color(0xFFF59A5C),
+    userBubble: Color(0xFF1E2A4A),
+    border: Color(0xFF252C42),
+    riskLow: Color(0xFF2DD4A7),
+    riskMedium: Color(0xFFF5B544),
+    riskHigh: Color(0xFFF2836B),
+    shopee: Color(0xFFF59A5C),
+    tokopedia: Color(0xFF2DD4A7),
+    tiktokShop: Color(0xFFEEF1F8),
+  );
+
+  @override
+  IkateraColors copyWith({
+    Color? bg,
+    Color? surface,
+    Color? surfaceMuted,
+    Color? textPrimary,
+    Color? textSecondary,
+    Color? primary,
+    Color? onPrimary,
+    Color? secondary,
+    Color? accentText,
+    Color? userBubble,
+    Color? border,
+    Color? riskLow,
+    Color? riskMedium,
+    Color? riskHigh,
+    Color? shopee,
+    Color? tokopedia,
+    Color? tiktokShop,
+  }) {
+    return IkateraColors(
+      bg: bg ?? this.bg,
+      surface: surface ?? this.surface,
+      surfaceMuted: surfaceMuted ?? this.surfaceMuted,
+      textPrimary: textPrimary ?? this.textPrimary,
+      textSecondary: textSecondary ?? this.textSecondary,
+      primary: primary ?? this.primary,
+      onPrimary: onPrimary ?? this.onPrimary,
+      secondary: secondary ?? this.secondary,
+      accentText: accentText ?? this.accentText,
+      userBubble: userBubble ?? this.userBubble,
+      border: border ?? this.border,
+      riskLow: riskLow ?? this.riskLow,
+      riskMedium: riskMedium ?? this.riskMedium,
+      riskHigh: riskHigh ?? this.riskHigh,
+      shopee: shopee ?? this.shopee,
+      tokopedia: tokopedia ?? this.tokopedia,
+      tiktokShop: tiktokShop ?? this.tiktokShop,
+    );
+  }
+
+  @override
+  IkateraColors lerp(ThemeExtension<IkateraColors>? other, double t) {
+    if (other is! IkateraColors) return this;
+    Color l(Color a, Color b) => Color.lerp(a, b, t)!;
+    return IkateraColors(
+      bg: l(bg, other.bg),
+      surface: l(surface, other.surface),
+      surfaceMuted: l(surfaceMuted, other.surfaceMuted),
+      textPrimary: l(textPrimary, other.textPrimary),
+      textSecondary: l(textSecondary, other.textSecondary),
+      primary: l(primary, other.primary),
+      onPrimary: l(onPrimary, other.onPrimary),
+      secondary: l(secondary, other.secondary),
+      accentText: l(accentText, other.accentText),
+      userBubble: l(userBubble, other.userBubble),
+      border: l(border, other.border),
+      riskLow: l(riskLow, other.riskLow),
+      riskMedium: l(riskMedium, other.riskMedium),
+      riskHigh: l(riskHigh, other.riskHigh),
+      shopee: l(shopee, other.shopee),
+      tokopedia: l(tokopedia, other.tokopedia),
+      tiktokShop: l(tiktokShop, other.tiktokShop),
+    );
+  }
+}
+
+/// Gradasi brand dari logo. HANYA untuk logo, ikon agen, teks sapaan, splash
+/// (AGENTS.md §11.2 butir 1). Jangan dipakai untuk tombol atau status.
+class BrandGradient {
+  const BrandGradient._();
+
+  static const sky = Color(0xFF46A4E8);
+  static const indigo = Color(0xFF4E48DC);
+  static const orange = Color(0xFFEE762F);
+
+  static const linear = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [sky, indigo, orange],
+    stops: [0, 0.55, 1],
+  );
+
+  /// Gradasi untuk TEKS (sapaan). Di mode terang memakai warna yang lebih
+  /// gelap supaya tiap titik gradasi tetap ≥4,5:1 di atas latar terang.
+  static LinearGradient forText(Brightness brightness) => brightness == Brightness.dark
+      ? const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [sky, Color(0xFF9B93F5), Color(0xFFF59A5C)],
+          stops: [0, 0.55, 1],
+        )
+      : const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFF2B67E3), indigo, Color(0xFFA84B14)],
+          stops: [0, 0.55, 1],
+        );
+}
+
+class AppRadius {
+  const AppRadius._();
+  static const double s = 12;
+  static const double m = 16;
+  static const double l = 24;
+  static const double pill = 100;
+}
+
+extension IkateraThemeX on BuildContext {
+  IkateraColors get ikatera => Theme.of(this).extension<IkateraColors>()!;
+}
+
+class AppTheme {
+  const AppTheme._();
+
+  static const fontFamily = 'PlusJakartaSans';
+
+  static ThemeData light() => _build(Brightness.light);
+  static ThemeData dark() => _build(Brightness.dark);
+
+  static ThemeData _build(Brightness brightness) {
+    final c = brightness == Brightness.dark ? IkateraColors.dark : IkateraColors.light;
+
+    final scheme = ColorScheme(
+      brightness: brightness,
+      primary: c.primary,
+      onPrimary: c.onPrimary,
+      secondary: c.secondary,
+      onSecondary: c.onPrimary,
+      tertiary: c.accentText,
+      onTertiary: c.onPrimary,
+      error: c.riskHigh,
+      onError: c.onPrimary,
+      surface: c.surface,
+      onSurface: c.textPrimary,
+      onSurfaceVariant: c.textSecondary,
+      surfaceContainerLowest: c.bg,
+      surfaceContainerLow: c.surface,
+      surfaceContainer: c.surface,
+      surfaceContainerHigh: c.surfaceMuted,
+      surfaceContainerHighest: c.surfaceMuted,
+      outline: c.border,
+      outlineVariant: c.border,
+    );
+
+    // Semua teks min. 14sp (AGENTS.md §11.1 butir 12).
+    final textTheme = TextTheme(
+      displaySmall: TextStyle(fontSize: 32, fontWeight: FontWeight.w300, color: c.textPrimary, height: 1.2),
+      headlineSmall: TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: c.textPrimary),
+      titleLarge: TextStyle(fontSize: 20, fontWeight: FontWeight.w700, color: c.textPrimary),
+      titleMedium: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: c.textPrimary),
+      titleSmall: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: c.textPrimary),
+      bodyLarge: TextStyle(fontSize: 16, fontWeight: FontWeight.w400, color: c.textPrimary, height: 1.45),
+      bodyMedium: TextStyle(fontSize: 14, fontWeight: FontWeight.w400, color: c.textPrimary, height: 1.45),
+      bodySmall: TextStyle(fontSize: 14, fontWeight: FontWeight.w400, color: c.textSecondary),
+      labelLarge: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+      labelMedium: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+      labelSmall: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+    );
+
+    const pill = StadiumBorder();
+    const buttonSize = Size(48, 48); // target sentuh min. 48dp
+    const buttonPadding = EdgeInsets.symmetric(horizontal: 20);
+
+    return ThemeData(
+      useMaterial3: true,
+      brightness: brightness,
+      colorScheme: scheme,
+      fontFamily: fontFamily,
+      scaffoldBackgroundColor: c.bg,
+      canvasColor: c.bg,
+      textTheme: textTheme,
+      extensions: [c],
+      materialTapTargetSize: MaterialTapTargetSize.padded,
+      appBarTheme: AppBarTheme(
+        backgroundColor: c.bg,
+        foregroundColor: c.textPrimary,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        centerTitle: false,
+        titleTextStyle: textTheme.titleMedium?.copyWith(fontFamily: fontFamily),
+      ),
+      drawerTheme: DrawerThemeData(backgroundColor: c.bg, surfaceTintColor: Colors.transparent),
+      cardTheme: CardThemeData(
+        color: c.surface,
+        elevation: 0,
+        margin: EdgeInsets.zero,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadius.m),
+          side: BorderSide(color: c.border),
+        ),
+      ),
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          backgroundColor: c.primary,
+          foregroundColor: c.onPrimary,
+          minimumSize: buttonSize,
+          padding: buttonPadding,
+          shape: pill,
+          textStyle: textTheme.labelLarge?.copyWith(fontFamily: fontFamily),
+        ),
+      ),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: OutlinedButton.styleFrom(
+          foregroundColor: c.primary,
+          side: BorderSide(color: c.border, width: 1.5),
+          minimumSize: buttonSize,
+          padding: buttonPadding,
+          shape: pill,
+          textStyle: textTheme.labelLarge?.copyWith(fontFamily: fontFamily),
+        ),
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(
+          foregroundColor: c.primary,
+          minimumSize: buttonSize,
+          textStyle: textTheme.labelMedium?.copyWith(fontFamily: fontFamily),
+        ),
+      ),
+      iconButtonTheme: IconButtonThemeData(
+        style: IconButton.styleFrom(foregroundColor: c.textPrimary, minimumSize: buttonSize),
+      ),
+      chipTheme: ChipThemeData(
+        backgroundColor: c.surface,
+        side: BorderSide(color: c.border),
+        labelStyle: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: c.textPrimary, fontFamily: fontFamily),
+        shape: pill,
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+      ),
+      inputDecorationTheme: InputDecorationTheme(
+        filled: true,
+        fillColor: c.surface,
+        hintStyle: TextStyle(fontSize: 16, color: c.textSecondary),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(AppRadius.m),
+          borderSide: BorderSide(color: c.border),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(AppRadius.m),
+          borderSide: BorderSide(color: c.border),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(AppRadius.m),
+          borderSide: BorderSide(color: c.primary, width: 2),
+        ),
+      ),
+      dividerTheme: DividerThemeData(color: c.border, thickness: 1),
+      dialogTheme: DialogThemeData(backgroundColor: c.surface, surfaceTintColor: Colors.transparent),
+      bottomSheetTheme: BottomSheetThemeData(backgroundColor: c.surface, surfaceTintColor: Colors.transparent),
+      snackBarTheme: SnackBarThemeData(
+        backgroundColor: c.textPrimary,
+        contentTextStyle: TextStyle(fontSize: 14, color: c.bg, fontFamily: fontFamily),
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
+  }
+}
