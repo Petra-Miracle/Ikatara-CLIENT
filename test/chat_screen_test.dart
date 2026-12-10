@@ -2,25 +2,35 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ikatara/app/theme.dart';
+import 'package:ikatara/core/network/api_exception.dart';
+import 'package:ikatara/features/auth/application/session_controller.dart';
 import 'package:ikatara/features/chat/application/chat_controller.dart';
+import 'package:ikatara/features/chat/data/chat_models.dart';
+import 'package:ikatara/features/chat/data/chat_repository.dart';
 import 'package:ikatara/features/chat/presentation/chat_screen.dart';
 
+import 'fakes.dart';
+
 void main() {
-  Future<ProviderContainer> pump(WidgetTester tester, {bool dark = false}) async {
+  Future<(ProviderContainer, Fakes)> pump(WidgetTester tester, {bool dark = false}) async {
     tester.view.physicalSize = const Size(390 * 3, 844 * 3);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
-    final container = ProviderContainer();
+    final fakes = Fakes();
+    final container = ProviderContainer(overrides: fakes.overrides);
     addTearDown(container.dispose);
+    await container.read(sessionProvider.future);
     await tester.pumpWidget(UncontrolledProviderScope(
       container: container,
       child: MaterialApp(theme: dark ? AppTheme.dark() : AppTheme.light(), home: const ChatScreen()),
     ));
     await tester.pump();
-    return container;
+    return (container, fakes);
   }
 
-  testWidgets('layar awal: sapaan, 4 kartu saran, input, disclaimer, tanpa bottom nav', (tester) async {
+  final chatList = find.descendant(of: find.byKey(ChatScreen.listKey), matching: find.byType(Scrollable)).first;
+
+  testWidgets('layar awal: sapaan dengan nama akun, 4 kartu saran, input, disclaimer, tanpa bottom nav', (tester) async {
     await pump(tester);
     expect(find.text('Halo, Mama Ria'), findsOneWidget);
     for (final s in ['Omzet bulan ini', 'Pesanan baru', 'Produk terlaris', 'Lagi tren apa?']) {
@@ -28,7 +38,7 @@ void main() {
     }
     expect(find.text('Tanya Ikatera...'), findsOneWidget);
     expect(find.text('Ikatera bisa keliru · aksi selalu minta izinmu'), findsOneWidget);
-    expect(find.text('Semua toko'), findsOneWidget);
+    expect(find.text('MR'), findsOneWidget);
     expect(find.byType(NavigationBar), findsNothing);
     expect(find.byType(BottomNavigationBar), findsNothing);
   });
@@ -38,34 +48,109 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  final chatList = find.descendant(of: find.byKey(ChatScreen.listKey), matching: find.byType(Scrollable)).first;
-
-  testWidgets('kartu saran → pesan penjual + jawaban agen berkartu', (tester) async {
-    final container = await pump(tester);
+  testWidgets('kartu saran → POST /chat → kartu omzet + timeline langkah dari backend', (tester) async {
+    final (container, fakes) = await pump(tester);
+    fakes.chat.replies.add(reply(
+      [agentCard('sales_summary', salesSummaryPayload, text: 'Omzet Desember naik 14%.')],
+      steps: const [ApiStep(index: 0, toolName: 'get_sales_summary', status: 'SUCCESS', resultSummary: 'Omzet dihitung.')],
+    ));
     await tester.tap(find.text('Omzet bulan ini'));
     await tester.pumpAndSettle();
-    final messages = container.read(chatControllerProvider).messages;
-    expect(messages.first.text, 'Berapa omzet bulan ini?');
-    await tester.scrollUntilVisible(find.text('Rp5.880.000'), -200, scrollable: chatList);
+
+    expect(fakes.chat.sent, ['Berapa omzet bulan ini?']);
+    final state = container.read(chatControllerProvider);
+    expect(state.conversationId, 'c1');
+    expect(state.messages.first.text, 'Berapa omzet bulan ini?');
+    await tester.scrollUntilVisible(find.text('Rp5.880.000'), 200, scrollable: chatList);
     expect(find.text('Rp5.880.000'), findsOneWidget);
+    expect(find.textContaining('+14%'), findsOneWidget);
+    expect(find.text('Dibanding 1–10 November 2026'), findsOneWidget);
+    expect(find.text('Selesai 1 langkah'), findsOneWidget);
     expect(find.text('Halo, Mama Ria'), findsNothing);
   });
 
-  testWidgets('alur pesanan: Ada → kartu persetujuan → Setujui → selesai', (tester) async {
-    final container = await pump(tester);
-    container.read(chatControllerProvider.notifier).simulateIncomingOrder();
+  testWidgets('pesanan masuk → Ada → agen mengusulkan → Setujui (dengan kunci idempotensi) → hasil', (tester) async {
+    final (container, fakes) = await pump(tester);
+    fakes.chat.replies.add(reply(
+      [agentCard('approval', approvalPayload(), text: 'Ini usulannya, menunggu persetujuanmu.')],
+      waitingApproval: true,
+    ));
+
+    await container.read(chatControllerProvider.notifier).simulateIncomingOrder();
+    // Event SSE untuk pesanan yang sama tidak memunculkan notifikasi ganda.
+    container.read(chatControllerProvider.notifier).addOrderAlert(orderCreatedPayload);
     await tester.pumpAndSettle();
+    expect(container.read(chatControllerProvider).messages.where((m) => m.isProactive), hasLength(1));
 
     await tester.scrollUntilVisible(find.text('Ada sebagian'), 200, scrollable: chatList);
+    expect(find.textContaining('Stok tercatat 3'), findsWidgets);
     await tester.tap(find.widgetWithText(FilledButton, 'Ada'));
+    await tester.pumpAndSettle();
+    expect(fakes.chat.sent, ['Barangnya ada. Terima pesanan SHP-00412.']);
+
+    await tester.scrollUntilVisible(find.text('Setujui'), 200, scrollable: chatList);
+    expect(find.text('Terima pesanan SHP-00412'), findsOneWidget);
+    expect(find.textContaining('stok tercatat 3'), findsOneWidget);
+    await tester.tap(find.text('Setujui'));
+    await tester.pumpAndSettle();
+
+    expect(fakes.approvals.approveCalls, hasLength(1));
+    expect(fakes.approvals.approveCalls.single.id, 'apr-1');
+    expect(fakes.approvals.approveCalls.single.key, hasLength(32));
+    expect(fakes.approvals.approveCalls.single.confirmed, isFalse);
+    await tester.scrollUntilVisible(find.text('Pesanan SHP-00412 diterima.'), 200, scrollable: chatList);
+    expect(find.text('Disetujui'), findsOneWidget);
+  });
+
+  testWidgets('HIGH: Setujui → dialog konfirmasi kedua → dikirim dengan confirmed: true', (tester) async {
+    final (container, fakes) = await pump(tester);
+    fakes.chat.replies.add(reply([agentCard('approval', approvalPayload(riskLevel: 'HIGH', toolName: 'reject_or_cancel_order'))]));
+    await container.read(chatControllerProvider.notifier).send('tolak pesanan SHP-00412');
     await tester.pumpAndSettle();
 
     await tester.scrollUntilVisible(find.text('Setujui'), 200, scrollable: chatList);
-    expect(find.text('Terima pesanan & samakan stok'), findsOneWidget);
     await tester.tap(find.text('Setujui'));
     await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(find.text('Disetujui'), 200, scrollable: chatList);
-    expect(find.text('Disetujui'), findsOneWidget);
+    expect(fakes.approvals.approveCalls, isEmpty); // dialog kedua dulu
+    await tester.tap(find.text('Ya, lanjutkan'));
+    await tester.pumpAndSettle();
+    expect(fakes.approvals.approveCalls.single.confirmed, isTrue);
+  });
+
+  testWidgets('agen gagal → pesan ramah + "Coba lagi" mengirim ulang tanpa pesan penjual ganda', (tester) async {
+    final (container, fakes) = await pump(tester);
+    fakes.chat.replies
+      ..add(const ApiException(code: 'AGENT_FAILED', message: 'Asisten sedang tidak bisa menjawab.', statusCode: 502))
+      ..add(reply([agentText('Sudah bisa lagi.')]));
+    await container.read(chatControllerProvider.notifier).send('omzet shopee');
+    await tester.pumpAndSettle();
+
+    expect(find.text('Asisten sedang tidak bisa menjawab.'), findsOneWidget);
+    await tester.tap(find.text('Coba lagi'));
+    await tester.pumpAndSettle();
+
+    expect(fakes.chat.sent, ['omzet shopee', 'omzet shopee']);
+    final messages = container.read(chatControllerProvider).messages;
+    expect(messages.where((m) => m.role == ChatRole.seller), hasLength(1));
+    expect(messages.last.text, 'Sudah bisa lagi.');
+    expect(messages.any((m) => m.failed), isFalse);
+  });
+
+  testWidgets('kartu pilihan → ketuk mengirim perintah', (tester) async {
+    final (container, fakes) = await pump(tester);
+    fakes.chat.replies.add(reply([
+      agentCard('choice', {
+        'question': 'Toko yang mana?',
+        'options': [
+          {'label': 'TenunMamaRia', 'command': '/ikatera@shopee/TenunMamaRia'},
+        ],
+      }),
+    ]));
+    await container.read(chatControllerProvider.notifier).send('/ikatera@shopee/tenun');
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(OutlinedButton, 'TenunMamaRia'));
+    await tester.pumpAndSettle();
+    expect(fakes.chat.sent.last, '/ikatera@shopee/TenunMamaRia');
   });
 
   testWidgets('autocomplete muncul saat mengetik /ikatera@', (tester) async {
@@ -76,15 +161,25 @@ void main() {
   });
 
   testWidgets('teks yang diketik tetap tersimpan di provider', (tester) async {
-    final container = await pump(tester);
+    final (container, _) = await pump(tester);
     await tester.enterText(find.byType(TextField), 'stok selendang');
     expect(container.read(chatDraftProvider), 'stok selendang');
   });
 
   testWidgets('banner offline tampil saat offline', (tester) async {
-    final container = await pump(tester);
+    final (container, _) = await pump(tester);
     container.read(offlineProvider.notifier).set(true);
     await tester.pump();
     expect(find.text('Sedang offline. Pesanmu tetap tersimpan.'), findsOneWidget);
+  });
+
+  testWidgets('keluar → percakapan dikosongkan', (tester) async {
+    final (container, _) = await pump(tester);
+    await container.read(chatControllerProvider.notifier).send('halo');
+    await tester.pumpAndSettle();
+    expect(container.read(chatControllerProvider).messages, isNotEmpty);
+    await container.read(sessionProvider.notifier).logout();
+    await tester.pump();
+    expect(container.read(chatControllerProvider).messages, isEmpty);
   });
 }

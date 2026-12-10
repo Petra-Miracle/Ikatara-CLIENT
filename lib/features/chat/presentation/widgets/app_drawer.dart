@@ -7,19 +7,21 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../../app/routes.dart';
 import '../../../../app/theme.dart';
 import '../../../../core/widgets/agent_avatar.dart';
+import '../../../approvals/application/approvals_controller.dart';
+import '../../../auth/application/session_controller.dart';
 import '../../application/chat_controller.dart';
-import '../../data/fixtures.dart';
 
 /// Side drawer (menggantikan bottom navigation, AGENTS.md §11.1 butir 3).
 class AppDrawer extends ConsumerWidget {
-  const AppDrawer({super.key, this.pendingApprovals = 0});
-
-  /// Jumlah persetujuan menunggu (badge).
-  final int pendingApprovals;
+  const AppDrawer({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final c = context.ikatera;
+    final pendingApprovals = ref.watch(pendingApprovalCountProvider);
+    final user = ref.watch(currentUserProvider);
+    final conversations = ref.watch(conversationsProvider).value ?? const [];
+    final activeId = ref.watch(chatControllerProvider.select((s) => s.conversationId));
 
     void go(String route) {
       Navigator.of(context).pop();
@@ -85,13 +87,22 @@ class AppDrawer extends ConsumerWidget {
                   item(LucideIcons.history, 'Riwayat aktivitas', AppRoutes.activityLog),
                   item(LucideIcons.store, 'Toko terhubung', AppRoutes.stores),
                   item(LucideIcons.fileSpreadsheet, 'Unggah laporan', AppRoutes.imports),
-                  section('Percakapan terakhir'),
-                  for (final title in DemoFixtures.recentConversations)
+                  if (conversations.isNotEmpty) section('Percakapan terakhir'),
+                  for (final conv in conversations.take(10))
                     ListTile(
                       minTileHeight: 48,
+                      selected: conv.id == activeId,
                       leading: Icon(LucideIcons.messageSquare, size: 20, color: c.textSecondary),
-                      title: Text(title, style: TextStyle(fontSize: 14, color: c.textPrimary)),
-                      onTap: () => Navigator.of(context).pop(),
+                      title: Text(
+                        conv.title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontSize: 14, color: c.textPrimary),
+                      ),
+                      onTap: () {
+                        ref.read(chatControllerProvider.notifier).openConversation(conv.id);
+                        Navigator.of(context).pop();
+                      },
                     ),
                   if (kDebugMode) ...[
                     section('Pengembang'),
@@ -103,15 +114,24 @@ class AppDrawer extends ConsumerWidget {
             Divider(height: 1, color: c.border),
             item(LucideIcons.settings, 'Pengaturan', AppRoutes.settings),
             item(LucideIcons.circleHelp, 'Bantuan', AppRoutes.help),
-            ListTile(
-              minTileHeight: 56,
-              leading: CircleAvatar(
-                backgroundColor: c.userBubble,
-                child: Text('MR', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: c.textPrimary)),
+            if (user != null)
+              ListTile(
+                minTileHeight: 56,
+                leading: CircleAvatar(
+                  backgroundColor: c.userBubble,
+                  child: Text(user.initials, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: c.textPrimary)),
+                ),
+                title: Text(user.name, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: c.textPrimary)),
+                subtitle: Text(user.isDemo ? 'Akun demo' : user.email, style: TextStyle(fontSize: 14, color: c.textSecondary)),
+                trailing: IconButton(
+                  tooltip: 'Keluar',
+                  icon: Icon(LucideIcons.logOut, color: c.textSecondary),
+                  onPressed: () {
+                    Navigator.of(context).pop();
+                    ref.read(sessionProvider.notifier).logout();
+                  },
+                ),
               ),
-              title: Text(DemoFixtures.sellerName, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: c.textPrimary)),
-              subtitle: Text('Akun demo', style: TextStyle(fontSize: 14, color: c.textSecondary)),
-            ),
           ],
         ),
       ),

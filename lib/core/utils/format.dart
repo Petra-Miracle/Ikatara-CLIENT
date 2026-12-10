@@ -39,3 +39,21 @@ String formatExpiry(DateTime expiresAt, {DateTime? now}) {
   final minutes = left.inMinutes < 1 ? 1 : left.inMinutes;
   return 'Kedaluwarsa dalam $minutes menit';
 }
+
+/// Persen desimal dari backend (sudah dibulatkan server ke 1 desimal), format
+/// Indonesia: 50.5 → "+50,5%", -32 → "−32%", 0 → "0%". null → null
+/// (belum ada pembanding; jangan tampilkan angka karangan).
+String? formatPercentChange(double? pct) {
+  if (pct == null) return null;
+  final abs = pct.abs();
+  final text = abs == abs.roundToDouble() ? abs.toStringAsFixed(0) : abs.toStringAsFixed(1).replaceAll('.', ',');
+  if (pct > 0) return '+$text%';
+  if (pct < 0) return '−$text%';
+  return '0%';
+}
+
+/// "10 Des · 14.05", dipakai untuk batas kirim pesanan. Jam lokal perangkat.
+String formatDayMonthTime(DateTime date) {
+  String two(int v) => v.toString().padLeft(2, '0');
+  return '${formatDayMonth(date)} · ${two(date.hour)}.${two(date.minute)}';
+}

@@ -21,6 +21,14 @@ enum Marketplace {
     throw FormatException('Marketplace tidak dikenal: $value');
   }
 
+  /// Versi aman untuk data dari server: nilai tak dikenal → null.
+  static Marketplace? tryFromApi(Object? value) {
+    for (final m in values) {
+      if (m.apiValue == value) return m;
+    }
+    return null;
+  }
+
   /// Warna titik chip (bukan logo resmi marketplace).
   Color dotColor(IkateraColors c) => switch (this) {
         Marketplace.shopee => c.shopee,

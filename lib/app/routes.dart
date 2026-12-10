@@ -14,6 +14,9 @@ class AppRoutes {
   static const help = '/bantuan';
   static const login = '/masuk';
 
+  /// Layar tunggu saat sesi tersimpan sedang dibaca.
+  static const splash = '/mulai';
+
   /// Galeri kartu (hanya mode debug).
   static const cardGallery = '/galeri-kartu';
 }

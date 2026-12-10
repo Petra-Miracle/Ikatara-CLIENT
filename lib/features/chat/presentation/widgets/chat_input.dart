@@ -9,10 +9,14 @@ import '../../application/slash_suggestions.dart';
 /// Input pill mengambang: "+" · teks · mikrofon/kirim, plus autocomplete
 /// `/ikatera@...` dan teks pengingat di bawahnya.
 class ChatInput extends ConsumerStatefulWidget {
-  const ChatInput({super.key, required this.onSend, required this.onPlus});
+  const ChatInput({super.key, required this.onSend, required this.onPlus, this.enabled = true});
 
   final ValueChanged<String> onSend;
   final VoidCallback onPlus;
+
+  /// false saat agen masih menjawab: penjual tetap bisa mengetik,
+  /// tetapi pesan baru dikirim setelah jawaban selesai.
+  final bool enabled;
 
   @override
   ConsumerState<ChatInput> createState() => _ChatInputState();
@@ -35,7 +39,7 @@ class _ChatInputState extends ConsumerState<ChatInput> {
 
   void _submit() {
     final value = _text.text.trim();
-    if (value.isEmpty) return;
+    if (value.isEmpty || !widget.enabled) return;
     widget.onSend(value);
     _set('');
   }
@@ -109,7 +113,7 @@ class _ChatInputState extends ConsumerState<ChatInput> {
                       tooltip: 'Kirim',
                       style: IconButton.styleFrom(backgroundColor: c.primary, foregroundColor: c.onPrimary),
                       icon: const Icon(LucideIcons.arrowUp),
-                      onPressed: _submit,
+                      onPressed: widget.enabled ? _submit : null,
                     )
                   else
                     IconButton(

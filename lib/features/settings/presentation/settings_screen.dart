@@ -4,8 +4,9 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../app/theme_mode.dart';
 import '../../../core/network/health.dart';
+import '../../auth/application/session_controller.dart';
 
-/// Pengaturan: tema + status server.
+/// Pengaturan: tema, status server, dan akun.
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
 
@@ -44,6 +45,19 @@ class SettingsScreen extends ConsumerWidget {
               icon: const Icon(LucideIcons.refreshCw),
               onPressed: () => ref.invalidate(serverHealthProvider),
             ),
+          ),
+          const SizedBox(height: 24),
+          Text('Akun', style: Theme.of(context).textTheme.titleSmall),
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(LucideIcons.circleUser),
+            title: Text(ref.watch(currentUserProvider)?.name ?? '-'),
+            subtitle: Text(ref.watch(currentUserProvider)?.email ?? ''),
+          ),
+          OutlinedButton.icon(
+            onPressed: () => ref.read(sessionProvider.notifier).logout(),
+            icon: const Icon(LucideIcons.logOut),
+            label: const Text('Keluar'),
           ),
         ],
       ),

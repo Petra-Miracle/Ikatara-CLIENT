@@ -147,10 +147,20 @@ class ApprovalCard extends StatelessWidget {
 
 /// Hasil keputusan yang ditampilkan menggantikan tombol.
 class ApprovalDecisionView {
-  const ApprovalDecisionView.approved() : approved = true;
-  const ApprovalDecisionView.rejected() : approved = false;
+  const ApprovalDecisionView.approved()
+      : approved = true,
+        expired = false;
+  const ApprovalDecisionView.rejected()
+      : approved = false,
+        expired = false;
+
+  /// Lewat 24 jam tanpa keputusan: tidak bisa disetujui lagi.
+  const ApprovalDecisionView.expired()
+      : approved = false,
+        expired = true;
 
   final bool approved;
+  final bool expired;
 }
 
 class _DecisionRow extends StatelessWidget {
@@ -162,11 +172,16 @@ class _DecisionRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.ikatera;
     final fg = decision.approved ? c.riskLow : c.textSecondary;
+    final (IconData icon, String label) = decision.expired
+        ? (LucideIcons.clock, 'Kedaluwarsa, minta agen menyiapkan ulang')
+        : decision.approved
+            ? (LucideIcons.check, 'Disetujui')
+            : (LucideIcons.x, 'Ditolak');
     return Row(
       children: [
-        Icon(decision.approved ? LucideIcons.check : LucideIcons.x, size: 18, color: fg),
+        Icon(icon, size: 18, color: fg),
         const SizedBox(width: 6),
-        Text(decision.approved ? 'Disetujui' : 'Ditolak', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: fg)),
+        Flexible(child: Text(label, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: fg))),
       ],
     );
   }

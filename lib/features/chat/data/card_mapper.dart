@@ -1,0 +1,289 @@
+import '../../../core/marketplace.dart';
+import '../../../core/utils/json.dart';
+import '../../../core/widgets/agent_step_timeline.dart';
+import '../../approvals/data/approvals_repository.dart';
+import 'chat_models.dart';
+import 'chat_repository.dart';
+
+/// Mengubah `cardType` + `cardPayload` dari backend menjadi model kartu.
+///
+/// Kontrak: D:\Ikatara-BACKEND\docs\api.md bagian "Jenis kartu".
+/// `cardType` tak dikenal atau payload rusak → [UnknownCardData] (teks biasa),
+/// tidak pernah crash (AGENTS.md §11.1 butir 5).
+AgentCard? mapCard(String? cardType, Object? payload, {DateTime? now}) {
+  if (cardType == null) return null;
+  final p = asJson(payload);
+  try {
+    return switch (cardType) {
+      'sales_summary' => _salesSummary(p),
+      'top_products' => _topProducts(p),
+      'order_list' => _orderList(p),
+      'stock_list' => _stockList(p),
+      'store_list' => _storeList(p),
+      'choice' => ChoiceCardData(
+          question: readString(p, 'question') ?? 'Pilih salah satu',
+          options: [
+            for (final o in asJsonList(p['options']))
+              if (readString(o, 'command') case final command?)
+                ChoiceOption(label: readString(o, 'label') ?? command, command: command),
+          ],
+        ),
+      'approval' => approvalCardFromJson(p, idKey: 'approvalId', now: now),
+      'manual_action' => ManualActionCardData(
+          summary: readString(p, 'summary') ?? '',
+          checklist: readStrings(p, 'checklist'),
+          marketplaces: [for (final m in readStrings(p, 'affectedMarketplaces')) ?Marketplace.tryFromApi(m)],
+        ),
+      'action_result' => ActionResultCardData(
+          approvalId: readString(p, 'approvalId'),
+          ok: readBool(p, 'ok'),
+          rejected: readBool(p, 'rejected'),
+          summary: readString(p, 'summary') ?? '',
+        ),
+      _ => _unknown(cardType),
+    };
+  } catch (_) {
+    return _unknown(cardType);
+  }
+}
+
+UnknownCardData _unknown(String cardType) =>
+    UnknownCardData(cardType: cardType, fallbackText: 'Kartu ini belum bisa ditampilkan di versi aplikasi ini.');
+
+SalesSummaryCardData _salesSummary(Json p) {
+  final totals = asJson(p['totals']);
+  final current = asJson(totals['current']);
+  final previous = asJson(totals['previous']);
+  return SalesSummaryCardData(
+    scopeLabel: readString(p, 'scopeLabel') ?? 'Semua marketplace',
+    periodLabel: readString(p, 'periodLabel') ?? 'bulan ini',
+    basis: readString(p, 'basis') ?? '',
+    selected: Marketplace.tryFromApi(asJson(p['scope'])['marketplace']),
+    revenue: readInt(current, 'revenue') ?? 0,
+    previousRevenue: readInt(previous, 'revenue') ?? 0,
+    revenueChangePct: readDouble(asJson(p['change']), 'revenuePct'),
+    orderCount: readInt(current, 'orderCount') ?? 0,
+    averageOrderValue: readInt(current, 'averageOrderValue') ?? 0,
+    itemsSold: readInt(current, 'itemsSold') ?? 0,
+    byMarketplace: [
+      for (final m in asJsonList(p['byMarketplace']))
+        if (Marketplace.tryFromApi(m['marketplace']) case final marketplace?)
+          MarketplaceRevenue(
+            marketplace: marketplace,
+            revenue: readInt(asJson(m['current']), 'revenue') ?? 0,
+            changePct: readDouble(m, 'revenueChangePct'),
+          ),
+    ],
+    isSimulated: readBool(p, 'isSimulated'),
+    importedAt: readDate(p, 'importedAt'),
+  );
+}
+
+TopProductsCardData _topProducts(Json p) {
+  final items = asJsonList(p['items']);
+  return TopProductsCardData(
+    scopeLabel: readString(p, 'scopeLabel') ?? 'Semua marketplace',
+    periodLabel: readString(p, 'periodLabel') ?? '',
+    items: [
+      for (var i = 0; i < items.length; i++)
+        TopProductItem(
+          rank: i + 1,
+          name: readString(items[i], 'productName') ?? 'Produk',
+          unitsSold: readInt(items[i], 'quantity') ?? 0,
+          revenue: readInt(items[i], 'revenue') ?? 0,
+        ),
+    ],
+    isSimulated: readBool(p, 'isSimulated'),
+  );
+}
+
+const _orderStatusLabel = {
+  'NEW': 'Pesanan baru',
+  'ACCEPTED': 'Pesanan diterima, belum dikirim',
+  'SHIPPED': 'Pesanan dalam pengiriman',
+  'COMPLETED': 'Pesanan selesai',
+  'REJECTED': 'Pesanan ditolak',
+  'CANCELLED': 'Pesanan dibatalkan',
+};
+
+String _itemsLabel(List<Json> items) => items.isEmpty
+    ? 'Pesanan'
+    : items.map((i) => '${readInt(i, 'quantity') ?? 1}× ${readString(i, 'productName') ?? 'Produk'}').join(', ');
+
+OrderListCardData _orderList(Json p) {
+  final orders = asJsonList(p['orders']);
+  return OrderListCardData(
+    statusLabel: _orderStatusLabel[readString(p, 'status')] ?? 'Pesanan',
+    orders: [
+      for (final o in orders)
+        OrderRow(
+          number: readString(o, 'externalId') ?? '',
+          marketplace: Marketplace.tryFromApi(o['marketplace']),
+          storeName: readString(o, 'storeName') ?? '',
+          totalAmount: readInt(o, 'totalAmount') ?? 0,
+          itemsLabel: _itemsLabel(asJsonList(o['items'])),
+          buyerCity: readString(o, 'buyerCity'),
+          shipBy: readDate(o, 'shipBy'),
+        ),
+    ],
+    isSimulated: orders.any((o) => readString(o, 'source') == 'SIMULATED'),
+  );
+}
+
+StockListCardData _stockList(Json p) {
+  final listings = asJsonList(p['listings']);
+  return StockListCardData(
+    listings: [
+      for (final l in listings)
+        StockRow(
+          title: readString(l, 'title') ?? 'Produk',
+          marketplace: Marketplace.tryFromApi(l['marketplace']),
+          storeName: readString(l, 'storeName') ?? '',
+          stock: readInt(l, 'stock') ?? 0,
+          price: readInt(l, 'price') ?? 0,
+        ),
+    ],
+    isSimulated: listings.any((l) => readString(l, 'storeMode') == 'SIMULATED'),
+  );
+}
+
+const _storeModeLabel = {'SIMULATED': 'Simulasi', 'IMPORTED': 'Data impor', 'LIVE': 'Terhubung langsung'};
+
+StoreListCardData _storeList(Json p) {
+  final stores = asJsonList(p['stores']);
+  return StoreListCardData(
+    stores: [
+      for (final s in stores)
+        StoreRow(
+          name: readString(s, 'name') ?? '',
+          marketplace: Marketplace.tryFromApi(s['marketplace']),
+          modeLabel: _storeModeLabel[readString(s, 'mode')] ?? 'Toko',
+          productCount: readInt(s, 'productCount') ?? 0,
+          lastImportedAt: readDate(s, 'lastImportedAt'),
+        ),
+    ],
+    isSimulated: stores.any((s) => readString(s, 'mode') == 'SIMULATED'),
+  );
+}
+
+// ---------- Pesan ----------
+
+/// Pesan dari API → model tampilan, lalu status kartu persetujuan disesuaikan
+/// dengan kartu `action_result` yang muncul belakangan di percakapan yang sama.
+List<ChatMessage> toChatMessages(List<ApiMessage> messages, {DateTime? now}) {
+  final mapped = [
+    for (final m in messages)
+      ChatMessage(
+        id: m.id,
+        role: m.isSeller ? ChatRole.seller : ChatRole.agent,
+        text: m.text,
+        isProactive: m.isProactive,
+        cards: [?mapCard(m.cardType, m.cardPayload, now: now)],
+      ),
+  ];
+  return applyApprovalResults(mapped);
+}
+
+/// Kartu `approval` di riwayat tersimpan apa adanya (PENDING). Keputusan
+/// sesudahnya terlihat dari kartu `action_result` dengan `approvalId` sama.
+List<ChatMessage> applyApprovalResults(List<ChatMessage> messages) {
+  final decided = <String, ApprovalState>{
+    for (final m in messages)
+      for (final c in m.cards)
+        if (c is ActionResultCardData && c.approvalId != null)
+          c.approvalId!: c.rejected ? ApprovalState.rejected : ApprovalState.approved,
+  };
+  if (decided.isEmpty) return messages;
+  return [
+    for (final m in messages)
+      m.copyWith(cards: [
+        for (final c in m.cards)
+          if (c is ApprovalCardData && decided[c.id] != null) c.withState(decided[c.id]!) else c,
+      ]),
+  ];
+}
+
+// ---------- Langkah agen ----------
+
+/// Nama langkah dalam bahasa awam (istilah teknis tidak tampil di UI).
+const _toolTitles = {
+  'get_sales_summary': 'Menghitung omzet',
+  'get_top_products': 'Mencari produk terlaris',
+  'list_connected_stores': 'Melihat toko terhubung',
+  'get_orders': 'Mengecek pesanan',
+  'get_stock': 'Mengecek stok tercatat',
+  'accept_order': 'Menyiapkan penerimaan pesanan',
+  'reject_or_cancel_order': 'Menyiapkan penolakan pesanan',
+  'update_stock': 'Menyiapkan perubahan stok',
+  'update_price': 'Menyiapkan perubahan harga',
+};
+
+List<AgentStepView> stepViews(List<ApiStep> steps) => [
+      for (final s in [...steps]..sort((a, b) => a.index.compareTo(b.index)))
+        AgentStepView(
+          title: _toolTitles[s.toolName] ?? 'Langkah agen',
+          result: s.resultSummary,
+          state: switch (s.status) {
+            'FAILED' => AgentStepState.failed,
+            'WAITING_APPROVAL' => AgentStepState.waitingApproval,
+            'SKIPPED' => AgentStepState.pending,
+            _ => AgentStepState.done,
+          },
+        ),
+    ];
+
+/// Ringkasan baris status, mis. "Selesai 2 langkah" / "Menunggu persetujuanmu".
+String? stepsSummary(List<ApiStep> steps, {required bool waitingApproval}) {
+  if (steps.isEmpty) return null;
+  if (waitingApproval) return 'Menunggu persetujuanmu';
+  final failed = steps.where((s) => s.status == 'FAILED').length;
+  final done = steps.where((s) => s.status == 'SUCCESS').length;
+  if (failed > 0) return 'Selesai $done langkah, $failed gagal';
+  return 'Selesai $done langkah';
+}
+
+// ---------- Pesanan masuk (event order.created) ----------
+
+/// Payload `{ order, recordedStock }` → pesan proaktif berisi notifikasi
+/// pesanan + pertanyaan stok (AGENTS.md Alur 2). null bila payload rusak.
+ChatMessage? orderAlertMessage(Object? payload, {required String messageId}) {
+  final p = asJson(payload);
+  final order = asJson(p['order']);
+  final id = readString(order, 'id');
+  final number = readString(order, 'externalId');
+  final marketplace = Marketplace.tryFromApi(order['marketplace']);
+  final items = asJsonList(order['items']);
+  if (id == null || number == null || marketplace == null || items.isEmpty) return null;
+  final first = items.first;
+  final productName = readString(first, 'productName') ?? 'Produk';
+  final quantity = readInt(first, 'quantity') ?? 1;
+  final recordedStock = readInt(p, 'recordedStock') ?? 0;
+  final buyer = [readString(order, 'buyerName'), readString(order, 'buyerCity')].whereType<String>().join(', ');
+  final isSimulated = readString(order, 'source') != 'LIVE';
+  return ChatMessage(
+    id: messageId,
+    role: ChatRole.agent,
+    isProactive: true,
+    text: 'Ada pesanan baru dari ${marketplace.label}. Stok tercatat $recordedStock. Barangnya ada?',
+    cards: [
+      OrderAlertCardData(
+        marketplace: marketplace,
+        summary: 'Pesanan $number: $quantity $productName',
+        isSimulated: isSimulated,
+      ),
+      StockQuestionCardData(
+        orderId: id,
+        orderNumber: number,
+        marketplace: marketplace,
+        productName: productName,
+        quantity: quantity,
+        recordedStock: recordedStock,
+        buyerLabel: buyer.isEmpty ? 'Pembeli' : buyer,
+        isSimulated: isSimulated,
+      ),
+    ],
+  );
+}
+
+/// Id pesanan di payload `order.created` (untuk mencegah notifikasi ganda).
+String? orderIdOf(Object? payload) => readString(asJson(asJson(payload)['order']), 'id');

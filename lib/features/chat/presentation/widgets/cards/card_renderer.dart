@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 
+import '../../../../../core/utils/format.dart';
 import '../../../../../core/widgets/approval_card.dart';
 import '../../../data/chat_models.dart';
 import 'card_frame.dart';
+import 'data_cards.dart';
 import 'insight_cards.dart';
 import 'order_cards.dart';
 import 'rule_cards.dart';
@@ -23,10 +25,14 @@ class CardActions {
     this.onEditRule,
     this.onEditDraft,
     this.onEditApproval,
+    this.onChoice,
   });
 
-  final void Function(String orderId, StockAnswer answer)? onStockAnswer;
-  final void Function(String approvalId, bool approved)? onApprovalDecision;
+  final void Function(StockQuestionCardData card, StockAnswer answer)? onStockAnswer;
+  final void Function(ApprovalCardData card, bool approved)? onApprovalDecision;
+
+  /// Kartu `choice`: kirim perintah sebagai pesan baru.
+  final ValueChanged<String>? onChoice;
   final ValueChanged<TrendItem>? onTrendDraft;
   final ValueChanged<ProactiveAlertItem>? onAlertAction;
   final ValueChanged<ProactiveAlertItem>? onAlertMute;
@@ -55,7 +61,7 @@ class AgentCardView extends StatelessWidget {
       OrderAlertCardData d => OrderAlertCard(data: d),
       StockQuestionCardData d => StockQuestionCard(
           data: d,
-          onAnswer: (ans) => a.onStockAnswer?.call(d.orderId, ans),
+          onAnswer: (ans) => a.onStockAnswer?.call(d, ans),
         ),
       ApprovalCardData d => ApprovalCard(
           riskLevel: d.riskLevel,
@@ -63,13 +69,16 @@ class AgentCardView extends StatelessWidget {
           impact: d.impact,
           steps: d.steps,
           affectedMarketplaces: d.affectedMarketplaces,
-          onApprove: () => a.onApprovalDecision?.call(d.id, true),
-          onReject: () => a.onApprovalDecision?.call(d.id, false),
-          onEdit: a.onEditApproval ?? () {},
+          expiryLabel: d.state == ApprovalState.pending && d.expiresAt != null ? formatExpiry(d.expiresAt!) : null,
+          busy: d.busy,
+          onApprove: () => a.onApprovalDecision?.call(d, true),
+          onReject: () => a.onApprovalDecision?.call(d, false),
+          onEdit: a.onEditApproval,
           decision: switch (d.state) {
             ApprovalState.pending => null,
             ApprovalState.approved => const ApprovalDecisionView.approved(),
             ApprovalState.rejected => const ApprovalDecisionView.rejected(),
+            ApprovalState.expired => const ApprovalDecisionView.expired(),
           },
         ),
       TrendsCardData d => TrendsCard(data: d, onCreateDraft: a.onTrendDraft),
@@ -78,6 +87,12 @@ class AgentCardView extends StatelessWidget {
       AutoActionCardData d => AutoActionCard(data: d, onUndo: a.onUndo),
       RuleBlockedCardData d => RuleBlockedCard(data: d, onEditRule: a.onEditRule),
       ListingDraftCardData d => ListingDraftCard(data: d, onEdit: a.onEditDraft),
+      OrderListCardData d => OrderListCard(data: d),
+      StockListCardData d => StockListCard(data: d),
+      StoreListCardData d => StoreListCard(data: d),
+      ChoiceCardData d => ChoiceCard(data: d, onChoose: a.onChoice),
+      ManualActionCardData d => ManualActionCard(data: d),
+      ActionResultCardData d => ActionResultCard(data: d),
       UnknownCardData d => CardFrame(data: d, child: Text(d.fallbackText, style: const TextStyle(fontSize: 14))),
     };
   }

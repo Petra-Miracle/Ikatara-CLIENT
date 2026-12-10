@@ -1,9 +1,9 @@
 // DATA CONTOH UI — bukan dari backend.
 //
-// Dipakai selama fase UI (backend baru punya GET /health). Angka mengikuti
-// "angka contoh bersama" di AGENTS.md §15 dan data seed backend, supaya
-// mockup, seed, dan video demo konsisten. Semua kartu bertanda simulasi.
-// Hapus/ganti dengan data API saat endpoint chat siap.
+// Hanya untuk galeri kartu (mode debug) dan widget test. Chat sungguhan
+// memakai data API (lihat card_mapper.dart). Kartu yang backend-nya belum
+// ada (tren, prediksi, aturan, draf) juga baru bisa dilihat di sini.
+// Angka mengikuti "angka contoh bersama" di AGENTS.md §15.
 
 import '../../../core/marketplace.dart';
 import '../../../core/risk_level.dart';
@@ -20,14 +20,20 @@ class DemoFixtures {
   static const sellerName = 'Mama Ria';
 
   static const salesSummary = SalesSummaryCardData(
-    scopeLabel: 'TenunMamaRia (Shopee)',
-    selected: Marketplace.shopee,
-    revenueThisMonth: 5880000,
-    revenueLastMonth: 5160000,
-    changePct: 14,
+    scopeLabel: 'Semua marketplace',
+    periodLabel: 'Desember 2026',
+    basis: 'Dibanding 1–9 November 2026',
+    revenue: 5880000,
+    previousRevenue: 5160000,
+    revenueChangePct: 14,
     orderCount: 41,
-    averageOrderValue: 143414,
-    monthlyBars: [MonthlyBar('Okt', 4720000), MonthlyBar('Nov', 5160000), MonthlyBar('Des', 5880000)],
+    averageOrderValue: 143415,
+    itemsSold: 47,
+    byMarketplace: [
+      MarketplaceRevenue(marketplace: Marketplace.shopee, revenue: 3120000, changePct: 22.5),
+      MarketplaceRevenue(marketplace: Marketplace.tokopedia, revenue: 1640000, changePct: 8),
+      MarketplaceRevenue(marketplace: Marketplace.tiktokShop, revenue: 1120000, changePct: -32),
+    ],
   );
 
   static const topProducts = TopProductsCardData(
@@ -48,7 +54,8 @@ class DemoFixtures {
   );
 
   static const stockQuestion = StockQuestionCardData(
-    orderId: 'SHP-00412',
+    orderId: 'ord-412',
+    orderNumber: 'SHP-00412',
     marketplace: Marketplace.shopee,
     productName: 'Selendang Tenun Sumba',
     quantity: 2,
@@ -160,6 +167,51 @@ class DemoFixtures {
     priceMax: 150000,
   );
 
+  static final orderList = OrderListCardData(
+    statusLabel: 'Pesanan baru',
+    orders: [
+      OrderRow(
+        number: 'SHP-00412',
+        marketplace: Marketplace.shopee,
+        storeName: 'TenunMamaRia',
+        totalAmount: 420000,
+        itemsLabel: '2× Selendang Tenun Sumba',
+        buyerCity: 'Surabaya',
+        shipBy: DateTime(2026, 12, 11, 14),
+      ),
+    ],
+  );
+
+  static const stockList = StockListCardData(
+    listings: [
+      StockRow(title: 'Selendang Tenun Sumba', marketplace: Marketplace.shopee, storeName: 'TenunMamaRia', stock: 3, price: 210000),
+      StockRow(title: 'Kopi Flores Bajawa 250 g', marketplace: Marketplace.tiktokShop, storeName: 'KopiNTT', stock: 24, price: 75000),
+    ],
+  );
+
+  static const storeList = StoreListCardData(
+    stores: [
+      StoreRow(name: 'TenunMamaRia', marketplace: Marketplace.shopee, modeLabel: 'Simulasi', productCount: 12),
+      StoreRow(name: 'TenunMamaRia', marketplace: Marketplace.tokopedia, modeLabel: 'Simulasi', productCount: 10),
+    ],
+  );
+
+  static const choice = ChoiceCardData(
+    question: 'Toko yang mana?',
+    options: [
+      ChoiceOption(label: 'TenunMamaRia', command: '/ikatera@shopee/TenunMamaRia'),
+      ChoiceOption(label: 'TenunMamaRiaOutlet', command: '/ikatera@shopee/TenunMamaRiaOutlet'),
+    ],
+  );
+
+  static const manualAction = ManualActionCardData(
+    summary: 'Terima pesanan TKP-00031. Toko ini memakai data impor, jadi lakukan manual di Seller Centre Tokopedia.',
+    checklist: ['Buka pesanan TKP-00031', 'Tekan Terima/Proses pesanan'],
+    marketplaces: [Marketplace.tokopedia],
+  );
+
+  static const actionResult = ActionResultCardData(approvalId: 'apr-accept', ok: true, summary: 'Pesanan SHP-00412 diterima.');
+
   static const unknown = UnknownCardData(cardType: 'weekly_report', fallbackText: 'Laporan mingguan belum bisa ditampilkan di versi aplikasi ini.');
 
   static const doneSteps = [
@@ -191,8 +243,12 @@ class DemoFixtures {
         autoAction,
         ruleBlocked,
         listingDraft,
+        orderList,
+        stockList,
+        storeList,
+        choice,
+        manualAction,
+        actionResult,
         unknown,
       ];
-
-  static const recentConversations = ['Omzet Shopee November', 'Tren tas anyaman'];
 }

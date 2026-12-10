@@ -32,6 +32,14 @@ final dioProvider = Provider<Dio>((ref) {
         if (token != null) options.headers['Authorization'] = 'Bearer $token';
         handler.next(options);
       },
+      onError: (error, handler) {
+        // Token kedaluwarsa / tidak valid → kosongkan; sesi lalu meminta masuk lagi.
+        final hadToken = error.requestOptions.headers.containsKey('Authorization');
+        if (error.response?.statusCode == 401 && hadToken) {
+          ref.read(authTokenProvider.notifier).set(null);
+        }
+        handler.next(error);
+      },
     ),
   );
   return dio;

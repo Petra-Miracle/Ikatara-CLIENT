@@ -12,7 +12,7 @@ Dibuat untuk Tech League 2026 (GDGoC IPB), cabang Software Development. Nama rep
 
 ## 1. Header
 
-- Status: **Fase UI.** Room chat, side drawer, tema v2, dan semua kartu agen sudah jadi, memakai **data contoh** (`lib/features/chat/data/fixtures.dart`). Integrasi API menyusul setelah endpoint backend siap; saat ini aplikasi hanya memanggil `GET /health`.
+- Status: **Terhubung ke backend.** Login, chat agen (`POST /chat`), kartu data, persetujuan (approve/reject dengan konfirmasi ganda untuk risiko tinggi), riwayat percakapan, dan notifikasi real-time (SSE + fallback polling) memakai API sungguhan. Kartu yang backend-nya belum ada (tren, prediksi stok, aturan toko, draf produk) baru tampil di **Galeri kartu** (mode debug) dengan data contoh.
 - Screenshot: _ditambahkan setelah integrasi API._
 
 ## 2. Fitur utama
@@ -34,6 +34,7 @@ Antarmuka: room chat layar penuh tanpa bottom navigation; menu lain di side draw
 | flutter_riverpod | 3.5.0 |
 | go_router | 18.2.0 |
 | dio | 5.11.1 |
+| flutter_secure_storage | 11.2.0 |
 | lucide_icons_flutter | 4.0.5 |
 | intl | 0.20.2 |
 | flutter_lints | 6.0.0 |
@@ -45,7 +46,7 @@ Tech stack backend ada di README [Ikatara-BACKEND](https://github.com/Petra-Mira
 
 - Windows 10/11 (PowerShell), Flutter 3.44.0 (stable), Android SDK
 - HP Android atau emulator
-- Backend Ikatera berjalan (lokal atau produksi); opsional selama Fase UI
+- Backend Ikatera berjalan (lokal atau produksi); wajib untuk login dan chat
 
 ## 5. Environment variables
 
@@ -72,10 +73,10 @@ flutter build apk --release --dart-define=API_BASE_URL=https://ikatara-backend.v
 
 ## 7. Contoh penggunaan
 
-1. Buka aplikasi: agen menyapa dengan 3 peringatan (batas kirim, stok menipis, penjualan turun).
-2. Ketuk **"Omzet bulan ini"** atau ketik `/ikatera@shopee/TenunMamaRia` → kartu omzet.
-3. Ketuk **"+" → Picu pesanan simulasi** → jawab **Ada** → kartu persetujuan → **Setujui**.
-4. Ketik "Lagi tren apa?" → kartu tren → **Buatkan draf produk**.
+1. Masuk dengan akun demo (lihat bagian 8).
+2. Ketuk **"Omzet bulan ini"** atau ketik `/ikatera@shopee/TenunMamaRia` → kartu omzet dari backend.
+3. Ketuk **"+" → Picu pesanan simulasi** (atau tunggu pesanan otomatis saat server `DEMO_MODE=true`) → jawab **Ada** → agen menyiapkan usulan → kartu persetujuan → **Setujui**.
+4. Drawer → **Persetujuan** untuk antrean usulan yang belum diputuskan; **Percakapan terakhir** untuk membuka riwayat.
 5. Mode debug: drawer → **Galeri kartu** untuk melihat semua kartu (terang/gelap, offline).
 
 ### Mode Simulasi & Mode Impor
@@ -88,7 +89,7 @@ flutter build apk --release --dart-define=API_BASE_URL=https://ikatara-backend.v
 |---|---|
 | `mama.ria@ikatera.test` | `ikatera-demo-2026` |
 
-Akun fiktif dari seed backend (toko TenunMamaRia di Shopee & Tokopedia, tenunmamaria di TikTok Shop). Layar masuk aktif setelah endpoint auth backend siap.
+Akun fiktif dari seed backend (toko TenunMamaRia di Shopee & Tokopedia, tenunmamaria di TikTok Shop). Bila backend di-seed dengan `DEMO_PASSWORD`, kata sandinya mengikuti nilai itu. Token login disimpan terenkripsi di perangkat (Android Keystore) dan berlaku 7 hari.
 
 ## 9. Lisensi & ucapan terima kasih
 

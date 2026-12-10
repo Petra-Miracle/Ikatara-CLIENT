@@ -7,9 +7,10 @@ import '../../../app/routes.dart';
 import '../../../app/theme.dart';
 import '../../../core/marketplace.dart';
 import '../../../core/widgets/agent_avatar.dart';
+import '../../approvals/application/approvals_controller.dart';
+import '../../auth/application/session_controller.dart';
 import '../application/chat_controller.dart';
 import '../data/chat_models.dart';
-import '../data/fixtures.dart';
 import 'widgets/app_drawer.dart';
 import 'widgets/cards/card_renderer.dart';
 import 'widgets/chat_input.dart';
@@ -54,29 +55,23 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   }
 
   CardActions get _actions => CardActions(
-        onStockAnswer: (orderId, answer) {
-          _chat.answerStock(orderId, answer);
-          _scrollToEnd();
-        },
-        onApprovalDecision: (id, approved) {
-          _chat.decideApproval(id, approved: approved);
-          _scrollToEnd();
-        },
-        onEditApproval: () => _toast('Mengubah rencana segera hadir.'),
+        onStockAnswer: (card, answer) => _chat.answerStock(card, answer),
+        onApprovalDecision: (card, approved) => _chat.decideApproval(card, approved: approved),
+        onChoice: _send,
+        // Kartu di bawah ini belum dikirim backend (tren, prediksi, aturan, draf);
+        // tombolnya baru aktif saat fiturnya dibangun.
         onTrendDraft: (trend) => _send('Buatkan draf produk ${trend.title}'),
-        onAlertAction: (alert) => switch (alert.kind) {
-          ProactiveAlertKind.lowStock => _send('Kapan stok Selendang Tenun Sumba habis?'),
-          _ => _toast('Fitur ini segera hadir.'),
-        },
-        onAlertMute: (_) => _toast('Peringatan jenis ini dibisukan 24 jam.'),
-        onSavePlan: () => _toast('Rencana produksi disimpan (contoh).'),
+        onAlertAction: (_) => _toast('Fitur ini segera hadir.'),
+        onAlertMute: (_) => _toast('Fitur ini segera hadir.'),
+        onSavePlan: () => _toast('Rencana produksi segera hadir.'),
         onPreorder: () => _toast('Pre-order segera hadir.'),
-        onUndo: () => _toast('Aksi otomatis dibatalkan (contoh).'),
+        onUndo: () => _toast('Fitur ini segera hadir.'),
         onEditRule: () => context.push(AppRoutes.storeRules),
         onEditDraft: () => _toast('Edit draf segera hadir.'),
       );
 
   void _openPlusSheet() {
+    final isDemo = ref.read(currentUserProvider)?.isDemo ?? false;
     showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
@@ -84,17 +79,17 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            ListTile(
-              minTileHeight: 56,
-              leading: const Icon(LucideIcons.shoppingBag),
-              title: const Text('Picu pesanan simulasi'),
-              subtitle: const Text('Untuk mencoba alur pesanan masuk'),
-              onTap: () {
-                Navigator.of(sheetContext).pop();
-                _chat.simulateIncomingOrder();
-                _scrollToEnd();
-              },
-            ),
+            if (isDemo)
+              ListTile(
+                minTileHeight: 56,
+                leading: const Icon(LucideIcons.shoppingBag),
+                title: const Text('Picu pesanan simulasi'),
+                subtitle: const Text('Untuk mencoba alur pesanan masuk'),
+                onTap: () {
+                  Navigator.of(sheetContext).pop();
+                  _chat.simulateIncomingOrder();
+                },
+              ),
             ListTile(
               minTileHeight: 56,
               leading: const Icon(LucideIcons.fileSpreadsheet),
@@ -115,23 +110,31 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     final c = context.ikatera;
     final state = ref.watch(chatControllerProvider);
     final offline = ref.watch(offlineProvider);
-    final pendingApprovals = [
-      for (final m in state.messages)
-        for (final card in m.cards)
-          if (card is ApprovalCardData && card.state == ApprovalState.pending) card,
-    ].length;
+    final pendingApprovals = ref.watch(pendingApprovalCountProvider);
+    final user = ref.watch(currentUserProvider);
+
+    // Pesan baru (jawaban agen, pesanan masuk) → gulir ke bawah.
+    ref.listen(chatControllerProvider.select((s) => (s.messages.length, s.sending)), (previous, next) {
+      if (previous != next) _scrollToEnd();
+    });
 
     final items = <Widget>[
-      if (state.isEmpty) _Greeting(onSuggestion: _send),
-      if (state.showGreetingAlerts) AgentMessageView(message: DemoFixtures.greetingAlerts, actions: _actions),
+      if (state.isEmpty) _Greeting(name: user?.name, onSuggestion: _send),
+      if (state.loadingHistory) const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator())),
       for (final m in state.messages)
         m.role == ChatRole.seller
             ? SellerBubble(text: m.text ?? '')
-            : AgentMessageView(message: m, actions: _actions, onFollowUp: _send),
+            : AgentMessageView(
+                message: m,
+                actions: _actions,
+                onFollowUp: _send,
+                onRetry: m.failed ? () => _chat.retry(m) : null,
+              ),
+      if (state.sending) const AgentStatusRow(summary: 'Ikatera sedang bekerja...', working: true),
     ];
 
     return Scaffold(
-      drawer: AppDrawer(pendingApprovals: pendingApprovals),
+      drawer: const AppDrawer(),
       appBar: AppBar(
         leading: Builder(
           builder: (context) => IconButton(
@@ -144,26 +147,28 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
         title: const _ScopeTitle(),
         actions: [
           IconButton(
-            tooltip: 'Notifikasi: ${DemoFixtures.proactiveAlerts.alerts.length} baru',
-            onPressed: () => _toast('Daftar notifikasi segera hadir.'),
+            tooltip: pendingApprovals == 0 ? 'Persetujuan' : 'Persetujuan: $pendingApprovals menunggu',
+            onPressed: () => context.push(AppRoutes.approvals),
             icon: Badge(
-              label: Text('${DemoFixtures.proactiveAlerts.alerts.length}'),
+              isLabelVisible: pendingApprovals > 0,
+              label: Text('$pendingApprovals'),
               backgroundColor: c.riskHigh,
               textColor: c.surface,
               child: const Icon(LucideIcons.bell),
             ),
           ),
-          Padding(
-            padding: const EdgeInsets.only(right: 8),
-            child: Semantics(
-              label: 'Akun ${DemoFixtures.sellerName}',
-              child: CircleAvatar(
-                radius: 18,
-                backgroundColor: c.userBubble,
-                child: Text('MR', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: c.textPrimary)),
+          if (user != null)
+            Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: Semantics(
+                label: 'Akun ${user.name}',
+                child: CircleAvatar(
+                  radius: 18,
+                  backgroundColor: c.userBubble,
+                  child: Text(user.initials, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: c.textPrimary)),
+                ),
               ),
             ),
-          ),
         ],
       ),
       body: Column(
@@ -179,7 +184,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
               itemBuilder: (_, i) => items[i],
             ),
           ),
-          ChatInput(onSend: _send, onPlus: _openPlusSheet),
+          ChatInput(onSend: _send, onPlus: _openPlusSheet, enabled: !state.sending),
         ],
       ),
     );
@@ -233,8 +238,9 @@ class _ScopeTitle extends ConsumerWidget {
 
 /// Sapaan besar + 4 kartu saran (percakapan baru).
 class _Greeting extends StatelessWidget {
-  const _Greeting({required this.onSuggestion});
+  const _Greeting({required this.name, required this.onSuggestion});
 
+  final String? name;
   final ValueChanged<String> onSuggestion;
 
   static const suggestions = [
@@ -252,7 +258,7 @@ class _Greeting extends StatelessWidget {
       children: [
         const SizedBox(height: 12),
         GradientText(
-          'Halo, ${DemoFixtures.sellerName}',
+          name == null ? 'Halo!' : 'Halo, $name',
           style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w700, height: 1.2),
         ),
         const SizedBox(height: 4),

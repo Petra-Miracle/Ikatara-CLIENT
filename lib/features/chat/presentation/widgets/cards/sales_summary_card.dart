@@ -2,113 +2,118 @@ import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../../app/theme.dart';
-import '../../../../../core/marketplace.dart';
 import '../../../../../core/utils/format.dart';
+import '../../../../../core/widgets/marketplace_chip.dart';
 import '../../../data/chat_models.dart';
 import 'card_frame.dart';
 
+/// Kartu omzet: bulan ini vs periode yang sama bulan lalu.
+/// Semua angka & persen berasal dari backend; aplikasi hanya memformat.
 class SalesSummaryCard extends StatelessWidget {
-  const SalesSummaryCard({super.key, required this.data, this.onSelectTab});
+  const SalesSummaryCard({super.key, required this.data});
 
   final SalesSummaryCardData data;
-
-  /// Ganti tab marketplace (null = Semua). Fase UI: hanya tampilan.
-  final ValueChanged<Marketplace?>? onSelectTab;
 
   @override
   Widget build(BuildContext context) {
     final c = context.ikatera;
-    final up = data.changePct >= 0;
-    final changeColor = up ? c.riskLow : c.riskHigh;
-    final maxBar = data.monthlyBars.fold<int>(1, (m, b) => b.revenue > m ? b.revenue : m);
+    final pct = data.revenueChangePct;
+    final pctText = formatPercentChange(pct);
+    final Color changeColor = pct == null || pct == 0 ? c.textSecondary : (pct > 0 ? c.riskLow : c.riskHigh);
+    final IconData changeIcon = pct == null || pct == 0
+        ? LucideIcons.minus
+        : (pct > 0 ? LucideIcons.trendingUp : LucideIcons.trendingDown);
+    final showBreakdown = data.byMarketplace.length > 1;
+    final maxRevenue = data.byMarketplace.fold<int>(1, (m, r) => r.revenue > m ? r.revenue : m);
 
     return CardFrame(
       data: data,
-      title: 'Omzet bulan ini · ${data.scopeLabel}',
+      title: 'Omzet ${data.periodLabel} · ${data.scopeLabel}',
       icon: LucideIcons.chartColumn,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              children: [
-                for (final m in [...Marketplace.values, null])
-                  Padding(
-                    padding: const EdgeInsets.only(right: 6),
-                    child: ChoiceChip(
-                      label: Text(m?.label ?? 'Semua'),
-                      selected: data.selected == m,
-                      onSelected: onSelectTab == null ? null : (_) => onSelectTab!(m),
-                      showCheckmark: false,
-                      selectedColor: c.tint(c.primary),
-                      side: BorderSide(color: data.selected == m ? c.primary : c.border),
-                      labelStyle: TextStyle(
-                        fontSize: 14,
-                        fontWeight: data.selected == m ? FontWeight.w700 : FontWeight.w600,
-                        color: c.textPrimary,
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 12),
-          Text(formatRupiah(data.revenueThisMonth), style: Theme.of(context).textTheme.headlineSmall),
+          Text(formatRupiah(data.revenue), style: Theme.of(context).textTheme.headlineSmall),
           const SizedBox(height: 4),
           Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(up ? LucideIcons.trendingUp : LucideIcons.trendingDown, size: 16, color: changeColor),
+              Padding(padding: const EdgeInsets.only(top: 2), child: Icon(changeIcon, size: 16, color: changeColor)),
               const SizedBox(width: 4),
               Flexible(
                 child: Text(
-                  '${formatSignedPercent(data.changePct)} dari bulan lalu (${formatRupiah(data.revenueLastMonth)})',
+                  pctText == null
+                      ? 'Belum ada pembanding (bulan lalu ${formatRupiah(data.previousRevenue)})'
+                      : '$pctText dari bulan lalu (${formatRupiah(data.previousRevenue)})',
                   style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: changeColor),
                 ),
               ),
             ],
           ),
+          const SizedBox(height: 4),
+          Text(data.basis, style: TextStyle(fontSize: 14, color: c.textSecondary)),
           const SizedBox(height: 8),
           StatRow(label: 'Jumlah pesanan', value: '${data.orderCount}'),
           StatRow(label: 'Rata-rata per penjualan', value: formatRupiah(data.averageOrderValue)),
-          const SizedBox(height: 12),
-          Semantics(
-            label: 'Grafik omzet 3 bulan: ${data.monthlyBars.map((b) => '${b.label} ${formatRupiah(b.revenue)}').join(', ')}',
-            excludeSemantics: true,
-            child: SizedBox(
-              height: 110,
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  for (var i = 0; i < data.monthlyBars.length; i++)
-                    Expanded(
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 10),
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.end,
-                          children: [
-                            Flexible(
-                              child: FractionallySizedBox(
-                                heightFactor: data.monthlyBars[i].revenue / maxBar,
-                                child: Container(
-                                  decoration: BoxDecoration(
-                                    color: i == data.monthlyBars.length - 1 ? c.primary : c.primary.withValues(alpha: 0.35),
-                                    borderRadius: BorderRadius.circular(6),
-                                  ),
-                                ),
-                              ),
-                            ),
-                            const SizedBox(height: 6),
-                            Text(data.monthlyBars[i].label, style: TextStyle(fontSize: 14, color: c.textSecondary)),
-                          ],
-                        ),
-                      ),
-                    ),
-                ],
+          StatRow(label: 'Barang terjual', value: '${data.itemsSold}'),
+          if (showBreakdown) ...[
+            const SizedBox(height: 12),
+            Text('Per marketplace', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: c.textPrimary)),
+            const SizedBox(height: 8),
+            for (final row in data.byMarketplace)
+              _MarketplaceBar(row: row, fraction: row.revenue / maxRevenue),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Satu baris rincian: chip marketplace, omzet, persen, dan batang.
+/// Panjang batang hanya skala tampilan dari angka backend.
+class _MarketplaceBar extends StatelessWidget {
+  const _MarketplaceBar({required this.row, required this.fraction});
+
+  final MarketplaceRevenue row;
+  final double fraction;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.ikatera;
+    final pct = formatPercentChange(row.changePct);
+    return Semantics(
+      label: '${row.marketplace.label}: ${formatRupiah(row.revenue)}${pct == null ? '' : ', $pct'}',
+      excludeSemantics: true,
+      child: Padding(
+        padding: const EdgeInsets.only(bottom: 10),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                MarketplaceChip(marketplace: row.marketplace),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    pct == null ? formatRupiah(row.revenue) : '${formatRupiah(row.revenue)} · $pct',
+                    textAlign: TextAlign.end,
+                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: c.textPrimary),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(4),
+              child: LinearProgressIndicator(
+                value: fraction.clamp(0, 1).toDouble(),
+                minHeight: 8,
+                backgroundColor: c.surfaceMuted,
+                color: row.marketplace.dotColor(c),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

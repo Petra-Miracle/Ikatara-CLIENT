@@ -1,0 +1,126 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../core/network/api_client.dart';
+import '../../../core/utils/json.dart';
+
+/// Satu pesan dari backend (`POST /chat` / `GET /conversations/:id/messages`).
+class ApiMessage {
+  const ApiMessage({
+    required this.id,
+    required this.isSeller,
+    this.text,
+    this.cardType,
+    this.cardPayload,
+    this.isProactive = false,
+    this.createdAt,
+  });
+
+  final String id;
+  final bool isSeller;
+  final String? text;
+  final String? cardType;
+  final Object? cardPayload;
+  final bool isProactive;
+  final DateTime? createdAt;
+
+  factory ApiMessage.fromJson(Json json) => ApiMessage(
+        id: readString(json, 'id') ?? '',
+        isSeller: readString(json, 'role') == 'SELLER',
+        text: readString(json, 'text'),
+        cardType: readString(json, 'cardType'),
+        cardPayload: json['cardPayload'],
+        isProactive: readBool(json, 'isProactive'),
+        createdAt: readDate(json, 'createdAt'),
+      );
+}
+
+/// Langkah agen (timeline).
+class ApiStep {
+  const ApiStep({required this.index, required this.toolName, required this.status, this.resultSummary});
+
+  final int index;
+  final String toolName;
+
+  /// SUCCESS / FAILED / WAITING_APPROVAL / SKIPPED.
+  final String status;
+  final String? resultSummary;
+
+  factory ApiStep.fromJson(Json json) => ApiStep(
+        index: readInt(json, 'index') ?? 0,
+        toolName: readString(json, 'toolName') ?? '',
+        status: readString(json, 'status') ?? 'SUCCESS',
+        resultSummary: readString(json, 'resultSummary'),
+      );
+}
+
+class ChatReply {
+  const ChatReply({required this.conversationId, required this.messages, required this.steps, required this.waitingApproval});
+
+  final String conversationId;
+
+  /// Pesan agen baru saja (pesan penjual sudah tersimpan di server).
+  final List<ApiMessage> messages;
+  final List<ApiStep> steps;
+  final bool waitingApproval;
+
+  factory ChatReply.fromJson(Json json) => ChatReply(
+        conversationId: readString(json, 'conversationId') ?? '',
+        messages: [for (final m in asJsonList(json['messages'])) ApiMessage.fromJson(m)],
+        steps: [for (final s in asJsonList(json['steps'])) ApiStep.fromJson(s)],
+        waitingApproval: readString(json, 'taskStatus') == 'WAITING_APPROVAL',
+      );
+}
+
+class ConversationSummary {
+  const ConversationSummary({required this.id, required this.title, this.updatedAt});
+
+  final String id;
+  final String title;
+  final DateTime? updatedAt;
+}
+
+class ChatRepository {
+  const ChatRepository(this._api);
+
+  final ApiClient _api;
+
+  /// `POST /chat`. Kosongkan [conversationId] untuk percakapan baru.
+  Future<ChatReply> send(String text, {String? conversationId}) => _api.post(
+        '/chat',
+        body: {'text': text, 'conversationId': ?conversationId},
+        parse: (data) => ChatReply.fromJson(asJson(data)),
+      );
+
+  Future<List<ConversationSummary>> conversations() => _api.get(
+        '/conversations',
+        parse: (data) => [
+          for (final c in data is List ? data : const [])
+            if (c is Map)
+              ConversationSummary(
+                id: readString(asJson(c), 'id') ?? '',
+                title: readString(asJson(c), 'title') ?? 'Percakapan',
+                updatedAt: readDate(asJson(c), 'updatedAt'),
+              ),
+        ],
+      );
+
+  Future<List<ApiMessage>> messages(String conversationId) => _api.get(
+        '/conversations/$conversationId/messages',
+        query: {'limit': 100},
+        parse: (data) => [for (final m in data is List ? data : const []) if (m is Map) ApiMessage.fromJson(asJson(m))],
+      );
+}
+
+final chatRepositoryProvider = Provider<ChatRepository>((ref) => ChatRepository(ref.watch(apiClientProvider)));
+
+/// `POST /demo/orders/simulate` (hanya ada bila server DEMO_MODE=true).
+class DemoRepository {
+  const DemoRepository(this._api);
+
+  final ApiClient _api;
+
+  /// Mengembalikan payload yang sama dengan event `order.created`: `{ order, recordedStock }`.
+  Future<Json> simulateOrder() => _api.post('/demo/orders/simulate', body: const <String, dynamic>{}, parse: asJson);
+}
+
+final demoRepositoryProvider = Provider<DemoRepository>((ref) => DemoRepository(ref.watch(apiClientProvider)));

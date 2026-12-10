@@ -3,7 +3,7 @@ import '../../../core/risk_level.dart';
 import '../../../core/widgets/agent_step_timeline.dart';
 
 /// Model tampilan chat. Sengaja berupa kelas Dart biasa (bukan JSON mentah):
-/// saat API siap, cukup tambahkan mapper dari `cardType` + `cardPayload`
+/// `card_mapper.dart` mengubah `cardType` + `cardPayload` dari backend
 /// (lihat D:\Ikatara-BACKEND\docs\api.md) ke kelas-kelas ini.
 ///
 /// Semua angka di kartu adalah nilai JADI dari backend. Aplikasi hanya
@@ -22,6 +22,7 @@ class ChatMessage {
     this.followUps = const [],
     this.isProactive = false,
     this.failed = false,
+    this.retryText,
   });
 
   final String id;
@@ -44,6 +45,23 @@ class ChatMessage {
   /// Jawaban gagal (koneksi putus). Pesan penjual tetap tersimpan.
   final bool failed;
 
+  /// Teks yang dikirim ulang saat "Coba lagi" ditekan (hanya bila [failed]).
+  final String? retryText;
+
+  /// Lampirkan timeline langkah agen (dari `steps` di respons `POST /chat`).
+  ChatMessage withSteps(List<AgentStepView> steps, String? summary) => ChatMessage(
+        id: id,
+        role: role,
+        text: text,
+        cards: cards,
+        steps: steps,
+        stepsSummary: summary,
+        followUps: followUps,
+        isProactive: isProactive,
+        failed: failed,
+        retryText: retryText,
+      );
+
   ChatMessage copyWith({List<AgentCard>? cards, String? text}) => ChatMessage(
         id: id,
         role: role,
@@ -54,6 +72,7 @@ class ChatMessage {
         followUps: followUps,
         isProactive: isProactive,
         failed: failed,
+        retryText: retryText,
       );
 }
 
@@ -68,40 +87,55 @@ sealed class AgentCard {
   final DateTime? importedAt;
 }
 
+/// Kartu omzet (`sales_summary`): bulan ini dibanding periode yang sama
+/// bulan lalu. Semua angka & persen dari `services/sales.ts` di backend.
 class SalesSummaryCardData extends AgentCard {
   const SalesSummaryCardData({
     required this.scopeLabel,
-    required this.selected,
-    required this.revenueThisMonth,
-    required this.revenueLastMonth,
-    required this.changePct,
+    required this.periodLabel,
+    required this.basis,
+    required this.revenue,
+    required this.previousRevenue,
+    required this.revenueChangePct,
     required this.orderCount,
     required this.averageOrderValue,
-    required this.monthlyBars,
+    required this.itemsSold,
+    this.selected,
+    this.byMarketplace = const [],
     super.isSimulated,
+    super.importedAt,
   });
 
-  /// Mis. "TenunMamaRia (Shopee)".
+  /// Mis. "Shopee · TenunMamaRia".
   final String scopeLabel;
 
-  /// Tab aktif; null = "Semua".
-  final Marketplace? selected;
-  final int revenueThisMonth;
-  final int revenueLastMonth;
+  /// Mis. "Desember 2026".
+  final String periodLabel;
 
-  /// Persen perubahan dari backend (dibulatkan server).
-  final int changePct;
+  /// Dasar perbandingan, ditampilkan apa adanya, mis. "Dibanding 1–10 November 2026".
+  final String basis;
+
+  /// Marketplace yang dipilih; null = semua.
+  final Marketplace? selected;
+  final int revenue;
+  final int previousRevenue;
+
+  /// Persen perubahan dari backend (1 desimal); null = belum ada pembanding.
+  final double? revenueChangePct;
   final int orderCount;
   final int averageOrderValue;
+  final int itemsSold;
 
-  /// 3 bulan terakhir, urut lama → baru.
-  final List<MonthlyBar> monthlyBars;
+  /// Rincian per marketplace (hanya ditampilkan bila lebih dari satu).
+  final List<MarketplaceRevenue> byMarketplace;
 }
 
-class MonthlyBar {
-  const MonthlyBar(this.label, this.revenue);
-  final String label;
+class MarketplaceRevenue {
+  const MarketplaceRevenue({required this.marketplace, required this.revenue, required this.changePct});
+
+  final Marketplace marketplace;
   final int revenue;
+  final double? changePct;
 }
 
 class TopProductsCardData extends AgentCard {
@@ -139,6 +173,7 @@ enum StockAnswer { available, outOfStock, partial }
 class StockQuestionCardData extends AgentCard {
   const StockQuestionCardData({
     required this.orderId,
+    required this.orderNumber,
     required this.marketplace,
     required this.productName,
     required this.quantity,
@@ -149,6 +184,9 @@ class StockQuestionCardData extends AgentCard {
   });
 
   final String orderId;
+
+  /// Nomor pesanan di marketplace, mis. "SHP-00042" (dipakai saat bicara ke agen).
+  final String orderNumber;
   final Marketplace marketplace;
   final String productName;
   final int quantity;
@@ -162,6 +200,7 @@ class StockQuestionCardData extends AgentCard {
 
   StockQuestionCardData answered(StockAnswer a) => StockQuestionCardData(
         orderId: orderId,
+        orderNumber: orderNumber,
         marketplace: marketplace,
         productName: productName,
         quantity: quantity,
@@ -172,8 +211,10 @@ class StockQuestionCardData extends AgentCard {
       );
 }
 
-enum ApprovalState { pending, approved, rejected }
+enum ApprovalState { pending, approved, rejected, expired }
 
+/// Kartu persetujuan (`approval`). Eksekusi hanya terjadi di backend
+/// setelah `POST /approvals/:id/approve`.
 class ApprovalCardData extends AgentCard {
   const ApprovalCardData({
     required this.id,
@@ -183,6 +224,8 @@ class ApprovalCardData extends AgentCard {
     this.steps = const [],
     this.affectedMarketplaces = const [],
     this.state = ApprovalState.pending,
+    this.expiresAt,
+    this.busy = false,
     super.isSimulated,
   });
 
@@ -193,17 +236,25 @@ class ApprovalCardData extends AgentCard {
   final List<String> steps;
   final List<Marketplace> affectedMarketplaces;
   final ApprovalState state;
+  final DateTime? expiresAt;
 
-  ApprovalCardData withState(ApprovalState s) => ApprovalCardData(
+  /// Sedang dikirim ke server: tombol dinonaktifkan (cegah klik ganda).
+  final bool busy;
+
+  ApprovalCardData copyWith({ApprovalState? state, bool? busy}) => ApprovalCardData(
         id: id,
         riskLevel: riskLevel,
         title: title,
         impact: impact,
         steps: steps,
         affectedMarketplaces: affectedMarketplaces,
-        state: s,
+        state: state ?? this.state,
+        expiresAt: expiresAt,
+        busy: busy ?? this.busy,
         isSimulated: isSimulated,
       );
+
+  ApprovalCardData withState(ApprovalState s) => copyWith(state: s, busy: false);
 }
 
 class TrendsCardData extends AgentCard {
@@ -327,6 +378,109 @@ class ListingDraftCardData extends AgentCard {
   final int priceMin;
   final int priceMax;
   final bool aiGenerated;
+}
+
+/// Daftar pesanan (`order_list`).
+class OrderListCardData extends AgentCard {
+  const OrderListCardData({required this.statusLabel, required this.orders, super.isSimulated});
+
+  /// Mis. "Pesanan baru".
+  final String statusLabel;
+  final List<OrderRow> orders;
+}
+
+class OrderRow {
+  const OrderRow({
+    required this.number,
+    required this.marketplace,
+    required this.storeName,
+    required this.totalAmount,
+    required this.itemsLabel,
+    this.buyerCity,
+    this.shipBy,
+  });
+
+  final String number;
+  final Marketplace? marketplace;
+  final String storeName;
+  final int totalAmount;
+
+  /// Mis. "2× Selendang Tenun Sumba".
+  final String itemsLabel;
+  final String? buyerCity;
+  final DateTime? shipBy;
+}
+
+/// Stok tercatat (`stock_list`). Bisa berbeda dengan stok fisik.
+class StockListCardData extends AgentCard {
+  const StockListCardData({required this.listings, super.isSimulated});
+
+  final List<StockRow> listings;
+}
+
+class StockRow {
+  const StockRow({required this.title, required this.marketplace, required this.storeName, required this.stock, required this.price});
+
+  final String title;
+  final Marketplace? marketplace;
+  final String storeName;
+  final int stock;
+  final int price;
+}
+
+/// Toko terhubung (`store_list`).
+class StoreListCardData extends AgentCard {
+  const StoreListCardData({required this.stores, super.isSimulated});
+
+  final List<StoreRow> stores;
+}
+
+class StoreRow {
+  const StoreRow({required this.name, required this.marketplace, required this.modeLabel, required this.productCount, this.lastImportedAt});
+
+  final String name;
+  final Marketplace? marketplace;
+
+  /// "Simulasi" / "Data impor" / "Terhubung".
+  final String modeLabel;
+  final int productCount;
+  final DateTime? lastImportedAt;
+}
+
+/// Pilihan tombol (`choice`): ketuk = kirim `command` sebagai pesan.
+class ChoiceCardData extends AgentCard {
+  const ChoiceCardData({required this.question, required this.options}) : super(isSimulated: false);
+
+  final String question;
+  final List<ChoiceOption> options;
+}
+
+class ChoiceOption {
+  const ChoiceOption({required this.label, required this.command});
+
+  final String label;
+  final String command;
+}
+
+/// Toko mode impor: aksi tidak bisa dijalankan Ikatera, hanya checklist
+/// untuk dikerjakan manual di Seller Centre (`manual_action`).
+class ManualActionCardData extends AgentCard {
+  const ManualActionCardData({required this.summary, required this.checklist, this.marketplaces = const []}) : super(isSimulated: false);
+
+  final String summary;
+  final List<String> checklist;
+  final List<Marketplace> marketplaces;
+}
+
+/// Hasil setelah persetujuan diputuskan (`action_result`).
+class ActionResultCardData extends AgentCard {
+  const ActionResultCardData({required this.approvalId, required this.ok, required this.summary, this.rejected = false})
+      : super(isSimulated: false);
+
+  final String? approvalId;
+  final bool ok;
+  final String summary;
+  final bool rejected;
 }
 
 /// `cardType` yang belum dikenal aplikasi: ditampilkan sebagai teks biasa.

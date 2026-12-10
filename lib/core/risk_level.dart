@@ -17,6 +17,14 @@ enum RiskLevel {
     throw FormatException('Tingkat risiko tidak dikenal: $value');
   }
 
+  /// Versi aman untuk data dari server. Nilai tak dikenal dianggap HIGH:
+  /// lebih baik minta konfirmasi ganda daripada meremehkan risiko.
+  static RiskLevel tryFromApi(Object? value) => switch (value) {
+        'LOW' => RiskLevel.low,
+        'MEDIUM' => RiskLevel.medium,
+        _ => RiskLevel.high,
+      };
+
   /// HIGH wajib dialog konfirmasi kedua yang memuat total biaya/dampak.
   bool get needsDoubleConfirmation => this == RiskLevel.high;
 }

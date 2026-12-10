@@ -1,188 +1,227 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/marketplace.dart';
+import '../../../core/network/api_exception.dart';
+import '../../approvals/application/approvals_controller.dart';
+import '../../auth/application/session_controller.dart';
+import '../data/card_mapper.dart';
 import '../data/chat_models.dart';
-import '../data/fixtures.dart';
+import '../data/chat_repository.dart';
 
 /// Keadaan room chat.
 class ChatState {
-  const ChatState({this.messages = const [], this.showGreetingAlerts = true});
+  const ChatState({this.conversationId, this.messages = const [], this.sending = false, this.loadingHistory = false});
 
+  /// null = percakapan baru (dibuat server saat pesan pertama).
+  final String? conversationId;
   final List<ChatMessage> messages;
 
-  /// Pesan proaktif saat aplikasi dibuka (bisa disembunyikan).
-  final bool showGreetingAlerts;
+  /// Menunggu jawaban agen (baris status "sedang bekerja").
+  final bool sending;
+  final bool loadingHistory;
 
-  bool get isEmpty => messages.isEmpty;
+  bool get isEmpty => messages.isEmpty && !loadingHistory;
 
-  ChatState copyWith({List<ChatMessage>? messages, bool? showGreetingAlerts}) => ChatState(
+  ChatState copyWith({List<ChatMessage>? messages, bool? sending}) => ChatState(
+        conversationId: conversationId,
         messages: messages ?? this.messages,
-        showGreetingAlerts: showGreetingAlerts ?? this.showGreetingAlerts,
+        sending: sending ?? this.sending,
+        loadingHistory: loadingHistory,
       );
+
+  ChatState withConversation(String id) =>
+      ChatState(conversationId: id, messages: messages, sending: sending, loadingHistory: loadingHistory);
 }
 
-/// Controller chat fase UI. Jawaban agen diambil dari [DemoFixtures]
-/// (DATA CONTOH). Saat API siap, ganti isi [send] dengan `POST /chat`
-/// dan dengarkan SSE untuk pesan proaktif.
+/// Controller room chat: `POST /chat`, riwayat percakapan, keputusan
+/// persetujuan, dan pesan proaktif dari event SSE.
+///
+/// Semua angka di kartu berasal dari backend; controller hanya menyusun pesan.
 class ChatController extends Notifier<ChatState> {
   var _seq = 0;
+  final _seenOrders = <String>{};
 
   @override
-  ChatState build() => const ChatState();
+  ChatState build() {
+    // Ganti akun / keluar → percakapan lama tidak boleh terlihat.
+    ref.listen(currentUserProvider.select((u) => u?.id), (previous, next) {
+      if (previous != next) {
+        _seenOrders.clear();
+        state = const ChatState();
+      }
+    });
+    return const ChatState();
+  }
 
-  String _id(String prefix) => '$prefix-${++_seq}';
+  ChatRepository get _repo => ref.read(chatRepositoryProvider);
 
-  void newConversation() => state = const ChatState(showGreetingAlerts: false);
+  String _id(String prefix) => 'local-$prefix-${++_seq}';
 
-  void send(String rawText) {
+  void _append(ChatMessage message) => state = state.copyWith(messages: [...state.messages, message]);
+
+  ChatMessage _agentText(String text) => ChatMessage(id: _id('a'), role: ChatRole.agent, text: text);
+
+  void _setOffline(bool value) => ref.read(offlineProvider.notifier).set(value);
+
+  void newConversation() => state = const ChatState();
+
+  /// Buka percakapan lama dari drawer.
+  Future<void> openConversation(String conversationId) async {
+    state = ChatState(conversationId: conversationId, loadingHistory: true);
+    try {
+      final messages = await _repo.messages(conversationId);
+      if (state.conversationId != conversationId) return; // penjual sudah pindah percakapan
+      state = ChatState(conversationId: conversationId, messages: toChatMessages(messages));
+    } on ApiException catch (e) {
+      if (state.conversationId != conversationId) return;
+      state = ChatState(conversationId: conversationId, messages: [_agentText(e.message)]);
+    }
+  }
+
+  Future<void> send(String rawText) async {
     final text = rawText.trim();
-    if (text.isEmpty) return;
-    final seller = ChatMessage(id: _id('s'), role: ChatRole.seller, text: text);
-    state = state.copyWith(messages: [...state.messages, seller], showGreetingAlerts: false);
-    state = state.copyWith(messages: [...state.messages, _demoReplyFor(text)]);
+    if (text.isEmpty || state.sending) return;
+    _append(ChatMessage(id: _id('s'), role: ChatRole.seller, text: text));
+    await _ask(text);
   }
 
-  /// Picu pesanan simulasi (setara `POST /demo/orders/simulate`).
-  void simulateIncomingOrder() {
-    state = state.copyWith(
-      messages: [
-        ...state.messages,
-        ChatMessage(
-          id: _id('a'),
-          role: ChatRole.agent,
-          isProactive: true,
-          text: 'Ada pesanan baru. Stok tercatat ${DemoFixtures.stockQuestion.recordedStock}. Barangnya ada?',
-          cards: const [DemoFixtures.orderAlert, DemoFixtures.stockQuestion],
-        ),
-      ],
-      showGreetingAlerts: false,
-    );
+  /// "Coba lagi" pada jawaban yang gagal. Pesan penjual tidak ditambah lagi.
+  Future<void> retry(ChatMessage failed) async {
+    final text = failed.retryText;
+    if (text == null || state.sending) return;
+    state = state.copyWith(messages: [for (final m in state.messages) if (m.id != failed.id) m]);
+    await _ask(text);
   }
 
-  void answerStock(String orderId, StockAnswer answer) {
-    final updated = [
-      for (final m in state.messages)
-        m.copyWith(cards: [
-          for (final c in m.cards)
-            if (c is StockQuestionCardData && c.orderId == orderId && c.answer == null) c.answered(answer) else c,
-        ]),
-    ];
-    final reply = switch (answer) {
-      StockAnswer.available => ChatMessage(
+  Future<void> _ask(String text) async {
+    state = state.copyWith(sending: true);
+    try {
+      final reply = await _repo.send(text, conversationId: state.conversationId);
+      _setOffline(false);
+      final messages = toChatMessages(reply.messages);
+      if (messages.isEmpty) messages.add(_agentText('Selesai.'));
+      if (reply.steps.isNotEmpty) {
+        messages[0] = messages[0].withSteps(
+          stepViews(reply.steps),
+          stepsSummary(reply.steps, waitingApproval: reply.waitingApproval),
+        );
+      }
+      state = state.withConversation(reply.conversationId).copyWith(
+            messages: applyApprovalResults([...state.messages, ...messages]),
+            sending: false,
+          );
+      if (reply.waitingApproval) ref.invalidate(pendingApprovalsProvider);
+      ref.invalidate(conversationsProvider);
+    } on ApiException catch (e) {
+      if (e.isNetwork) _setOffline(true);
+      // Gagal sementara → tombol "Coba lagi". Batas harian / input salah → cukup pesan.
+      final canRetry = e.isNetwork || e.code == 'AGENT_FAILED' || e.code == 'INTERNAL_ERROR';
+      state = state.copyWith(sending: false);
+      _append(ChatMessage(
+        id: _id('a'),
+        role: ChatRole.agent,
+        text: e.message,
+        failed: canRetry,
+        retryText: canRetry ? text : null,
+      ));
+    }
+  }
+
+  // ---------- Pesanan masuk & pertanyaan stok (Alur 2) ----------
+
+  /// Dari event SSE `order.created` atau tombol "Picu pesanan simulasi".
+  /// Pesanan yang sama tidak dimunculkan dua kali.
+  void addOrderAlert(Object? payload) {
+    final orderId = orderIdOf(payload);
+    if (orderId == null || !_seenOrders.add(orderId)) return;
+    final message = orderAlertMessage(payload, messageId: _id('order'));
+    if (message != null) _append(message);
+  }
+
+  Future<void> simulateIncomingOrder() async {
+    try {
+      addOrderAlert(await ref.read(demoRepositoryProvider).simulateOrder());
+    } on ApiException catch (e) {
+      _append(_agentText(e.statusCode == 404 ? 'Pesanan simulasi hanya bisa dipicu saat server dalam mode demo.' : e.message));
+    }
+  }
+
+  /// Jawaban stok diteruskan ke agen sebagai pesan biasa. Agen lalu menyiapkan
+  /// usulan (terima / tolak) yang tetap menunggu persetujuan. Stok tidak diubah
+  /// tanpa jawaban penjual (AGENTS.md §9.2 butir 4).
+  Future<void> answerStock(StockQuestionCardData card, StockAnswer answer) async {
+    if (card.answer != null || state.sending) return;
+    _replaceCards((c) => c is StockQuestionCardData && c.orderId == card.orderId && c.answer == null ? c.answered(answer) : c);
+    switch (answer) {
+      case StockAnswer.available:
+        await send('Barangnya ada. Terima pesanan ${card.orderNumber}.');
+      case StockAnswer.outOfStock:
+        await send('Stok habis. Tolak pesanan ${card.orderNumber} karena stok habis.');
+      case StockAnswer.partial:
+        _append(_agentText(
+          'Pesanan ${card.orderNumber} minta ${card.quantity} ${card.productName}. Ada berapa yang siap? '
+          'Ketik jawabanmu, misalnya "baru ada 1 untuk ${card.orderNumber}".',
+        ));
+    }
+  }
+
+  // ---------- Persetujuan ----------
+
+  Future<void> decideApproval(ApprovalCardData card, {required bool approved}) async {
+    if (card.busy || card.state != ApprovalState.pending) return;
+    _updateApproval(card.id, (c) => c.copyWith(busy: true));
+    final decider = ref.read(approvalDeciderProvider);
+    try {
+      if (approved) {
+        final outcome = await decider.approve(card);
+        _updateApproval(card.id, (c) => c.withState(ApprovalState.approved));
+        _append(ChatMessage(
           id: _id('a'),
           role: ChatRole.agent,
-          text: 'Baik. Ini rencananya, menunggu persetujuanmu:',
-          cards: const [DemoFixtures.approvalAccept],
-        ),
-      StockAnswer.outOfStock => ChatMessage(
-          id: _id('a'),
-          role: ChatRole.agent,
-          text: 'Baik. Karena stok habis, ini rencananya. Aksi ini berisiko tinggi:',
-          cards: const [DemoFixtures.approvalReject],
-        ),
-      StockAnswer.partial => ChatMessage(
-          id: _id('a'),
-          role: ChatRole.agent,
-          text: 'Ada berapa barang yang siap? Ketik jumlahnya, misalnya "1".',
-        ),
+          cards: [ActionResultCardData(approvalId: card.id, ok: outcome.ok, summary: outcome.summary)],
+        ));
+      } else {
+        await decider.reject(card);
+        _updateApproval(card.id, (c) => c.withState(ApprovalState.rejected));
+        _append(_agentText('Oke, usulan itu tidak saya jalankan.'));
+      }
+      _setOffline(false);
+    } on ApiException catch (e) {
+      if (e.isNetwork) _setOffline(true);
+      _updateApproval(card.id, (c) => c.copyWith(busy: false));
+      _append(_agentText(e.message));
+    }
+  }
+
+  /// Keputusan dari tempat lain (layar Persetujuan / perangkat lain via SSE).
+  void applyApprovalStatus(String approvalId, String status) {
+    final next = switch (status) {
+      'APPROVED' => ApprovalState.approved,
+      'REJECTED' => ApprovalState.rejected,
+      'EXPIRED' => ApprovalState.expired,
+      _ => null,
     };
-    state = state.copyWith(messages: [...updated, reply]);
+    if (next == null) return;
+    _updateApproval(approvalId, (c) => c.state == ApprovalState.pending && !c.busy ? c.withState(next) : c);
   }
 
-  void decideApproval(String approvalId, {required bool approved}) {
-    final updated = [
-      for (final m in state.messages)
-        m.copyWith(cards: [
-          for (final c in m.cards)
-            if (c is ApprovalCardData && c.id == approvalId)
-              c.withState(approved ? ApprovalState.approved : ApprovalState.rejected)
-            else
-              c,
-        ]),
-    ];
-    final reply = ChatMessage(
-      id: _id('a'),
-      role: ChatRole.agent,
-      text: approved ? 'Selesai! Semua langkah sudah dijalankan.' : 'Oke, rencana itu tidak saya jalankan.',
-      stepsSummary: approved ? 'Selesai menjalankan rencana' : null,
-    );
-    state = state.copyWith(messages: [...updated, reply]);
-  }
+  void _updateApproval(String id, ApprovalCardData Function(ApprovalCardData) update) =>
+      _replaceCards((c) => c is ApprovalCardData && c.id == id ? update(c) : c);
 
-  ChatMessage _demoReplyFor(String text) {
-    final t = text.toLowerCase();
-    if (t.contains('draf')) {
-      return ChatMessage(
-        id: _id('a'),
-        role: ChatRole.agent,
-        text: 'Ini drafnya. Belum dipasang ke marketplace; kamu bisa mengubahnya dulu.',
-        cards: const [DemoFixtures.listingDraft],
-      );
-    }
-    if (t.startsWith('/ikatera') || t.contains('omzet')) {
-      return ChatMessage(
-        id: _id('a'),
-        role: ChatRole.agent,
-        text: 'Omzet TenunMamaRia di Shopee bulan ini naik dibanding bulan lalu.',
-        stepsSummary: 'Selesai mengecek 1 toko',
-        steps: DemoFixtures.doneSteps,
-        cards: const [DemoFixtures.salesSummary],
-        followUps: const ['Produk terlaris?', 'Bandingkan semua toko'],
-      );
-    }
-    if (t.contains('terlaris')) {
-      return ChatMessage(
-        id: _id('a'),
-        role: ChatRole.agent,
-        text: 'Ini 5 produk terlaris. Selendang Tenun Sumba stoknya tinggal sedikit.',
-        stepsSummary: 'Selesai mengecek 1 toko',
-        cards: const [DemoFixtures.topProducts],
-        followUps: const ['Stok apa yang mau habis?'],
-      );
-    }
-    if (t.contains('pesanan')) {
-      return ChatMessage(
-        id: _id('a'),
-        role: ChatRole.agent,
-        text: 'Ada 1 pesanan baru yang menunggu jawabanmu.',
-        cards: const [DemoFixtures.orderAlert, DemoFixtures.stockQuestion],
-      );
-    }
-    if (t.contains('tren') || t.contains('hype')) {
-      return ChatMessage(
-        id: _id('a'),
-        role: ChatRole.agent,
-        text: 'Ini tren yang belum kamu jual dan cocok dengan tokomu:',
-        stepsSummary: 'Selesai membandingkan tren dengan katalogmu',
-        cards: [DemoFixtures.trends],
-      );
-    }
-    if (t.contains('stok') || t.contains('habis') || t.contains('produksi')) {
-      return ChatMessage(
-        id: _id('a'),
-        role: ChatRole.agent,
-        text: 'Ini perkiraan stok yang paling cepat habis:',
-        cards: [DemoFixtures.forecast],
-      );
-    }
-    if (t.contains('harga')) {
-      return ChatMessage(
-        id: _id('a'),
-        role: ChatRole.agent,
-        text: 'Tidak saya jalankan.',
-        cards: const [DemoFixtures.ruleBlocked],
-      );
-    }
-    return ChatMessage(
-      id: _id('a'),
-      role: ChatRole.agent,
-      text: 'Saya belum bisa menjawab itu. Untuk sekarang coba tanya: '
-          'omzet, produk terlaris, pesanan, tren, atau stok.',
-    );
+  void _replaceCards(AgentCard Function(AgentCard) update) {
+    state = state.copyWith(messages: [
+      for (final m in state.messages) m.cards.isEmpty ? m : m.copyWith(cards: [for (final c in m.cards) update(c)]),
+    ]);
   }
 }
 
 final chatControllerProvider = NotifierProvider<ChatController, ChatState>(ChatController.new);
+
+/// Daftar percakapan untuk drawer (`GET /conversations`).
+final conversationsProvider = FutureProvider<List<ConversationSummary>>((ref) async {
+  if (ref.watch(sessionProvider).value == null) return const [];
+  return ref.watch(chatRepositoryProvider).conversations();
+});
 
 /// Teks yang sedang diketik. Disimpan di provider supaya tidak hilang saat
 /// pindah layar atau koneksi putus (AGENTS.md §11.1 butir 11).
@@ -195,12 +234,14 @@ class ChatDraftNotifier extends Notifier<String> {
 
 final chatDraftProvider = NotifierProvider<ChatDraftNotifier, String>(ChatDraftNotifier.new);
 
-/// Status koneksi. Fase UI: diubah manual dari galeri; nanti dari klien SSE.
+/// Status koneksi: diisi klien real-time dan kegagalan jaringan saat chat.
 class OfflineNotifier extends Notifier<bool> {
   @override
   bool build() => false;
 
-  void set(bool value) => state = value;
+  void set(bool value) {
+    if (state != value) state = value;
+  }
 }
 
 final offlineProvider = NotifierProvider<OfflineNotifier, bool>(OfflineNotifier.new);
