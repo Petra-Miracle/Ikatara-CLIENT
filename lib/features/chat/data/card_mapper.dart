@@ -43,6 +43,18 @@ AgentCard? mapCard(String? cardType, Object? payload, {DateTime? now}) {
           ruleText: readString(p, 'ruleText') ?? 'Aksi ini melanggar aturan tokomu, jadi tidak dijalankan.',
         ),
       'forecast' => _forecast(p, cardType),
+      'trends' => _trends(p, cardType),
+      'listing_draft' => ListingDraftCardData(
+          draftId: readString(p, 'draftId'),
+          title: readString(p, 'title') ?? 'Produk baru',
+          description: readString(p, 'description') ?? '',
+          category: readString(p, 'category') ?? '-',
+          priceMin: readInt(p, 'priceMin'),
+          priceMax: readInt(p, 'priceMax'),
+          aiGenerated: readBool(p, 'aiGenerated', fallback: true),
+          published: readString(p, 'status') == 'PUBLISHED',
+          isSimulated: readBool(p, 'isSimulated'),
+        ),
       'action_result' => ActionResultCardData(
           approvalId: readString(p, 'approvalId'),
           ok: readBool(p, 'ok'),
@@ -87,6 +99,26 @@ AgentCard _forecast(Json p, String cardType) {
     suggestion: suggestion,
     isSimulated: readBool(p, 'isSimulated'),
   );
+}
+
+/// Kartu tren (Alur 3). Tren tanpa sumber/tanggal cek tidak ditampilkan
+/// (AGENTS.md §9.2.3: tren wajib bersumber).
+AgentCard _trends(Json p, String cardType) {
+  final items = [
+    for (final t in asJsonList(p['items']))
+      if ((readString(t, 'title'), readString(t, 'sourceLabel'), readDate(t, 'checkedAt'))
+          case (final title?, final source?, final checkedAt?))
+        TrendItem(
+          title: title,
+          marketplace: Marketplace.tryFromApi(t['marketplace']),
+          indicator: readString(t, 'indicator') ?? '',
+          reason: readString(t, 'reason') ?? '',
+          sourceLabel: source,
+          checkedAt: checkedAt,
+        ),
+  ];
+  if (items.isEmpty) return UnknownCardData(cardType: cardType, fallbackText: 'Belum ada data tren yang bisa ditampilkan.');
+  return TrendsCardData(items: items, isSimulated: readBool(p, 'isSimulated'));
 }
 
 /// Satu angka desimal gaya Indonesia: 0.2857 → "0,3"; 2.0 → "2".

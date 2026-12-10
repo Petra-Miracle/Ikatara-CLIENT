@@ -72,11 +72,12 @@ class ListingDraftCard extends StatelessWidget {
   const ListingDraftCard({super.key, required this.data, this.onEdit});
 
   final ListingDraftCardData data;
-  final VoidCallback? onEdit;
+  final ValueChanged<ListingDraftCardData>? onEdit;
 
   @override
   Widget build(BuildContext context) {
     final c = context.ikatera;
+    final range = (data.priceMin, data.priceMax);
     return CardFrame(
       data: data,
       title: 'Draf produk: ${data.title}',
@@ -85,13 +86,25 @@ class ListingDraftCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(data.description, style: const TextStyle(fontSize: 14)),
+          Text(data.description, style: const TextStyle(fontSize: 14), maxLines: 6, overflow: TextOverflow.ellipsis),
           const SizedBox(height: 8),
           StatRow(label: 'Kategori', value: data.category),
-          StatRow(label: 'Saran harga', value: '${formatRupiah(data.priceMin)}–${formatRupiah(data.priceMax)}'),
+          StatRow(
+            label: 'Saran harga',
+            value: switch (range) {
+              (final min?, final max?) => '${formatRupiah(min)}–${formatRupiah(max)}',
+              _ => 'belum ada data',
+            },
+          ),
           const SizedBox(height: 4),
-          Text('Belum dipasang ke marketplace.', style: TextStyle(fontSize: 14, color: c.textSecondary)),
-          TextButton(onPressed: onEdit, child: const Text('Ubah & pilih marketplace')),
+          Text(
+            data.published ? 'Sudah dipasang ke marketplace.' : 'Belum dipasang ke marketplace.',
+            style: TextStyle(fontSize: 14, color: c.textSecondary),
+          ),
+          TextButton(
+            onPressed: onEdit == null || data.draftId == null ? null : () => onEdit!(data),
+            child: Text(data.published ? 'Lihat draf' : 'Cek & pasang'),
+          ),
         ],
       ),
     );

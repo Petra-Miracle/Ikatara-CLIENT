@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/marketplace.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/utils/json.dart';
 import 'chat_models.dart';
@@ -97,6 +98,14 @@ class ChatRepository {
   Future<ChatReply> answerStock(String orderId, StockAnswer answer, {int? available, String? conversationId}) => _api.post(
         '/orders/${Uri.encodeComponent(orderId)}/stock-answer',
         body: {'answer': answer.apiValue, 'available': ?available, 'conversationId': ?conversationId},
+        parse: (data) => ChatReply.fromJson(asJson(data)),
+      );
+
+  /// "Pasang draf" (Alur 3): hanya membuat usulan `publish_listing` (risiko TINGGI)
+  /// di percakapan; tidak ada yang dipasang sebelum disetujui + dikonfirmasi.
+  Future<ChatReply> publishDraft(String draftId, List<Marketplace> marketplaces, {String? conversationId}) => _api.post(
+        '/listing-drafts/${Uri.encodeComponent(draftId)}/publish',
+        body: {'marketplaces': [for (final m in marketplaces) m.apiValue], 'conversationId': ?conversationId},
         parse: (data) => ChatReply.fromJson(asJson(data)),
       );
 

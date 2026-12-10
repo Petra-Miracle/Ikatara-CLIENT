@@ -40,7 +40,7 @@ class CardActions {
   final ValueChanged<ForecastCardData>? onPreorder;
   final VoidCallback? onUndo;
   final VoidCallback? onEditRule;
-  final VoidCallback? onEditDraft;
+  final ValueChanged<ListingDraftCardData>? onEditDraft;
   final VoidCallback? onEditApproval;
 }
 

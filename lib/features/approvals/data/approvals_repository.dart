@@ -51,6 +51,23 @@ String approvalImpactText(String toolName, Json impact) {
       final pct = formatPercentChange(readDouble(impact, 'changePct'));
       return 'Harga ${readString(impact, 'title') ?? 'produk'}$at: ${formatRupiah(from)} → ${formatRupiah(to)}'
           '${pct == null ? '' : ' ($pct)'}';
+    case 'publish_listing':
+      String stores(String key) => [
+            for (final s in asJsonList(impact[key]))
+              '${readString(s, 'storeName') ?? 'Toko'} (${Marketplace.tryFromApi(s['marketplace'])?.label ?? '-'})',
+          ].join(', ');
+      final price = readInt(impact, 'price');
+      final manual = stores('manualStores');
+      return [
+        readString(impact, 'consequence'),
+        [
+          if (price != null) 'Harga ${formatRupiah(price)}',
+          if (readInt(impact, 'stock') case final stock?) 'stok $stock',
+        ].join(' · '),
+        if (stores('stores') case final s when s.isNotEmpty) 'Dipasang di: $s',
+        if (manual.isNotEmpty) 'Pasang manual (data impor): $manual',
+        if (readBool(impact, 'aiGenerated')) 'Deskripsi berlabel "Dibuat dengan bantuan AI".',
+      ].whereType<String>().where((l) => l.isNotEmpty).join('\n');
   }
   return '';
 }

@@ -175,6 +175,20 @@ class ChatController extends Notifier<ChatState> {
   void _setStockAnswer(String orderId, StockAnswer? answer) =>
       _replaceCards((c) => c is StockQuestionCardData && c.orderId == orderId ? c.answered(answer) : c);
 
+  // ---------- Draf produk (Alur 3) ----------
+
+  /// Dari layar draf: usulan pemasangan masuk ke percakapan ini sebagai kartu
+  /// persetujuan. Error dilempar ke pemanggil (layar draf menampilkannya).
+  Future<void> publishDraft(String draftId, List<Marketplace> marketplaces) async {
+    final reply = await _repo.publishDraft(draftId, marketplaces, conversationId: state.conversationId);
+    _append(ChatMessage(
+      id: _id('s'),
+      role: ChatRole.seller,
+      text: 'Pasang draf ini ke ${marketplaces.map((m) => m.label).join(', ')}.',
+    ));
+    _applyReply(reply);
+  }
+
   // ---------- Persetujuan ----------
 
   Future<void> decideApproval(ApprovalCardData card, {required bool approved}) async {

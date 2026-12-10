@@ -10,6 +10,7 @@ import '../../../core/widgets/agent_avatar.dart';
 import '../../../core/network/api_exception.dart';
 import '../../approvals/application/approvals_controller.dart';
 import '../../auth/application/session_controller.dart';
+import '../../listing_drafts/presentation/listing_draft_screen.dart';
 import '../../production/application/production_controller.dart';
 import '../application/alerts_controller.dart';
 import '../application/chat_controller.dart';
@@ -96,11 +97,18 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     }
   }
 
+  Future<void> _openDraft(ListingDraftCardData card) async {
+    final proposed = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(builder: (_) => ListingDraftScreen(draftId: card.draftId!)),
+    );
+    if (proposed == true && mounted) _toast('Usulan pemasangan menunggu persetujuanmu.');
+  }
+
   CardActions get _actions => CardActions(
         onStockAnswer: _answerStock,
         onApprovalDecision: (card, approved) => _chat.decideApproval(card, approved: approved),
         onChoice: _send,
-        // Kartu tren & draf belum dikirim backend; tombolnya aktif saat fiturnya dibangun.
+        // Agen menulis judul + deskripsi; harga dari data tren (Alur 3).
         onTrendDraft: (trend) => _send('Buatkan draf produk ${trend.title}'),
         onAlertAction: _actOnAlert,
         onAlertMute: _muteAlert,
@@ -108,7 +116,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
         onPreorder: (_) => _toast('Tandai pre-order segera hadir.'),
         onUndo: () => _toast('Fitur ini segera hadir.'),
         onEditRule: () => context.push(AppRoutes.storeRules),
-        onEditDraft: () => _toast('Edit draf segera hadir.'),
+        onEditDraft: _openDraft,
       );
 
   void _openPlusSheet() {

@@ -9,6 +9,7 @@ import 'package:ikatara/features/chat/data/alerts_repository.dart';
 import 'package:ikatara/features/chat/data/chat_models.dart';
 import 'package:ikatara/features/chat/data/chat_repository.dart';
 import 'package:ikatara/features/imports/data/imports_repository.dart';
+import 'package:ikatara/features/listing_drafts/data/listing_drafts_repository.dart';
 import 'package:ikatara/features/production/data/production_repository.dart';
 import 'package:ikatara/features/store_rules/data/rules_repository.dart';
 
@@ -39,6 +40,16 @@ class FakeChatRepository implements ChatRepository {
   @override
   Future<ChatReply> answerStock(String orderId, StockAnswer answer, {int? available, String? conversationId}) async {
     stockAnswers.add((orderId: orderId, answer: answer, available: available, conversationId: conversationId));
+    final next = replies.isEmpty ? reply([agentText('Oke.')]) : replies.removeAt(0);
+    if (next is ApiException) throw next;
+    return next as ChatReply;
+  }
+
+  final publishCalls = <({String draftId, List<Marketplace> marketplaces, String? conversationId})>[];
+
+  @override
+  Future<ChatReply> publishDraft(String draftId, List<Marketplace> marketplaces, {String? conversationId}) async {
+    publishCalls.add((draftId: draftId, marketplaces: marketplaces, conversationId: conversationId));
     final next = replies.isEmpty ? reply([agentText('Oke.')]) : replies.removeAt(0);
     if (next is ApiException) throw next;
     return next as ChatReply;
@@ -339,6 +350,46 @@ class FakeImportsRepository implements ImportsRepository {
   Future<String> template() async => 'tanggal_pesanan,nomor_pesanan,nama_produk,jumlah,harga_satuan,total,status';
 }
 
+const draftJson = <String, dynamic>{
+  'id': 'd1',
+  'draftId': 'd1',
+  'title': 'Outer Tenun Modern',
+  'description': 'Outer dari kain tenun ikat Sumba, dijahit rapi dengan furing katun.',
+  'category': 'Tenun',
+  'priceMin': 250000,
+  'priceMax': 450000,
+  'price': null,
+  'initialStock': null,
+  'targetMarketplaces': ['TOKOPEDIA'],
+  'aiGenerated': true,
+  'status': 'DRAFT',
+  'trend': {'keyword': 'Outer tenun modern', 'sourceLabel': 'Observasi tim (sintetis)', 'checkedAt': '2026-12-08T00:00:00.000Z', 'isSynthetic': true},
+  'isSimulated': true,
+};
+
+class FakeListingDraftsRepository implements ListingDraftsRepository {
+  Json current = Map.of(draftJson);
+  final updates = <Json>[];
+  final discarded = <String>[];
+
+  @override
+  Future<ListingDraft> get(String id) async => ListingDraft.fromJson(current);
+
+  @override
+  Future<ListingDraft> update(String id, ListingDraftPatch patch) async {
+    updates.add(patch.toJson());
+    current = {...current, ...patch.toJson()};
+    return ListingDraft.fromJson(current);
+  }
+
+  @override
+  Future<ListingDraft> discard(String id) async {
+    discarded.add(id);
+    current = {...current, 'status': 'DISCARDED'};
+    return ListingDraft.fromJson(current);
+  }
+}
+
 class Fakes {
   Fakes() : storage = MemorySessionStorage(demoSession);
 
@@ -348,6 +399,7 @@ class Fakes {
   final alerts = FakeAlertsRepository();
   final production = FakeProductionRepository();
   final imports = FakeImportsRepository();
+  final drafts = FakeListingDraftsRepository();
 
   /// File yang "dipilih" penjual (null = batal).
   ReportFile? pickedFile;
@@ -362,6 +414,7 @@ class Fakes {
         alertsRepositoryProvider.overrideWithValue(alerts),
         productionRepositoryProvider.overrideWithValue(production),
         importsRepositoryProvider.overrideWithValue(imports),
+        listingDraftsRepositoryProvider.overrideWithValue(drafts),
         reportFilePickerProvider.overrideWithValue(() async => pickedFile),
       ];
 }

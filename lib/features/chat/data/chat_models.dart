@@ -418,21 +418,28 @@ class RuleBlockedCardData extends AgentCard {
 
 class ListingDraftCardData extends AgentCard {
   const ListingDraftCardData({
+    this.draftId,
     required this.title,
     required this.description,
     required this.category,
     required this.priceMin,
     required this.priceMax,
     this.aiGenerated = true,
+    this.published = false,
     super.isSimulated,
   });
 
+  /// null = contoh galeri (tidak bisa dibuka).
+  final String? draftId;
   final String title;
   final String description;
   final String category;
-  final int priceMin;
-  final int priceMax;
+
+  /// Saran harga dari data (backend). null = belum ada data.
+  final int? priceMin;
+  final int? priceMax;
   final bool aiGenerated;
+  final bool published;
 }
 
 /// Daftar pesanan (`order_list`).
