@@ -250,7 +250,7 @@ Contoh: *"Siapkan tokoku untuk bulan depan."* Agen menampilkan **rencana bernomo
 | LLM | **Gemini API** via SDK **`@google/genai`** | Model lewat env |
 | Validasi | **zod** | |
 | Real-time | **Server-Sent Events (SSE)**, fallback polling 5 detik | Notifikasi pesanan masuk |
-| Deploy BE | Railway / Render / Cloud Run | Aktif hingga **19 Januari 2027** |
+| Deploy BE | **Vercel** (Vercel Functions, preset Express) | Aktif hingga **19 Januari 2027**; job berkala lewat Vercel Schedules |
 
 Semua versi **dipin** di `pubspec.yaml` / `package.json` dan dicatat di README. **Cek dokumentasi resmi terbaru** sebelum memakai API library yang belum ada di kode.
 
@@ -300,6 +300,7 @@ D:\Ikatara-BACKEND\
 ├── package.json
 ├── tsconfig.json
 ├── prisma.config.ts
+├── index.js                    # entrypoint Vercel: memakai dist/ hasil `npm run build`
 ├── docs/
 │   ├── architecture.md
 │   ├── api.md                  # kontrak API (sumber kebenaran untuk frontend)
@@ -310,7 +311,8 @@ D:\Ikatara-BACKEND\
 │   ├── seed.ts
 │   └── seed-data/              # CSV observasi tren + kisaran harga + contoh laporan impor
 ├── src/
-│   ├── index.ts
+│   ├── main.ts                 # export app (Vercel) + listen() untuk lokal
+│   ├── create-app.ts           # factory Express (dites dengan supertest)
 │   ├── config/env.ts
 │   ├── db/prisma.ts
 │   ├── middleware/
@@ -538,7 +540,7 @@ Sumber identitas: `assets/icons/` (logo K Ikatera + app icon). Semua warna lewat
 **Backend**
 1. `prisma migrate deploy` saat deploy.
 2. `GET /health` OK, akun demo sudah di-seed, `DEMO_MODE=true` di lingkungan demo.
-3. Hindari cold start lama (instance tidak tidur / pinger).
+3. Deploy di **Vercel**. Entrypoint `index.js` memakai hasil `npm run build` (transpilasi TS milik Vercel belum mendukung TypeScript 7); jangan menamai file `src/app.*`, `src/index.*`, atau `src/server.*` karena Vercel memilihnya lebih dulu. Fungsi bisa tidur saat sepi: job berkala (generator pesanan, monitor) dijalankan **Vercel Schedules** yang memanggil endpoint internal, bukan `setInterval`; koneksi SSE `/events` bisa ditutup platform, jadi klien wajib menyambung ulang (fallback polling 5 detik).
 4. Budget alert bila tier berbayar Gemini aktif.
 
 **Env (`D:\Ikatara-BACKEND\.env.example`)**

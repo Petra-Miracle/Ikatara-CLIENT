@@ -165,6 +165,58 @@ class _Timeline extends StatelessWidget {
   }
 }
 
+class _AlertRow extends StatelessWidget {
+  const _AlertRow({required this.alert, this.onAction, this.onMute});
+
+  final ProactiveAlertItem alert;
+  final ValueChanged<ProactiveAlertItem>? onAction;
+  final ValueChanged<ProactiveAlertItem>? onMute;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.ikatera;
+    return Semantics(
+      button: true,
+      hint: alert.actionLabel,
+      child: InkWell(
+        onTap: onAction == null ? null : () => onAction!(alert),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 56),
+          child: Padding(
+            padding: const EdgeInsets.only(left: 12),
+            child: Row(
+              children: [
+                Container(
+                  width: 32,
+                  height: 32,
+                  decoration: BoxDecoration(color: c.tint(c.riskMedium), shape: BoxShape.circle),
+                  child: Icon(ProactiveAlertsCard.iconFor(alert.kind), size: 18, color: c.riskMedium),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(alert.title, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: c.textPrimary)),
+                ),
+                PopupMenuButton<bool>(
+                  tooltip: 'Pilihan lain',
+                  icon: Icon(LucideIcons.ellipsisVertical, size: 18, color: c.textSecondary),
+                  onSelected: (mute) {
+                    final cb = mute ? onMute : onAction;
+                    if (cb != null) cb(alert);
+                  },
+                  itemBuilder: (_) => [
+                    PopupMenuItem(value: false, child: Text(alert.actionLabel)),
+                    const PopupMenuItem(value: true, child: Text('Bisukan 24 jam')),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// Peringatan proaktif yang dikirim agen tanpa ditanya (AGENTS.md §4 Alur 5).
 class ProactiveAlertsCard extends StatelessWidget {
   const ProactiveAlertsCard({super.key, required this.data, this.onAction, this.onMute});
@@ -182,47 +234,27 @@ class ProactiveAlertsCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.ikatera;
+    // Satu baris per peringatan: ketuk = aksi utama; menu ⋮ = aksi + bisukan.
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        for (final alert in data.alerts)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: Container(
-              padding: const EdgeInsets.fromLTRB(12, 6, 4, 6),
-              decoration: BoxDecoration(
-                color: c.surface,
-                borderRadius: BorderRadius.circular(AppRadius.m),
-                border: Border.all(color: c.border),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Container(
-                        width: 32,
-                        height: 32,
-                        decoration: BoxDecoration(color: c.tint(c.riskMedium), shape: BoxShape.circle),
-                        child: Icon(iconFor(alert.kind), size: 18, color: c.riskMedium),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(child: Text(alert.title, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700))),
-                      IconButton(
-                        tooltip: 'Bisukan peringatan ini',
-                        onPressed: onMute == null ? null : () => onMute!(alert),
-                        icon: Icon(LucideIcons.bellOff, size: 18, color: c.textSecondary),
-                      ),
-                    ],
-                  ),
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: TextButton(onPressed: onAction == null ? null : () => onAction!(alert), child: Text(alert.actionLabel)),
-                  ),
-                ],
-              ),
-            ),
+        Container(
+          decoration: BoxDecoration(
+            color: c.surface,
+            borderRadius: BorderRadius.circular(AppRadius.m),
+            border: Border.all(color: c.border),
           ),
-        if (data.isSimulated) const Align(alignment: Alignment.centerLeft, child: SimulationBadge()),
+          clipBehavior: Clip.antiAlias,
+          child: Column(
+            children: [
+              for (var i = 0; i < data.alerts.length; i++) ...[
+                if (i > 0) Divider(height: 1, color: c.border),
+                _AlertRow(alert: data.alerts[i], onAction: onAction, onMute: onMute),
+              ],
+            ],
+          ),
+        ),
+        if (data.isSimulated) ...[const SizedBox(height: 8), const SimulationBadge()],
       ],
     );
   }

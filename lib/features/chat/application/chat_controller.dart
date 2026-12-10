@@ -176,8 +176,8 @@ class ChatController extends Notifier<ChatState> {
     return ChatMessage(
       id: _id('a'),
       role: ChatRole.agent,
-      text: 'Aplikasi ini belum tersambung ke server, jadi saya baru bisa menjawab contoh: '
-          'omzet, produk terlaris, pesanan, tren, dan stok.',
+      text: 'Saya belum bisa menjawab itu. Untuk sekarang coba tanya: '
+          'omzet, produk terlaris, pesanan, tren, atau stok.',
     );
   }
 }

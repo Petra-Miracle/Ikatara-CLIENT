@@ -4,7 +4,7 @@
 
 > 🔗 **Kode backend & agen AI:** [Ikatara-BACKEND](https://github.com/Petra-Miracle/Ikatara-BACKEND)
 >
-> 📦 **APK:** GitHub Releases repositori ini _(belum dirilis)_ · 🌐 **Backend:** _belum di-deploy_
+> 📦 **APK:** GitHub Releases repositori ini _(belum dirilis)_ · 🌐 **Backend:** https://ikatara-backend.vercel.app (Vercel)
 >
 > ⚠️ **Semua data di aplikasi ini sintetis.** Tidak ada nama, nomor HP, atau alamat asli.
 
@@ -67,7 +67,7 @@ flutter test
 
 Build rilis:
 ```powershell
-flutter build apk --release --dart-define=API_BASE_URL=<url-backend-produksi>
+flutter build apk --release --dart-define=API_BASE_URL=https://ikatara-backend.vercel.app
 ```
 
 ## 7. Contoh penggunaan

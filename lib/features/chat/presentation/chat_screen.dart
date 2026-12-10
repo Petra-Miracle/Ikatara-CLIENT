@@ -7,7 +7,6 @@ import '../../../app/routes.dart';
 import '../../../app/theme.dart';
 import '../../../core/marketplace.dart';
 import '../../../core/widgets/agent_avatar.dart';
-import '../../../core/widgets/data_badges.dart';
 import '../application/chat_controller.dart';
 import '../data/chat_models.dart';
 import '../data/fixtures.dart';
@@ -63,18 +62,18 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
           _chat.decideApproval(id, approved: approved);
           _scrollToEnd();
         },
-        onEditApproval: () => _toast('Mengubah rencana akan tersedia saat server siap.'),
+        onEditApproval: () => _toast('Mengubah rencana segera hadir.'),
         onTrendDraft: (trend) => _send('Buatkan draf produk ${trend.title}'),
         onAlertAction: (alert) => switch (alert.kind) {
           ProactiveAlertKind.lowStock => _send('Kapan stok Selendang Tenun Sumba habis?'),
-          _ => _toast('Akan tersedia saat server siap.'),
+          _ => _toast('Fitur ini segera hadir.'),
         },
         onAlertMute: (_) => _toast('Peringatan jenis ini dibisukan 24 jam.'),
         onSavePlan: () => _toast('Rencana produksi disimpan (contoh).'),
-        onPreorder: () => _toast('Pre-order perlu persetujuan; akan tersedia saat server siap.'),
+        onPreorder: () => _toast('Pre-order segera hadir.'),
         onUndo: () => _toast('Aksi otomatis dibatalkan (contoh).'),
         onEditRule: () => context.push(AppRoutes.storeRules),
-        onEditDraft: () => _toast('Edit draf akan tersedia saat server siap.'),
+        onEditDraft: () => _toast('Edit draf segera hadir.'),
       );
 
   void _openPlusSheet() {
@@ -146,7 +145,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
         actions: [
           IconButton(
             tooltip: 'Notifikasi: ${DemoFixtures.proactiveAlerts.alerts.length} baru',
-            onPressed: () => _toast('Daftar notifikasi akan tersedia saat server siap.'),
+            onPressed: () => _toast('Daftar notifikasi segera hadir.'),
             icon: Badge(
               label: Text('${DemoFixtures.proactiveAlerts.alerts.length}'),
               backgroundColor: c.riskHigh,
@@ -240,7 +239,7 @@ class _Greeting extends StatelessWidget {
 
   static const suggestions = [
     (LucideIcons.chartColumn, 'Omzet bulan ini', 'Berapa omzet bulan ini?'),
-    (LucideIcons.shoppingBag, 'Ada pesanan baru?', 'Ada pesanan baru?'),
+    (LucideIcons.shoppingBag, 'Pesanan baru', 'Ada pesanan baru?'),
     (LucideIcons.trophy, 'Produk terlaris', 'Produk terlaris apa?'),
     (LucideIcons.trendingUp, 'Lagi tren apa?', 'Lagi tren apa?'),
   ];
@@ -251,46 +250,29 @@ class _Greeting extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const SizedBox(height: 16),
-        const AgentAvatar(size: 36),
-        const SizedBox(height: 16),
+        const SizedBox(height: 12),
         GradientText(
           'Halo, ${DemoFixtures.sellerName}',
-          style: const TextStyle(fontSize: 32, fontWeight: FontWeight.w700, height: 1.2),
+          style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w700, height: 1.2),
         ),
-        const SizedBox(height: 6),
+        const SizedBox(height: 4),
         Text(
-          'Ada yang bisa dibantu untuk tokomu hari ini?',
-          style: TextStyle(fontSize: 22, fontWeight: FontWeight.w300, color: c.textSecondary, height: 1.3),
+          'Mau cek apa hari ini?',
+          style: TextStyle(fontSize: 18, color: c.textSecondary, height: 1.3),
         ),
-        const SizedBox(height: 20),
-        // 2×2; tinggi mengikuti isi supaya aman saat teks diperbesar.
-        for (var row = 0; row < suggestions.length; row += 2) ...[
-          if (row > 0) const SizedBox(height: 10),
-          IntrinsicHeight(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                for (var i = row; i < row + 2; i++) ...[
-                  if (i > row) const SizedBox(width: 10),
-                  Expanded(child: _SuggestionTile(entry: suggestions[i], onTap: onSuggestion)),
-                ],
+        const SizedBox(height: 16),
+        // Chip saran satu baris yang bisa digeser, tetap ringkas walau teks diperbesar.
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          clipBehavior: Clip.none,
+          child: Row(
+            children: [
+              for (var i = 0; i < suggestions.length; i++) ...[
+                if (i > 0) const SizedBox(width: 8),
+                _SuggestionTile(entry: suggestions[i], onTap: onSuggestion),
               ],
-            ),
+            ],
           ),
-        ],
-        const SizedBox(height: 14),
-        Row(
-          children: [
-            const SimulationBadge(),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                'Data toko di aplikasi ini masih contoh.',
-                style: TextStyle(fontSize: 14, color: c.textSecondary),
-              ),
-            ),
-          ],
         ),
       ],
     );
@@ -309,19 +291,22 @@ class _SuggestionTile extends StatelessWidget {
     final (icon, label, prompt) = entry;
     return Material(
       color: c.surfaceMuted,
-      borderRadius: BorderRadius.circular(AppRadius.m),
+      borderRadius: BorderRadius.circular(AppRadius.pill),
       child: InkWell(
-        borderRadius: BorderRadius.circular(AppRadius.m),
+        borderRadius: BorderRadius.circular(AppRadius.pill),
         onTap: () => onTap(prompt),
-        child: Padding(
-          padding: const EdgeInsets.all(14),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Icon(icon, size: 22, color: c.primary),
-              const SizedBox(height: 18),
-              Text(label, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: c.textPrimary)),
-            ],
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 48),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(icon, size: 18, color: c.primary),
+                const SizedBox(width: 8),
+                Text(label, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: c.textPrimary)),
+              ],
+            ),
           ),
         ),
       ),

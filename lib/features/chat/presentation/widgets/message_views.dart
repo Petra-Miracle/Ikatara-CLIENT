@@ -68,7 +68,7 @@ class AgentMessageView extends StatelessWidget {
             if (message.isProactive) ...[
               const SizedBox(width: 8),
               Flexible(
-                child: Text('· menyapa duluan', overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 14, color: c.textSecondary)),
+                child: Text('· pengingat', overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 14, color: c.textSecondary)),
               ),
             ],
           ],

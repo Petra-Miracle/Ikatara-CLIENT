@@ -10,6 +10,6 @@ class LoginScreen extends StatelessWidget {
   Widget build(BuildContext context) => const PlaceholderScreen(
         title: 'Masuk',
         icon: LucideIcons.circleUser,
-        subtitle: 'Halaman masuk akun akan tersedia saat server siap.',
+        subtitle: 'Halaman masuk akun segera hadir.',
       );
 }

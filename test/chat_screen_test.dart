@@ -23,11 +23,11 @@ void main() {
   testWidgets('layar awal: sapaan, 4 kartu saran, input, disclaimer, tanpa bottom nav', (tester) async {
     await pump(tester);
     expect(find.text('Halo, Mama Ria'), findsOneWidget);
-    for (final s in ['Omzet bulan ini', 'Ada pesanan baru?', 'Produk terlaris', 'Lagi tren apa?']) {
+    for (final s in ['Omzet bulan ini', 'Pesanan baru', 'Produk terlaris', 'Lagi tren apa?']) {
       expect(find.text(s), findsOneWidget);
     }
-    expect(find.text('Tanya Ikatera atau ketik /ikatera...'), findsOneWidget);
-    expect(find.text('Ikatera bisa keliru. Aksi ke tokomu selalu menunggu persetujuanmu.'), findsOneWidget);
+    expect(find.text('Tanya Ikatera...'), findsOneWidget);
+    expect(find.text('Ikatera bisa keliru · aksi selalu minta izinmu'), findsOneWidget);
     expect(find.text('Semua toko'), findsOneWidget);
     expect(find.byType(NavigationBar), findsNothing);
     expect(find.byType(BottomNavigationBar), findsNothing);

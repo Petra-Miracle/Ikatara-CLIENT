@@ -95,7 +95,7 @@ class _ChatInputState extends ConsumerState<ChatInput> {
                       maxLines: 4,
                       style: TextStyle(fontSize: 16, color: c.textPrimary),
                       decoration: const InputDecoration(
-                        hintText: 'Tanya Ikatera atau ketik /ikatera...',
+                        hintText: 'Tanya Ikatera...',
                         filled: false,
                         border: InputBorder.none,
                         enabledBorder: InputBorder.none,
@@ -123,7 +123,7 @@ class _ChatInputState extends ConsumerState<ChatInput> {
             ),
             const SizedBox(height: 6),
             Text(
-              'Ikatera bisa keliru. Aksi ke tokomu selalu menunggu persetujuanmu.',
+              'Ikatera bisa keliru · aksi selalu minta izinmu',
               textAlign: TextAlign.center,
               style: TextStyle(fontSize: 14, color: c.textSecondary),
             ),

@@ -129,17 +129,17 @@ class DemoFixtures {
     alerts: [
       ProactiveAlertItem(
         kind: ProactiveAlertKind.shippingDeadline,
-        title: '3 pesanan Shopee harus dikirim besok',
+        title: '3 pesanan Shopee dikirim besok',
         actionLabel: 'Siapkan pengiriman',
       ),
       ProactiveAlertItem(
         kind: ProactiveAlertKind.lowStock,
-        title: 'Selendang Tenun Sumba diperkirakan habis ±10 hari lagi',
+        title: 'Selendang Sumba habis ±10 hari lagi',
         actionLabel: 'Lihat rencana produksi',
       ),
       ProactiveAlertItem(
         kind: ProactiveAlertKind.salesAnomaly,
-        title: 'Penjualan kopi di TikTok Shop turun 32% minggu ini',
+        title: 'Penjualan kopi TikTok Shop turun 32%',
         actionLabel: 'Cek penyebabnya',
       ),
     ],
@@ -173,7 +173,7 @@ class DemoFixtures {
     id: 'proactive-1',
     role: ChatRole.agent,
     isProactive: true,
-    text: 'Selamat pagi, Mama Ria. Ada 3 hal yang perlu perhatianmu hari ini:',
+    text: '3 hal perlu kamu cek hari ini:',
     cards: [proactiveAlerts],
   );
 
