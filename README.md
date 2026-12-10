@@ -12,7 +12,7 @@ Dibuat untuk Tech League 2026 (GDGoC IPB), cabang Software Development. Nama rep
 
 ## 1. Header
 
-- Status: **Terhubung ke backend.** Login, chat agen (`POST /chat`), kartu data, persetujuan (approve/reject dengan konfirmasi ganda untuk risiko tinggi), riwayat percakapan, notifikasi real-time (SSE + fallback polling), jawaban stok + sinkron stok 3 marketplace, aturan toko & tingkat otonomi, peringatan proaktif (sapaan agen + bisukan), prediksi stok habis, dan rencana produksi memakai API sungguhan. Kartu yang backend-nya belum ada (tren, draf produk) baru tampil di **Galeri kartu** (mode debug) dengan data contoh.
+- Status: **Terhubung ke backend.** Login, chat agen (`POST /chat`), kartu data, persetujuan (approve/reject dengan konfirmasi ganda untuk risiko tinggi), riwayat percakapan, notifikasi real-time (SSE + fallback polling), jawaban stok + sinkron stok 3 marketplace, aturan toko & tingkat otonomi, peringatan proaktif (sapaan agen + bisukan), prediksi stok habis, rencana produksi, dan unggah laporan penjualan (CSV/XLSX + konfirmasi pemetaan kolom) memakai API sungguhan. Kartu yang backend-nya belum ada (tren, draf produk) baru tampil di **Galeri kartu** (mode debug) dengan data contoh.
 - Screenshot: _ditambahkan setelah integrasi API._
 
 ## 2. Fitur utama
@@ -35,6 +35,7 @@ Antarmuka: room chat layar penuh tanpa bottom navigation; menu lain di side draw
 | go_router | 18.2.0 |
 | dio | 5.11.1 |
 | flutter_secure_storage | 11.2.0 |
+| file_picker | 13.6.1 |
 | lucide_icons_flutter | 4.0.5 |
 | intl | 0.20.2 |
 | flutter_lints | 6.0.0 |

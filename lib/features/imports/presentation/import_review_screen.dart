@@ -1,0 +1,271 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+
+import '../../../app/theme.dart';
+import '../../../core/marketplace.dart';
+import '../../../core/network/api_exception.dart';
+import '../application/imports_controller.dart';
+import '../data/imports_repository.dart';
+
+/// Konfirmasi sebelum impor: toko tujuan + pemetaan kolom (AGENTS.md §2.3 butir 2).
+/// Kolom data pembeli tidak bisa dipilih. Mengembalikan [ImportResult] bila berhasil.
+class ImportReviewScreen extends ConsumerStatefulWidget {
+  const ImportReviewScreen({super.key, required this.file, required this.preview});
+
+  final ReportFile file;
+  final ImportPreview preview;
+
+  @override
+  ConsumerState<ImportReviewScreen> createState() => _ImportReviewScreenState();
+}
+
+class _ImportReviewScreenState extends ConsumerState<ImportReviewScreen> {
+  late final Map<String, String> _mapping = Map.of(widget.preview.mapping);
+  final _storeName = TextEditingController();
+  Marketplace? _marketplace;
+  bool _submitting = false;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _storeName.addListener(() => setState(() {}));
+  }
+
+  @override
+  void dispose() {
+    _storeName.dispose();
+    super.dispose();
+  }
+
+  List<String> get _missing => missingImportFields(_mapping, widget.preview.fields);
+
+  bool get _canSubmit => !_submitting && _missing.isEmpty && _marketplace != null && _storeName.text.trim().length >= 2;
+
+  void _setField(String key, String? header) => setState(() {
+        // Satu kolom hanya untuk satu field.
+        if (header != null) _mapping.removeWhere((k, v) => v == header && k != key);
+        if (header == null) {
+          _mapping.remove(key);
+        } else {
+          _mapping[key] = header;
+        }
+      });
+
+  Future<void> _submit() async {
+    setState(() {
+      _submitting = true;
+      _error = null;
+    });
+    try {
+      final result = await ref.read(importsRepositoryProvider).importFile(
+            widget.file,
+            marketplace: _marketplace!,
+            storeName: _storeName.text.trim(),
+            mapping: _mapping,
+          );
+      if (!mounted) return;
+      await showDialog<void>(context: context, builder: (_) => ImportResultDialog(result: result));
+      if (mounted) Navigator.of(context).pop(result);
+    } catch (e) {
+      if (mounted) setState(() => _error = e is ApiException ? e.message : 'Impor gagal. Coba lagi.');
+    } finally {
+      if (mounted) setState(() => _submitting = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.ikatera;
+    final p = widget.preview;
+    final missing = _missing;
+    return Scaffold(
+      appBar: AppBar(title: const Text('Periksa laporan')),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+        children: [
+          Text(p.fileName, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: c.textPrimary)),
+          Text('${p.rowCount} baris data', style: TextStyle(fontSize: 14, color: c.textSecondary)),
+          const SizedBox(height: 20),
+          Text('Laporan ini dari toko mana?', style: Theme.of(context).textTheme.titleMedium),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final m in Marketplace.values)
+                ChoiceChip(
+                  materialTapTargetSize: MaterialTapTargetSize.padded,
+                  avatar: Container(width: 10, height: 10, decoration: BoxDecoration(color: m.dotColor(c), shape: BoxShape.circle)),
+                  label: Text(m.label, style: const TextStyle(fontSize: 14)),
+                  selected: _marketplace == m,
+                  onSelected: (_) => setState(() => _marketplace = m),
+                ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _storeName,
+            maxLength: 60,
+            textInputAction: TextInputAction.done,
+            decoration: const InputDecoration(
+              labelText: 'Nama toko',
+              hintText: 'mis. Tenun Mama Ria',
+              helperText: 'Data masuk ke toko impor dengan nama ini.',
+            ),
+          ),
+          const SizedBox(height: 20),
+          Text('Cocokkan kolom', style: Theme.of(context).textTheme.titleMedium),
+          const SizedBox(height: 4),
+          Text('Pilih kolom di file untuk setiap data. Contoh diambil dari baris pertama.',
+              style: TextStyle(fontSize: 14, color: c.textSecondary)),
+          const SizedBox(height: 8),
+          if (missing.isNotEmpty)
+            _Notice(
+              color: c.riskMedium,
+              icon: LucideIcons.circleAlert,
+              text: 'Belum dipilih: ${missing.join(', ')}.',
+            ),
+          for (final f in p.fields)
+            _FieldRow(
+              field: f,
+              headers: p.selectableHeaders,
+              selected: _mapping[f.key],
+              sample: _mapping[f.key] == null ? null : p.sampleOf(_mapping[f.key]!),
+              onChanged: (h) => _setField(f.key, h),
+            ),
+          if (p.personalColumns.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            _Notice(
+              color: c.riskLow,
+              icon: LucideIcons.shieldCheck,
+              text: 'Kolom data pembeli tidak dibaca dan tidak disimpan: ${p.personalColumns.join(', ')}.',
+            ),
+          ],
+          if (_error case final error?) ...[
+            const SizedBox(height: 8),
+            _Notice(color: c.riskHigh, icon: LucideIcons.circleX, text: error),
+          ],
+          const SizedBox(height: 16),
+          SizedBox(
+            width: double.infinity,
+            child: FilledButton(
+              onPressed: _canSubmit ? _submit : null,
+              child: Text(_submitting ? 'Mengimpor...' : 'Impor ${p.rowCount} baris'),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _FieldRow extends StatelessWidget {
+  const _FieldRow({required this.field, required this.headers, required this.selected, required this.sample, required this.onChanged});
+
+  final ImportFieldInfo field;
+  final List<String> headers;
+  final String? selected;
+  final String? sample;
+  final ValueChanged<String?> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.ikatera;
+    final optional = !field.required && field.key != 'unitPrice' && field.key != 'total';
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          DropdownButtonFormField<String?>(
+            // Nilai ikut di key: bila kolom ini dipakai field lain, dropdown dibangun ulang.
+            key: ValueKey('field-${field.key}-$selected'),
+            initialValue: selected,
+            isExpanded: true,
+            decoration: InputDecoration(labelText: field.required ? '${field.label} *' : optional ? '${field.label} (opsional)' : field.label),
+            items: [
+              const DropdownMenuItem<String?>(value: null, child: Text('Tidak ada')),
+              for (final h in headers) DropdownMenuItem<String?>(value: h, child: Text(h, overflow: TextOverflow.ellipsis)),
+            ],
+            onChanged: onChanged,
+          ),
+          if (sample != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 4, left: 4),
+              child: Text('Contoh: $sample', style: TextStyle(fontSize: 14, color: c.textSecondary)),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Notice extends StatelessWidget {
+  const _Notice({required this.color, required this.icon, required this.text});
+
+  final Color color;
+  final IconData icon;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.ikatera;
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.symmetric(vertical: 4),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(color: c.tint(color), borderRadius: BorderRadius.circular(AppRadius.s)),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, size: 18, color: color),
+          const SizedBox(width: 8),
+          Expanded(child: Text(text, style: TextStyle(fontSize: 14, color: c.textPrimary))),
+        ],
+      ),
+    );
+  }
+}
+
+/// Ringkasan hasil impor (angka dari backend).
+class ImportResultDialog extends StatelessWidget {
+  const ImportResultDialog({super.key, required this.result});
+
+  final ImportResult result;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.ikatera;
+    final r = result;
+    final lines = <String>[
+      if (r.ordersAlreadyImported > 0) '${r.ordersAlreadyImported} pesanan sudah pernah diimpor, jadi dilewati.',
+      if (r.rowsSkipped > 0 && r.errors.isNotEmpty) '${r.rowsSkipped} baris dilewati, misalnya:',
+    ];
+    return AlertDialog(
+      title: Text(r.ordersImported > 0 ? 'Laporan masuk' : 'Tidak ada data baru'),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(r.summary, style: const TextStyle(fontSize: 15)),
+            for (final l in lines) ...[const SizedBox(height: 8), Text(l, style: const TextStyle(fontSize: 14))],
+            for (final e in r.errors.take(3))
+              Text('• Baris ${e.row}: ${e.message}', style: TextStyle(fontSize: 14, color: c.textSecondary)),
+            if (r.unmatchedProducts.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              Text('Produk yang belum ada di katalogmu: ${r.unmatchedProducts.take(5).join(', ')}.', style: const TextStyle(fontSize: 14)),
+            ],
+            if (r.unknownStatuses.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              Text('Status yang tidak dikenali dihitung selesai: ${r.unknownStatuses.join(', ')}.', style: const TextStyle(fontSize: 14)),
+            ],
+          ],
+        ),
+      ),
+      actions: [FilledButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Oke'))],
+    );
+  }
+}

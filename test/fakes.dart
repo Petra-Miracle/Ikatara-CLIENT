@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/misc.dart' show Override;
+import 'package:ikatara/core/marketplace.dart';
 import 'package:ikatara/core/network/api_exception.dart';
 import 'package:ikatara/core/utils/json.dart';
 import 'package:ikatara/features/approvals/data/approvals_repository.dart';
@@ -7,6 +8,7 @@ import 'package:ikatara/features/auth/data/session.dart';
 import 'package:ikatara/features/chat/data/alerts_repository.dart';
 import 'package:ikatara/features/chat/data/chat_models.dart';
 import 'package:ikatara/features/chat/data/chat_repository.dart';
+import 'package:ikatara/features/imports/data/imports_repository.dart';
 import 'package:ikatara/features/production/data/production_repository.dart';
 import 'package:ikatara/features/store_rules/data/rules_repository.dart';
 
@@ -288,6 +290,55 @@ const anomalyAlert = ProactiveAlertItem(
   actionCommand: 'Kenapa penjualan Kopi Flores Bajawa 250 g di TikTok Shop turun minggu ini?',
 );
 
+class FakeImportsRepository implements ImportsRepository {
+  ImportPreview? nextPreview;
+  final calls = <String>[];
+  Map<String, String>? lastMapping;
+
+  /// Diisi untuk membuat panggilan berikutnya gagal.
+  ApiException? failNext;
+
+  void _maybeFail() {
+    final e = failNext;
+    failNext = null;
+    if (e != null) throw e;
+  }
+
+  @override
+  Future<ImportPreview> preview(ReportFile file) async {
+    calls.add('preview:${file.name}');
+    _maybeFail();
+    return nextPreview!;
+  }
+
+  @override
+  Future<ImportResult> importFile(ReportFile file, {required Marketplace marketplace, required String storeName, required Map<String, String> mapping}) async {
+    calls.add('import:${file.name}:${marketplace.apiValue}:$storeName');
+    lastMapping = Map.of(mapping);
+    _maybeFail();
+    return ImportResult.fromJson({
+      'storeName': storeName,
+      'marketplace': marketplace.apiValue,
+      'storeCreated': true,
+      'ordersImported': 3,
+      'ordersAlreadyImported': 0,
+      'rowsImported': 4,
+      'rowsSkipped': 1,
+      'errors': [{'row': 5, 'message': 'Jumlah "0" bukan bilangan bulat positif.'}],
+      'unknownStatuses': <String>[],
+      'unmatchedProducts': ['Tas Anyaman Misterius'],
+      'importedAt': '2026-12-10T02:00:00.000Z',
+      'summary': '3 pesanan dari laporan.csv masuk ke toko impor $storeName (${marketplace.label}).',
+    });
+  }
+
+  @override
+  Future<List<ImportJob>> list() async => const [];
+
+  @override
+  Future<String> template() async => 'tanggal_pesanan,nomor_pesanan,nama_produk,jumlah,harga_satuan,total,status';
+}
+
 class Fakes {
   Fakes() : storage = MemorySessionStorage(demoSession);
 
@@ -296,6 +347,10 @@ class Fakes {
   final rules = FakeRulesRepository(rules: [minPriceRule, autoAcceptProposal]);
   final alerts = FakeAlertsRepository();
   final production = FakeProductionRepository();
+  final imports = FakeImportsRepository();
+
+  /// File yang "dipilih" penjual (null = batal).
+  ReportFile? pickedFile;
   final MemorySessionStorage storage;
 
   List<Override> get overrides => [
@@ -306,5 +361,7 @@ class Fakes {
         rulesRepositoryProvider.overrideWithValue(rules),
         alertsRepositoryProvider.overrideWithValue(alerts),
         productionRepositoryProvider.overrideWithValue(production),
+        importsRepositoryProvider.overrideWithValue(imports),
+        reportFilePickerProvider.overrideWithValue(() async => pickedFile),
       ];
 }
