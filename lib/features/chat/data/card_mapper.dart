@@ -212,6 +212,7 @@ const _toolTitles = {
   'list_connected_stores': 'Melihat toko terhubung',
   'get_orders': 'Mengecek pesanan',
   'get_stock': 'Mengecek stok tercatat',
+  'ask_seller_stock_confirmation': 'Mencatat jawaban stokmu',
   'accept_order': 'Menyiapkan penerimaan pesanan',
   'reject_or_cancel_order': 'Menyiapkan penolakan pesanan',
   'update_stock': 'Menyiapkan perubahan stok',
@@ -286,4 +287,11 @@ ChatMessage? orderAlertMessage(Object? payload, {required String messageId}) {
 }
 
 /// Id pesanan di payload `order.created` (untuk mencegah notifikasi ganda).
+/// Teks gelembung penjual untuk jawaban stok (sama dengan yang disimpan server).
+String stockAnswerText(StockAnswer answer, int? available) => switch (answer) {
+      StockAnswer.available => 'Ada',
+      StockAnswer.outOfStock => 'Habis',
+      StockAnswer.partial => 'Ada ${available ?? 0}',
+    };
+
 String? orderIdOf(Object? payload) => readString(asJson(asJson(payload)['order']), 'id');

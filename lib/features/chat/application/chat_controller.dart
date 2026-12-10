@@ -96,22 +96,7 @@ class ChatController extends Notifier<ChatState> {
   Future<void> _ask(String text) async {
     state = state.copyWith(sending: true);
     try {
-      final reply = await _repo.send(text, conversationId: state.conversationId);
-      _setOffline(false);
-      final messages = toChatMessages(reply.messages);
-      if (messages.isEmpty) messages.add(_agentText('Selesai.'));
-      if (reply.steps.isNotEmpty) {
-        messages[0] = messages[0].withSteps(
-          stepViews(reply.steps),
-          stepsSummary(reply.steps, waitingApproval: reply.waitingApproval),
-        );
-      }
-      state = state.withConversation(reply.conversationId).copyWith(
-            messages: applyApprovalResults([...state.messages, ...messages]),
-            sending: false,
-          );
-      if (reply.waitingApproval) ref.invalidate(pendingApprovalsProvider);
-      ref.invalidate(conversationsProvider);
+      _applyReply(await _repo.send(text, conversationId: state.conversationId));
     } on ApiException catch (e) {
       if (e.isNetwork) _setOffline(true);
       // Gagal sementara → tombol "Coba lagi". Batas harian / input salah → cukup pesan.
@@ -125,6 +110,25 @@ class ChatController extends Notifier<ChatState> {
         retryText: canRetry ? text : null,
       ));
     }
+  }
+
+  /// Tambahkan jawaban server (pesan + timeline langkah) ke percakapan.
+  void _applyReply(ChatReply reply) {
+    _setOffline(false);
+    final messages = toChatMessages(reply.messages);
+    if (messages.isEmpty) messages.add(_agentText('Selesai.'));
+    if (reply.steps.isNotEmpty) {
+      messages[0] = messages[0].withSteps(
+        stepViews(reply.steps),
+        stepsSummary(reply.steps, waitingApproval: reply.waitingApproval),
+      );
+    }
+    state = state.withConversation(reply.conversationId).copyWith(
+          messages: applyApprovalResults([...state.messages, ...messages]),
+          sending: false,
+        );
+    if (reply.waitingApproval) ref.invalidate(pendingApprovalsProvider);
+    ref.invalidate(conversationsProvider);
   }
 
   // ---------- Pesanan masuk & pertanyaan stok (Alur 2) ----------
@@ -146,24 +150,30 @@ class ChatController extends Notifier<ChatState> {
     }
   }
 
-  /// Jawaban stok diteruskan ke agen sebagai pesan biasa. Agen lalu menyiapkan
-  /// usulan (terima / tolak) yang tetap menunggu persetujuan. Stok tidak diubah
-  /// tanpa jawaban penjual (AGENTS.md §9.2 butir 4).
-  Future<void> answerStock(StockQuestionCardData card, StockAnswer answer) async {
+  /// Jawaban tombol Ada / Habis / Ada sebagian → `POST /orders/:id/stock-answer`.
+  /// Server menyusun usulan terima/tolak + penyamaan stok di semua toko; tidak ada
+  /// yang berubah sebelum penjual menyetujui (AGENTS.md §9.2 butir 4).
+  /// [available] = jumlah barang yang ada, wajib untuk "Ada sebagian".
+  Future<void> answerStock(StockQuestionCardData card, StockAnswer answer, {int? available}) async {
     if (card.answer != null || state.sending) return;
-    _replaceCards((c) => c is StockQuestionCardData && c.orderId == card.orderId && c.answer == null ? c.answered(answer) : c);
-    switch (answer) {
-      case StockAnswer.available:
-        await send('Barangnya ada. Terima pesanan ${card.orderNumber}.');
-      case StockAnswer.outOfStock:
-        await send('Stok habis. Tolak pesanan ${card.orderNumber} karena stok habis.');
-      case StockAnswer.partial:
-        _append(_agentText(
-          'Pesanan ${card.orderNumber} minta ${card.quantity} ${card.productName}. Ada berapa yang siap? '
-          'Ketik jawabanmu, misalnya "baru ada 1 untuk ${card.orderNumber}".',
-        ));
+    if (answer == StockAnswer.partial && available == null) return;
+    _setStockAnswer(card.orderId, answer);
+    _append(ChatMessage(id: _id('s'), role: ChatRole.seller, text: stockAnswerText(answer, available)));
+    state = state.copyWith(sending: true);
+    try {
+      _applyReply(await _repo.answerStock(card.orderId, answer, available: available, conversationId: state.conversationId));
+    } on ApiException catch (e) {
+      if (e.isNetwork) _setOffline(true);
+      state = state.copyWith(sending: false);
+      // Pertanyaan dibuka lagi supaya bisa dijawab ulang (mis. server minta jumlah
+      // fisik karena stok tercatat kurang). Pesanan yang sudah diproses tetap tertutup.
+      if (e.code != 'CONFLICT') _setStockAnswer(card.orderId, null);
+      _append(_agentText(e.code == 'STOCK_COUNT_REQUIRED' ? '${e.message} Ketuk "Ada sebagian" lalu isi jumlahnya.' : e.message));
     }
   }
+
+  void _setStockAnswer(String orderId, StockAnswer? answer) =>
+      _replaceCards((c) => c is StockQuestionCardData && c.orderId == orderId ? c.answered(answer) : c);
 
   // ---------- Persetujuan ----------
 

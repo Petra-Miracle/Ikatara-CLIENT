@@ -36,6 +36,75 @@ class OrderAlertCard extends StatelessWidget {
 
 /// Pertanyaan stok untuk pesanan baru: "Ada / Habis / Ada sebagian"
 /// (AGENTS.md §4 Alur 2). Stok tidak diubah sebelum penjual menjawab.
+/// "Ada sebagian": tanya berapa barang yang benar-benar ada. null = batal.
+Future<int?> showAvailableCountDialog(BuildContext context, StockQuestionCardData data) =>
+    showDialog<int>(context: context, builder: (_) => _AvailableCountDialog(data: data));
+
+class _AvailableCountDialog extends StatefulWidget {
+  const _AvailableCountDialog({required this.data});
+
+  final StockQuestionCardData data;
+
+  @override
+  State<_AvailableCountDialog> createState() => _AvailableCountDialogState();
+}
+
+class _AvailableCountDialogState extends State<_AvailableCountDialog> {
+  late int _count = (widget.data.quantity - 1).clamp(0, 999);
+
+  void _set(int value) => setState(() => _count = value.clamp(0, 999));
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.ikatera;
+    final d = widget.data;
+    final enough = _count >= d.quantity;
+    return AlertDialog(
+      title: const Text('Ada berapa yang siap?'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Pesanan ${d.orderNumber} minta ${d.quantity} ${d.productName}.', style: TextStyle(fontSize: 14, color: c.textSecondary)),
+          const SizedBox(height: 12),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              IconButton.outlined(
+                tooltip: 'Kurangi',
+                onPressed: _count > 0 ? () => _set(_count - 1) : null,
+                icon: const Icon(LucideIcons.minus),
+              ),
+              SizedBox(
+                width: 72,
+                child: Semantics(
+                  liveRegion: true,
+                  label: '$_count barang',
+                  child: ExcludeSemantics(
+                    child: Text('$_count', textAlign: TextAlign.center, style: Theme.of(context).textTheme.headlineSmall),
+                  ),
+                ),
+              ),
+              IconButton.outlined(tooltip: 'Tambah', onPressed: () => _set(_count + 1), icon: const Icon(LucideIcons.plus)),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Text(
+            enough
+                ? 'Cukup: pesanan bisa diterima, sisa stok ${_count - d.quantity}.'
+                : 'Kurang dari pesanan: agen akan mengusulkan menolak pesanan ini.',
+            style: TextStyle(fontSize: 14, color: c.textPrimary),
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Batal')),
+        FilledButton(onPressed: () => Navigator.of(context).pop(_count), child: const Text('Kirim')),
+      ],
+    );
+  }
+}
+
 class StockQuestionCard extends StatelessWidget {
   const StockQuestionCard({super.key, required this.data, required this.onAnswer});
 
@@ -75,7 +144,9 @@ class StockQuestionCard extends StatelessWidget {
               children: [
                 Icon(LucideIcons.check, size: 18, color: c.riskLow),
                 const SizedBox(width: 6),
-                Text('Kamu menjawab: ${labelFor(data.answer!)}', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: c.textPrimary)),
+                Expanded(
+                  child: Text('Kamu menjawab: ${labelFor(data.answer!)}', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: c.textPrimary)),
+                ),
               ],
             )
           else

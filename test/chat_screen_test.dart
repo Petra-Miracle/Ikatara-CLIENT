@@ -69,10 +69,14 @@ void main() {
     expect(find.text('Halo, Mama Ria'), findsNothing);
   });
 
-  testWidgets('pesanan masuk → Ada → agen mengusulkan → Setujui (dengan kunci idempotensi) → hasil', (tester) async {
+  testWidgets('pesanan masuk → Ada → usulan terima + stok 3 marketplace → Setujui (kunci idempotensi) → hasil', (tester) async {
     final (container, fakes) = await pump(tester);
     fakes.chat.replies.add(reply(
-      [agentCard('approval', approvalPayload(), text: 'Ini usulannya, menunggu persetujuanmu.')],
+      [agentCard('approval', approvalPayload(withStock: true), text: 'Oke. Ini usulan saya.')],
+      steps: const [
+        ApiStep(index: 0, toolName: 'ask_seller_stock_confirmation', status: 'SUCCESS', resultSummary: 'Penjual: barang ada.'),
+        ApiStep(index: 1, toolName: 'accept_order', status: 'WAITING_APPROVAL'),
+      ],
       waitingApproval: true,
     ));
 
@@ -86,11 +90,18 @@ void main() {
     expect(find.textContaining('Stok tercatat 3'), findsWidgets);
     await tester.tap(find.widgetWithText(FilledButton, 'Ada'));
     await tester.pumpAndSettle();
-    expect(fakes.chat.sent, ['Barangnya ada. Terima pesanan SHP-00412.']);
+    // Lewat endpoint jawaban stok, bukan pesan bebas ke agen.
+    expect(fakes.chat.sent, isEmpty);
+    expect(fakes.chat.stockAnswers.single.orderId, 'ord-412');
+    expect(fakes.chat.stockAnswers.single.answer, StockAnswer.available);
+    final question = container.read(chatControllerProvider).messages.expand((m) => m.cards).whereType<StockQuestionCardData>().single;
+    expect(question.answer, StockAnswer.available);
+    expect(find.text('Menunggu persetujuanmu'), findsOneWidget);
 
     await tester.scrollUntilVisible(find.text('Setujui'), 200, scrollable: chatList);
     expect(find.text('Terima pesanan SHP-00412'), findsOneWidget);
     expect(find.textContaining('stok tercatat 3'), findsOneWidget);
+    expect(find.textContaining('TikTok Shop · tenunmamaria: 2 → 1'), findsOneWidget);
     await tester.tap(find.text('Setujui'));
     await tester.pumpAndSettle();
 
@@ -100,6 +111,60 @@ void main() {
     expect(fakes.approvals.approveCalls.single.confirmed, isFalse);
     await tester.scrollUntilVisible(find.text('Pesanan SHP-00412 diterima.'), 200, scrollable: chatList);
     expect(find.text('Disetujui'), findsOneWidget);
+  });
+
+  testWidgets('Ada sebagian → dialog jumlah → dikirim dengan available', (tester) async {
+    final (container, fakes) = await pump(tester);
+    await container.read(chatControllerProvider.notifier).simulateIncomingOrder();
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('Ada sebagian'), 200, scrollable: chatList);
+    await tester.tap(find.text('Ada sebagian'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Ada berapa yang siap?'), findsOneWidget);
+    expect(find.text('1'), findsOneWidget); // awal: pesanan − 1
+    expect(find.textContaining('agen akan mengusulkan menolak'), findsOneWidget);
+    await tester.tap(find.byTooltip('Tambah'));
+    await tester.tap(find.byTooltip('Tambah'));
+    await tester.pump();
+    expect(find.textContaining('sisa stok 1'), findsOneWidget);
+    await tester.tap(find.text('Kirim'));
+    await tester.pumpAndSettle();
+
+    expect(fakes.chat.stockAnswers.single.answer, StockAnswer.partial);
+    expect(fakes.chat.stockAnswers.single.available, 3);
+    expect(container.read(chatControllerProvider).messages.where((m) => m.role == ChatRole.seller).single.text, 'Ada 3');
+  });
+
+  testWidgets('Ada sebagian → Batal: tidak ada yang dikirim, pertanyaan tetap terbuka', (tester) async {
+    final (container, fakes) = await pump(tester);
+    await container.read(chatControllerProvider.notifier).simulateIncomingOrder();
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('Ada sebagian'), 200, scrollable: chatList);
+    await tester.tap(find.text('Ada sebagian'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Batal'));
+    await tester.pumpAndSettle();
+    expect(fakes.chat.stockAnswers, isEmpty);
+    expect(find.text('Ada sebagian'), findsOneWidget);
+  });
+
+  testWidgets('server minta jumlah fisik (STOCK_COUNT_REQUIRED) → pertanyaan dibuka lagi', (tester) async {
+    final (container, fakes) = await pump(tester);
+    fakes.chat.replies.add(const ApiException(
+      code: 'STOCK_COUNT_REQUIRED',
+      message: 'Stok Selendang Tenun Sumba tercatat 1, kurang dari pesanan (2). Berapa barang yang benar-benar ada?',
+      statusCode: 409,
+    ));
+    await container.read(chatControllerProvider.notifier).simulateIncomingOrder();
+    await tester.pumpAndSettle();
+    final card = container.read(chatControllerProvider).messages.expand((m) => m.cards).whereType<StockQuestionCardData>().single;
+    await container.read(chatControllerProvider.notifier).answerStock(card, StockAnswer.available);
+    await tester.pumpAndSettle();
+
+    final reopened = container.read(chatControllerProvider).messages.expand((m) => m.cards).whereType<StockQuestionCardData>().single;
+    expect(reopened.answer, isNull);
+    expect(find.textContaining('Ketuk "Ada sebagian" lalu isi jumlahnya.'), findsOneWidget);
   });
 
   testWidgets('HIGH: Setujui → dialog konfirmasi kedua → dikirim dengan confirmed: true', (tester) async {

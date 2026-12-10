@@ -29,6 +29,16 @@ class FakeChatRepository implements ChatRepository {
     return next as ChatReply;
   }
 
+  final stockAnswers = <({String orderId, StockAnswer answer, int? available, String? conversationId})>[];
+
+  @override
+  Future<ChatReply> answerStock(String orderId, StockAnswer answer, {int? available, String? conversationId}) async {
+    stockAnswers.add((orderId: orderId, answer: answer, available: available, conversationId: conversationId));
+    final next = replies.isEmpty ? reply([agentText('Oke.')]) : replies.removeAt(0);
+    if (next is ApiException) throw next;
+    return next as ChatReply;
+  }
+
   @override
   Future<List<ConversationSummary>> conversations() async => const [];
 
@@ -102,7 +112,14 @@ const salesSummaryPayload = <String, dynamic>{
   ],
 };
 
-Json approvalPayload({String riskLevel = 'MEDIUM', String toolName = 'accept_order'}) => {
+/// Penyamaan stok dari server: Selendang stok 3, pesanan 2 → sisa 1 di 3 marketplace.
+const stockChangesPayload = [
+  {'storeName': 'TenunMamaRia', 'marketplace': 'SHOPEE', 'title': 'Selendang Tenun Sumba', 'from': 3, 'to': 1, 'manual': false},
+  {'storeName': 'TenunMamaRia', 'marketplace': 'TOKOPEDIA', 'title': 'Selendang Tenun Sumba', 'from': 3, 'to': 1, 'manual': false},
+  {'storeName': 'tenunmamaria', 'marketplace': 'TIKTOK_SHOP', 'title': 'Selendang Tenun Sumba', 'from': 2, 'to': 1, 'manual': false},
+];
+
+Json approvalPayload({String riskLevel = 'MEDIUM', String toolName = 'accept_order', bool withStock = false}) => {
       'approvalId': 'apr-1',
       'toolName': toolName,
       'riskLevel': riskLevel,
@@ -114,8 +131,9 @@ Json approvalPayload({String riskLevel = 'MEDIUM', String toolName = 'accept_ord
         'items': [
           {'productName': 'Selendang Tenun Sumba', 'quantity': 2, 'recordedStock': 3},
         ],
+        if (withStock) 'stockChanges': stockChangesPayload,
       },
-      'affectedMarketplaces': ['SHOPEE'],
+      'affectedMarketplaces': withStock ? ['SHOPEE', 'TOKOPEDIA', 'TIKTOK_SHOP'] : ['SHOPEE'],
       'requiresDoubleConfirmation': riskLevel == 'HIGH',
       'status': 'PENDING',
       'expiresAt': DateTime.now().add(const Duration(hours: 24)).toUtc().toIso8601String(),

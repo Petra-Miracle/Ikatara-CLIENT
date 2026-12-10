@@ -13,6 +13,7 @@ import '../application/chat_controller.dart';
 import '../data/chat_models.dart';
 import 'widgets/app_drawer.dart';
 import 'widgets/cards/card_renderer.dart';
+import 'widgets/cards/order_cards.dart';
 import 'widgets/chat_input.dart';
 import 'widgets/message_views.dart';
 
@@ -54,8 +55,18 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     _scrollToEnd();
   }
 
+  Future<void> _answerStock(StockQuestionCardData card, StockAnswer answer) async {
+    int? available;
+    if (answer == StockAnswer.partial) {
+      available = await showAvailableCountDialog(context, card);
+      if (available == null || !mounted) return;
+    }
+    _scrollToEnd();
+    await _chat.answerStock(card, answer, available: available);
+  }
+
   CardActions get _actions => CardActions(
-        onStockAnswer: (card, answer) => _chat.answerStock(card, answer),
+        onStockAnswer: _answerStock,
         onApprovalDecision: (card, approved) => _chat.decideApproval(card, approved: approved),
         onChoice: _send,
         // Kartu di bawah ini belum dikirim backend (tren, prediksi, aturan, draf);

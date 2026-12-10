@@ -27,6 +27,7 @@ String approvalImpactText(String toolName, Json impact) {
             '${readInt(item, 'quantity') ?? 1}× ${readString(item, 'productName') ?? 'Produk'}',
             if (readInt(item, 'recordedStock') case final stock?) '(stok tercatat $stock)',
           ].join(' '),
+        ..._stockChangeLines(impact),
       ];
       return lines.where((l) => l.isNotEmpty).join('\n');
     case 'reject_or_cancel_order':
@@ -36,6 +37,7 @@ String approvalImpactText(String toolName, Json impact) {
           readString(impact, 'orderExternalId'),
           if (readInt(impact, 'totalAmount') case final total?) 'total ${formatRupiah(total)}',
         ].whereType<String>().join(' · '),
+        ..._stockChangeLines(impact),
       ].whereType<String>().where((l) => l.isNotEmpty).join('\n');
     case 'update_stock':
       final from = readInt(impact, 'from');
@@ -51,6 +53,19 @@ String approvalImpactText(String toolName, Json impact) {
           '${pct == null ? '' : ' ($pct)'}';
   }
   return '';
+}
+
+/// `impact.stockChanges[]`: penyamaan stok di semua toko setelah disetujui.
+List<String> _stockChangeLines(Json impact) {
+  final changes = asJsonList(impact['stockChanges']);
+  if (changes.isEmpty) return const [];
+  return [
+    'Stok disamakan di semua toko:',
+    for (final c in changes)
+      '• ${[Marketplace.tryFromApi(c['marketplace'])?.label ?? 'Toko', readString(c, 'storeName')].whereType<String>().join(' · ')}'
+          ': ${readInt(c, 'from') ?? '?'} → ${readInt(c, 'to') ?? '?'}'
+          '${readBool(c, 'manual') == true ? ' (ubah sendiri, data impor)' : ''}',
+  ];
 }
 
 ApprovalState approvalStateFromApi(String? status, DateTime? expiresAt, {DateTime? now}) => switch (status) {

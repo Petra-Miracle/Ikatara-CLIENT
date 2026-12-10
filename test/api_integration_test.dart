@@ -41,6 +41,36 @@ void main() {
       expect(expired.state, ApprovalState.expired);
     });
 
+    test('approval accept_order dengan penyamaan stok di 3 marketplace', () {
+      final card = mapCard('approval', approvalPayload(withStock: true)) as ApprovalCardData;
+      expect(
+        card.impact,
+        'SHP-00412 · total Rp420.000\n'
+        '2× Selendang Tenun Sumba (stok tercatat 3)\n'
+        'Stok disamakan di semua toko:\n'
+        '• Shopee · TenunMamaRia: 3 → 1\n'
+        '• Tokopedia · TenunMamaRia: 3 → 1\n'
+        '• TikTok Shop · tenunmamaria: 2 → 1',
+      );
+      expect(card.affectedMarketplaces, [Marketplace.shopee, Marketplace.tokopedia, Marketplace.tiktokShop]);
+      expect(
+        approvalImpactText('reject_or_cancel_order', {
+          'consequence': 'Pesanan dibatalkan.',
+          'orderExternalId': 'SHP-1',
+          'stockChanges': [
+            {'storeName': 'Impor', 'marketplace': 'SHOPEE', 'from': 2, 'to': 0, 'manual': true},
+          ],
+        }),
+        'Pesanan dibatalkan.\nSHP-1\nStok disamakan di semua toko:\n• Shopee · Impor: 2 → 0 (ubah sendiri, data impor)',
+      );
+    });
+
+    test('jawaban stok: nilai API & teks gelembung', () {
+      expect(StockAnswer.values.map((a) => a.apiValue), ['AVAILABLE', 'OUT_OF_STOCK', 'PARTIAL']);
+      expect(stockAnswerText(StockAnswer.partial, 1), 'Ada 1');
+      expect(stockAnswerText(StockAnswer.outOfStock, null), 'Habis');
+    });
+
     test('approval update_price: harga lama → baru + persen dari server', () {
       expect(
         approvalImpactText('update_price', {'title': 'Selendang', 'storeName': 'TenunMamaRia', 'from': 210000, 'to': 150000, 'changePct': -28.6}),

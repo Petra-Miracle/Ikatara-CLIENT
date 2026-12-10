@@ -168,7 +168,16 @@ class OrderAlertCardData extends AgentCard {
   final String summary;
 }
 
-enum StockAnswer { available, outOfStock, partial }
+enum StockAnswer {
+  available('AVAILABLE'),
+  outOfStock('OUT_OF_STOCK'),
+  partial('PARTIAL');
+
+  const StockAnswer(this.apiValue);
+
+  /// Nilai `answer` di `POST /orders/:id/stock-answer`.
+  final String apiValue;
+}
 
 class StockQuestionCardData extends AgentCard {
   const StockQuestionCardData({
@@ -198,7 +207,8 @@ class StockQuestionCardData extends AgentCard {
   /// Jawaban penjual bila sudah dijawab.
   final StockAnswer? answer;
 
-  StockQuestionCardData answered(StockAnswer a) => StockQuestionCardData(
+  /// null = dibuka lagi (mis. server minta jumlah fisik).
+  StockQuestionCardData answered(StockAnswer? a) => StockQuestionCardData(
         orderId: orderId,
         orderNumber: orderNumber,
         marketplace: marketplace,

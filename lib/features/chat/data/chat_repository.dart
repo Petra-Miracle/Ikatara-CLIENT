@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/network/api_client.dart';
 import '../../../core/utils/json.dart';
+import 'chat_models.dart';
 
 /// Satu pesan dari backend (`POST /chat` / `GET /conversations/:id/messages`).
 class ApiMessage {
@@ -88,6 +89,14 @@ class ChatRepository {
   Future<ChatReply> send(String text, {String? conversationId}) => _api.post(
         '/chat',
         body: {'text': text, 'conversationId': ?conversationId},
+        parse: (data) => ChatReply.fromJson(asJson(data)),
+      );
+
+  /// Jawaban tombol pertanyaan stok (Alur 2). Deterministik di server, tanpa LLM;
+  /// hasilnya kartu persetujuan terima/tolak + penyamaan stok di semua toko.
+  Future<ChatReply> answerStock(String orderId, StockAnswer answer, {int? available, String? conversationId}) => _api.post(
+        '/orders/${Uri.encodeComponent(orderId)}/stock-answer',
+        body: {'answer': answer.apiValue, 'available': ?available, 'conversationId': ?conversationId},
         parse: (data) => ChatReply.fromJson(asJson(data)),
       );
 
