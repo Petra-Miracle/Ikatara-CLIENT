@@ -2,7 +2,7 @@ import 'dart:convert';
 
 import '../../../core/utils/json.dart';
 
-/// Penjual yang sedang masuk (dari `POST /auth/login`).
+/// Penjual yang sedang masuk (dari `POST /auth/login` / `register` / `demo`).
 class SessionUser {
   const SessionUser({required this.id, required this.name, required this.email, required this.isDemo});
 
@@ -30,11 +30,16 @@ class SessionUser {
 
 /// Token JWT + kapan habis. Disimpan di penyimpanan aman perangkat.
 class Session {
-  const Session({required this.token, required this.expiresAt, required this.user});
+  const Session({required this.token, required this.expiresAt, required this.user, this.isNewUser = false});
 
   final String token;
   final DateTime expiresAt;
   final SessionUser user;
+
+  /// true tepat setelah daftar → router membuka layar "Hubungkan toko". Tidak disimpan.
+  final bool isNewUser;
+
+  Session withoutNewUserFlag() => Session(token: token, expiresAt: expiresAt, user: user);
 
   /// Dianggap habis 1 menit lebih awal supaya tidak ada request yang ditolak di tengah jalan.
   bool isExpired(DateTime now) => !now.isBefore(expiresAt.subtract(const Duration(minutes: 1)));
@@ -48,6 +53,7 @@ class Session {
       token: token,
       expiresAt: (now ?? DateTime.now()).add(Duration(seconds: seconds)),
       user: SessionUser.fromJson(asJson(data['user'])),
+      isNewUser: readBool(data, 'isNewUser'),
     );
   }
 

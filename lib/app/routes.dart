@@ -13,6 +13,10 @@ class AppRoutes {
   static const settings = '/pengaturan';
   static const help = '/bantuan';
   static const login = '/masuk';
+  static const forgotPassword = '/masuk/lupa-sandi';
+
+  /// Pengguna baru setelah daftar: toko simulasi yang dibuatkan + langkah berikutnya.
+  static const onboarding = '/hubungkan-toko';
 
   /// Layar tunggu saat sesi tersimpan sedang dibaca.
   static const splash = '/mulai';

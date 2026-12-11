@@ -75,6 +75,11 @@ flutter:
           weight: 600
         - asset: assets/fonts/PlusJakartaSans-Bold.ttf
           weight: 700
+    # Judul hero layar Masuk/Daftar. Font variabel: ketebalan lewat FontVariation('wght').
+    - family: PlayfairDisplay
+      fonts:
+        - asset: assets/fonts/PlayfairDisplay-Italic-VariableFont_wght.ttf
+          style: italic
 
   # To add assets to your application, add an assets section, like this:
   # assets:

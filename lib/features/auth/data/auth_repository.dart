@@ -53,12 +53,29 @@ class AuthRepository {
   final ApiClient _api;
 
   /// `POST /auth/login`. Gagal → [ApiException] dengan pesan dari server
-  /// (mis. "Email atau password salah.").
-  Future<Session> login(String email, String password) => _api.post(
-        '/auth/login',
-        body: {'email': email.trim(), 'password': password},
-        parse: (data) => Session.fromLogin(asJson(data)),
+  /// (mis. "Email atau kata sandi salah.").
+  Future<Session> login(String email, String password) => _session('/auth/login', {'email': email.trim(), 'password': password});
+
+  /// `POST /auth/register`: akun baru + 3 toko simulasi kosong.
+  Future<Session> register({required String name, required String storeName, required String email, required String password}) =>
+      _session('/auth/register', {'name': name.trim(), 'storeName': storeName.trim(), 'email': email.trim(), 'password': password});
+
+  /// `POST /auth/demo`: akun demo juri. Kredensial ada di server, bukan di APK.
+  Future<Session> demoLogin() => _session('/auth/demo', const {});
+
+  /// `POST /auth/password/forgot` → pesan dari server (sama, ada akun atau tidak).
+  Future<String> requestPasswordReset(String email) => _api.post(
+        '/auth/password/forgot',
+        body: {'email': email.trim()},
+        parse: (data) => readString(asJson(data), 'message') ?? 'Kode sudah dikirim ke email kamu.',
       );
+
+  /// `POST /auth/password/reset` → langsung masuk dengan kata sandi baru.
+  Future<Session> resetPassword({required String email, required String code, required String password}) =>
+      _session('/auth/password/reset', {'email': email.trim(), 'code': code.trim(), 'password': password});
+
+  Future<Session> _session(String path, Map<String, Object?> body) =>
+      _api.post(path, body: body, parse: (data) => Session.fromLogin(asJson(data)));
 }
 
 final authRepositoryProvider = Provider<AuthRepository>((ref) => AuthRepository(ref.watch(apiClientProvider)));

@@ -8,6 +8,8 @@ import '../features/activity_log/presentation/activity_log_screen.dart';
 import '../features/approvals/presentation/approvals_screen.dart';
 import '../features/auth/application/session_controller.dart';
 import '../features/auth/presentation/auth_screen.dart';
+import '../features/auth/presentation/forgot_password_screen.dart';
+import '../features/stores/presentation/onboarding_screen.dart';
 import '../features/chat/presentation/card_gallery_screen.dart';
 import '../features/chat/presentation/chat_screen.dart';
 import '../features/dashboard/presentation/dashboard_screen.dart';
@@ -21,12 +23,14 @@ import 'routes.dart';
 
 /// Ke mana router harus mengalihkan, berdasarkan status sesi.
 /// Dipisah supaya bisa dites tanpa widget.
-String? authRedirect({required bool loading, required bool loggedIn, required String location}) {
-  final atLogin = location == AppRoutes.login;
+String? authRedirect({required bool loading, required bool loggedIn, required String location, bool newUser = false}) {
+  final atAuth = location == AppRoutes.login || location == AppRoutes.forgotPassword;
   final atSplash = location == AppRoutes.splash;
   if (loading) return atSplash ? null : AppRoutes.splash;
-  if (!loggedIn) return atLogin ? null : AppRoutes.login;
-  if (atLogin || atSplash) return AppRoutes.chat;
+  if (!loggedIn) return atAuth ? null : AppRoutes.login;
+  // go() mengganti tumpukan: tombol back tidak kembali ke layar Masuk.
+  if (newUser) return location == AppRoutes.onboarding ? null : AppRoutes.onboarding;
+  if (atAuth || atSplash || location == AppRoutes.onboarding) return AppRoutes.chat;
   return null;
 }
 
@@ -45,12 +49,19 @@ final routerProvider = Provider<GoRouter>((ref) {
       return authRedirect(
         loading: session.isLoading && !session.hasValue,
         loggedIn: session.value != null,
+        newUser: session.value?.isNewUser ?? false,
         location: state.matchedLocation,
       );
     },
     routes: [
       GoRoute(path: AppRoutes.splash, builder: (_, _) => const _SplashScreen()),
-      GoRoute(path: AppRoutes.login, builder: (_, _) => const LoginScreen()),
+      GoRoute(path: AppRoutes.login, builder: (_, _) => const AuthScreen()),
+      // `extra` = email yang sudah diketik di layar Masuk.
+      GoRoute(
+        path: AppRoutes.forgotPassword,
+        builder: (_, state) => ForgotPasswordScreen(initialEmail: state.extra is String ? state.extra! as String : ''),
+      ),
+      GoRoute(path: AppRoutes.onboarding, builder: (_, _) => const OnboardingScreen()),
       GoRoute(path: AppRoutes.chat, builder: (_, _) => const ChatScreen()),
       GoRoute(path: AppRoutes.dashboard, builder: (_, _) => const DashboardScreen()),
       GoRoute(path: AppRoutes.approvals, builder: (_, _) => const ApprovalsScreen()),

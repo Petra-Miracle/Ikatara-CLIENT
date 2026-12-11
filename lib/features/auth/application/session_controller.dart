@@ -31,10 +31,36 @@ class SessionController extends AsyncNotifier<Session?> {
     return saved;
   }
 
-  /// Melempar [ApiException] bila gagal; layar Masuk menampilkan pesannya.
-  Future<void> login(String email, String password) async {
-    final session = await ref.read(authRepositoryProvider).login(email, password);
-    await ref.read(sessionStorageProvider).write(session);
+  AuthRepository get _repo => ref.read(authRepositoryProvider);
+
+  /// Semua metode melempar [ApiException] bila gagal; layar menampilkan pesannya.
+  ///
+  /// [remember] = "Ingat saya": true → token disimpan terenkripsi di perangkat;
+  /// false → hanya di memori, hilang saat aplikasi ditutup.
+  Future<void> login(String email, String password, {bool remember = true}) async =>
+      _start(await _repo.login(email, password), remember: remember);
+
+  Future<void> register({required String name, required String storeName, required String email, required String password}) async =>
+      _start(await _repo.register(name: name, storeName: storeName, email: email, password: password), remember: true);
+
+  Future<void> demoLogin({bool remember = true}) async => _start(await _repo.demoLogin(), remember: remember);
+
+  Future<void> resetPassword({required String email, required String code, required String password}) async =>
+      _start(await _repo.resetPassword(email: email, code: code, password: password), remember: true);
+
+  /// Setelah layar "Hubungkan toko" → router membuka room chat.
+  void finishOnboarding() {
+    final current = state.value;
+    if (current != null && current.isNewUser) state = AsyncData(current.withoutNewUserFlag());
+  }
+
+  Future<void> _start(Session session, {required bool remember}) async {
+    final storage = ref.read(sessionStorageProvider);
+    if (remember) {
+      await storage.write(session);
+    } else {
+      await _safeClear(storage);
+    }
     ref.read(authTokenProvider.notifier).set(session.token);
     state = AsyncData(session);
   }

@@ -203,11 +203,30 @@ class BrandGradient {
         );
 }
 
+/// Layar Masuk/Daftar: hero selalu gelap (terang maupun gelap). Teks di atas
+/// hero memakai token teks mode gelap supaya kontras ≥ AA.
+class AuthHeroColors {
+  const AuthHeroColors._();
+
+  static const top = Color(0xFF141A33);
+  static const bottom = Color(0xFF0B0E1A);
+  static const text = Color(0xFFEEF1F8); // = IkateraColors.dark.textPrimary
+  static const textMuted = Color(0xFFA9B0C6); // = IkateraColors.dark.textSecondary (8,9:1 di atas #0B0E1A)
+
+  /// Garis tenun bercahaya: satu warna brand (bukan gradasi, AGENTS.md §11.2 butir 1).
+  static const weave = BrandGradient.sky;
+
+  static const background = LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [top, bottom]);
+}
+
 class AppRadius {
   const AppRadius._();
   static const double s = 12;
   static const double m = 16;
   static const double l = 24;
+
+  /// Kartu bawah layar Masuk/Daftar.
+  static const double xl = 32;
   static const double pill = 100;
 }
 
@@ -219,6 +238,9 @@ class AppTheme {
   const AppTheme._();
 
   static const fontFamily = 'PlusJakartaSans';
+
+  /// Judul hero layar Masuk/Daftar (serif miring).
+  static const displayFontFamily = 'PlayfairDisplay';
 
   static ThemeData light() => _build(Brightness.light);
   static ThemeData dark() => _build(Brightness.dark);

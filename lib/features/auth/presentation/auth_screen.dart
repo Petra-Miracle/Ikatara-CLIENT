@@ -1,153 +1,105 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:flutter/services.dart';
 
 import '../../../app/theme.dart';
-import '../../../core/network/api_exception.dart';
-import '../../../core/widgets/agent_avatar.dart';
-import '../application/session_controller.dart';
+import 'widgets/auth_hero.dart';
+import 'widgets/auth_segmented_toggle.dart';
+import 'widgets/sign_in_form.dart';
+import 'widgets/sign_up_form.dart';
 
-/// Layar Masuk. Setelah berhasil, router otomatis membuka room chat.
-class LoginScreen extends ConsumerStatefulWidget {
-  const LoginScreen({super.key});
+/// Layar Masuk & Daftar: hero gelap (±38%) + kartu melengkung (radius 32).
+/// Setelah berhasil, router membuka room chat (akun lama) atau
+/// "Hubungkan toko" (akun baru), tanpa bisa kembali ke sini dengan back.
+class AuthScreen extends StatefulWidget {
+  const AuthScreen({super.key, this.initialTab = 0});
 
-  /// Email akun demo hasil seed backend (password ada di halaman rilis / README).
-  static const demoEmail = 'mama.ria@ikatera.test';
+  /// 0 = Masuk, 1 = Daftar.
+  final int initialTab;
 
   @override
-  ConsumerState<LoginScreen> createState() => _LoginScreenState();
+  State<AuthScreen> createState() => _AuthScreenState();
 }
 
-class _LoginScreenState extends ConsumerState<LoginScreen> {
-  final _form = GlobalKey<FormState>();
-  final _email = TextEditingController();
-  final _password = TextEditingController();
-  final _passwordFocus = FocusNode();
-  var _busy = false;
-  var _obscure = true;
-  String? _error;
+class _AuthScreenState extends State<AuthScreen> {
+  late var _tab = widget.initialTab;
 
-  @override
-  void dispose() {
-    _email.dispose();
-    _password.dispose();
-    _passwordFocus.dispose();
-    super.dispose();
-  }
+  static const _titles = [
+    ('Selamat datang kembali.', 'Asistenmu sudah menunggu, ayo cek tokomu.'),
+    ('Mulai jualan lebih ringan.', 'Satu asisten untuk semua toko marketplace-mu.'),
+  ];
 
-  Future<void> _submit() async {
-    if (_busy || !(_form.currentState?.validate() ?? false)) return;
-    setState(() {
-      _busy = true;
-      _error = null;
-    });
-    try {
-      await ref.read(sessionProvider.notifier).login(_email.text, _password.text);
-      // Router mengalihkan ke chat setelah sesi berubah.
-    } on ApiException catch (e) {
-      if (mounted) setState(() => _error = e.message);
-    } catch (_) {
-      if (mounted) setState(() => _error = 'Terjadi kesalahan. Coba lagi sebentar lagi.');
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
-  }
-
-  void _useDemo() {
-    _email.text = LoginScreen.demoEmail;
-    _passwordFocus.requestFocus();
+  void _switch(int tab) {
+    if (tab == _tab) return;
+    FocusScope.of(context).unfocus();
+    setState(() => _tab = tab);
   }
 
   @override
   Widget build(BuildContext context) {
     final c = context.ikatera;
-    return Scaffold(
-      body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 420),
-              child: AutofillGroup(
-                child: Form(
-                  key: _form,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      const Align(alignment: Alignment.centerLeft, child: AgentAvatar(size: 48)),
-                      const SizedBox(height: 16),
-                      GradientText('Masuk ke Ikatera', style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w700, height: 1.2)),
-                      const SizedBox(height: 6),
-                      Text('Asisten untuk semua toko marketplace-mu.', style: TextStyle(fontSize: 16, color: c.textSecondary)),
-                      const SizedBox(height: 24),
-                      TextFormField(
-                        controller: _email,
-                        enabled: !_busy,
-                        keyboardType: TextInputType.emailAddress,
-                        textInputAction: TextInputAction.next,
-                        autofillHints: const [AutofillHints.email],
-                        autocorrect: false,
-                        decoration: const InputDecoration(labelText: 'Email', prefixIcon: Icon(LucideIcons.mail)),
-                        validator: (v) => (v == null || !v.contains('@')) ? 'Masukkan email yang benar.' : null,
-                        onFieldSubmitted: (_) => _passwordFocus.requestFocus(),
-                      ),
-                      const SizedBox(height: 12),
-                      TextFormField(
-                        controller: _password,
-                        focusNode: _passwordFocus,
-                        enabled: !_busy,
-                        obscureText: _obscure,
-                        textInputAction: TextInputAction.done,
-                        autofillHints: const [AutofillHints.password],
-                        decoration: InputDecoration(
-                          labelText: 'Password',
-                          prefixIcon: const Icon(LucideIcons.lock),
-                          suffixIcon: IconButton(
-                            tooltip: _obscure ? 'Tampilkan password' : 'Sembunyikan password',
-                            icon: Icon(_obscure ? LucideIcons.eye : LucideIcons.eyeOff),
-                            onPressed: () => setState(() => _obscure = !_obscure),
-                          ),
+    final keyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 0;
+    final (title, subtitle) = _titles[_tab];
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      // Status bar transparan, ikon terang di atas hero gelap.
+      value: SystemUiOverlayStyle.light.copyWith(statusBarColor: Colors.transparent),
+      child: Scaffold(
+        backgroundColor: AuthHeroColors.bottom,
+        resizeToAvoidBottomInset: true,
+        body: LayoutBuilder(
+          builder: (context, constraints) {
+            final heroHeight = constraints.maxHeight * (keyboardOpen ? 0.24 : 0.38);
+            return Stack(
+              children: [
+                Positioned(
+                  top: 0,
+                  left: 0,
+                  right: 0,
+                  height: heroHeight + AppRadius.xl,
+                  child: AuthHero(title: title, subtitle: subtitle, compact: keyboardOpen),
+                ),
+                Positioned.fill(
+                  top: heroHeight,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: c.surface,
+                      borderRadius: const BorderRadius.vertical(top: Radius.circular(AppRadius.xl)),
+                    ),
+                    child: ClipRRect(
+                      borderRadius: const BorderRadius.vertical(top: Radius.circular(AppRadius.xl)),
+                      child: SingleChildScrollView(
+                        padding: EdgeInsets.fromLTRB(20, 20, 20, 20 + MediaQuery.paddingOf(context).bottom),
+                        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            AuthSegmentedToggle(labels: const ['Masuk', 'Daftar'], selected: _tab, onChanged: _switch),
+                            const SizedBox(height: 20),
+                            // Kedua form tetap hidup (IndexedStack) supaya isian tidak hilang saat pindah tab.
+                            IndexedStack(
+                              index: _tab,
+                              sizing: StackFit.loose,
+                              children: [
+                                Visibility(
+                                  visible: _tab == 0,
+                                  maintainState: true,
+                                  child: SignInForm(onSwitchToSignUp: () => _switch(1)),
+                                ),
+                                Visibility(
+                                  visible: _tab == 1,
+                                  maintainState: true,
+                                  child: SignUpForm(onSwitchToSignIn: () => _switch(0)),
+                                ),
+                              ],
+                            ),
+                          ],
                         ),
-                        validator: (v) => (v == null || v.isEmpty) ? 'Masukkan password.' : null,
-                        onFieldSubmitted: (_) => _submit(),
                       ),
-                      if (_error != null) ...[
-                        const SizedBox(height: 12),
-                        Semantics(
-                          liveRegion: true,
-                          child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Icon(LucideIcons.circleAlert, size: 18, color: c.riskHigh),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: Text(_error!, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: c.riskHigh)),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                      const SizedBox(height: 20),
-                      FilledButton(
-                        onPressed: _busy ? null : _submit,
-                        child: _busy
-                            ? SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2.5, color: c.onPrimary))
-                            : const Text('Masuk'),
-                      ),
-                      const SizedBox(height: 8),
-                      TextButton(onPressed: _busy ? null : _useDemo, child: const Text('Pakai akun demo')),
-                      const SizedBox(height: 8),
-                      Text(
-                        'Akun demo memakai data simulasi. Password-nya ada di halaman rilis aplikasi.',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(fontSize: 14, color: c.textSecondary),
-                      ),
-                    ],
+                    ),
                   ),
                 ),
-              ),
-            ),
-          ),
+              ],
+            );
+          },
         ),
       ),
     );
