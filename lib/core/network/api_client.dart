@@ -57,8 +57,10 @@ class ApiClient {
   Future<T> get<T>(String path, {Map<String, dynamic>? query, required T Function(Object? data) parse}) =>
       _send(() => _dio.get<Object?>(path, queryParameters: query), parse);
 
-  Future<T> post<T>(String path, {Object? body, required T Function(Object? data) parse}) =>
-      _send(() => _dio.post<Object?>(path, data: body), parse);
+  Future<T> post<T>(String path, {Object? body, Duration? receiveTimeout, required T Function(Object? data) parse}) => _send(
+        () => _dio.post<Object?>(path, data: body, options: receiveTimeout == null ? null : Options(receiveTimeout: receiveTimeout)),
+        parse,
+      );
 
   Future<T> patch<T>(String path, {Object? body, required T Function(Object? data) parse}) =>
       _send(() => _dio.patch<Object?>(path, data: body), parse);

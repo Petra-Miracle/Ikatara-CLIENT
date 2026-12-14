@@ -1,7 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/marketplace.dart';
+import '../../../app/config.dart';
 import '../../../core/network/api_client.dart';
+import '../../../core/network/api_exception.dart';
 import '../../../core/utils/json.dart';
 import 'chat_models.dart';
 
@@ -87,11 +89,23 @@ class ChatRepository {
   final ApiClient _api;
 
   /// `POST /chat`. Kosongkan [conversationId] untuk percakapan baru.
-  Future<ChatReply> send(String text, {String? conversationId}) => _api.post(
+  /// Ditunggu lebih lama (agen + model cadangan). Bila tetap habis waktu, yang
+  /// lambat adalah asisten, bukan internet penjual, jadi pesannya dibedakan.
+  Future<ChatReply> send(String text, {String? conversationId}) async {
+    try {
+      return await _api.post(
         '/chat',
         body: {'text': text, 'conversationId': ?conversationId},
+        receiveTimeout: AppConfig.agentReceiveTimeout,
         parse: (data) => ChatReply.fromJson(asJson(data)),
       );
+    } on ApiException catch (e) {
+      if (e.code == 'TIMEOUT') throw const ApiException(code: 'TIMEOUT', message: agentBusyMessage);
+      rethrow;
+    }
+  }
+
+  static const agentBusyMessage = 'Asisten sedang sibuk. Coba lagi sebentar.';
 
   /// Jawaban tombol pertanyaan stok (Alur 2). Deterministik di server, tanpa LLM;
   /// hasilnya kartu persetujuan terima/tolak + penyamaan stok di semua toko.

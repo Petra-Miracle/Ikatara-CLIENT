@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -189,7 +191,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
           actions: _actions,
           onFollowUp: _send,
         ),
-      if (state.sending) const AgentStatusRow(summary: 'Ikatera sedang bekerja...', working: true),
+      if (state.sending) const WorkingStatus(),
     ];
 
     return Scaffold(
@@ -249,6 +251,40 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       ),
     );
   }
+}
+
+/// Status saat agen bekerja. Setelah [slowAfter] teksnya berganti supaya penjual
+/// tahu aplikasi tidak macet (agen bisa butuh beberapa panggilan AI).
+class WorkingStatus extends StatefulWidget {
+  const WorkingStatus({super.key});
+
+  static const slowAfter = Duration(seconds: 10);
+  static const workingText = 'Ikatera sedang bekerja...';
+  static const slowText = 'Masih memproses, tunggu sebentar...';
+
+  @override
+  State<WorkingStatus> createState() => _WorkingStatusState();
+}
+
+class _WorkingStatusState extends State<WorkingStatus> {
+  Timer? _timer;
+  bool _slow = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer(WorkingStatus.slowAfter, () => setState(() => _slow = true));
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      AgentStatusRow(summary: _slow ? WorkingStatus.slowText : WorkingStatus.workingText, working: true);
 }
 
 /// "Ikatera" + pemilih cakupan toko ("Semua toko ▾").

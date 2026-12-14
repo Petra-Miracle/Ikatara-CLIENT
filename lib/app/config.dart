@@ -14,6 +14,10 @@ class AppConfig {
   static const Duration connectTimeout = Duration(seconds: 15);
   static const Duration receiveTimeout = Duration(seconds: 30);
 
+  /// Khusus `POST /chat`: agen bisa butuh beberapa panggilan AI (plus model
+  /// cadangan di server), jadi ditunggu lebih lama daripada request biasa.
+  static const Duration agentReceiveTimeout = Duration(seconds: 90);
+
   /// Interval polling status tugas agen (aturan: 2–3 detik).
   static const Duration agentPollInterval = Duration(milliseconds: 2500);
 }
