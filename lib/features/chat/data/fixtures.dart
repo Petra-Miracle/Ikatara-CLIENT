@@ -19,7 +19,7 @@ class DemoFixtures {
 
   static const sellerName = 'Mama Ria';
 
-  static const salesSummary = SalesSummaryCardData(
+  static final salesSummary = SalesSummaryCardData(
     scopeLabel: 'Semua marketplace',
     periodLabel: 'Desember 2026',
     basis: 'Dibanding 1–9 November 2026',
@@ -30,9 +30,49 @@ class DemoFixtures {
     averageOrderValue: 143415,
     itemsSold: 47,
     byMarketplace: [
-      MarketplaceRevenue(marketplace: Marketplace.shopee, revenue: 3120000, changePct: 22.5),
-      MarketplaceRevenue(marketplace: Marketplace.tokopedia, revenue: 1640000, changePct: 8),
-      MarketplaceRevenue(marketplace: Marketplace.tiktokShop, revenue: 1120000, changePct: -32),
+      MarketplaceRevenue(
+        marketplace: Marketplace.shopee,
+        revenue: 3120000,
+        changePct: 22.5,
+        sharePct: 53.1,
+        monthly: const [
+          MonthlyRevenuePoint(month: '2026-10', label: 'Okt', revenue: 7600000),
+          MonthlyRevenuePoint(month: '2026-11', label: 'Nov', revenue: 8900000),
+          MonthlyRevenuePoint(month: '2026-12', label: 'Des', revenue: 3120000, partial: true),
+        ],
+      ),
+      MarketplaceRevenue(
+        marketplace: Marketplace.tokopedia,
+        revenue: 1640000,
+        changePct: 8,
+        sharePct: 27.9,
+        monthly: const [
+          MonthlyRevenuePoint(month: '2026-10', label: 'Okt', revenue: 3900000),
+          MonthlyRevenuePoint(month: '2026-11', label: 'Nov', revenue: 4450000),
+          MonthlyRevenuePoint(month: '2026-12', label: 'Des', revenue: 1640000, partial: true),
+        ],
+      ),
+      MarketplaceRevenue(
+        marketplace: Marketplace.tiktokShop,
+        revenue: 1120000,
+        changePct: -32,
+        sharePct: 19,
+        monthly: const [
+          MonthlyRevenuePoint(month: '2026-10', label: 'Okt', revenue: 2700000),
+          MonthlyRevenuePoint(month: '2026-11', label: 'Nov', revenue: 3500000),
+          MonthlyRevenuePoint(month: '2026-12', label: 'Des', revenue: 1120000, partial: true),
+        ],
+      ),
+    ],
+    // Jumlah harian = omzet bulan ini (5.880.000), seperti hitungan backend.
+    daily: [
+      for (final (i, revenue) in const [520000, 780000, 610000, 450000, 890000, 700000, 640000, 760000, 530000].indexed)
+        DailyRevenuePoint(date: DateTime(2026, 12, i + 1), revenue: revenue),
+    ],
+    monthly: const [
+      MonthlyRevenuePoint(month: '2026-10', label: 'Okt', revenue: 14200000),
+      MonthlyRevenuePoint(month: '2026-11', label: 'Nov', revenue: 16850000),
+      MonthlyRevenuePoint(month: '2026-12', label: 'Des', revenue: 5880000, partial: true),
     ],
   );
 
@@ -94,6 +134,7 @@ class DemoFixtures {
         reason: 'Kamu sudah menjual Tas Anyaman Lontar.',
         sourceLabel: 'Observasi tim (sintetis)',
         checkedAt: trendCheckedAt,
+        history: const [62, 74, 86],
       ),
       TrendItem(
         title: 'Kopi drip bag',
@@ -102,6 +143,7 @@ class DemoFixtures {
         reason: 'Kopi Flores Bajawa-mu laris; versi seduh praktis belum ada.',
         sourceLabel: 'Observasi tim (sintetis)',
         checkedAt: trendCheckedAt,
+        history: const [57, 70, 81],
       ),
       TrendItem(
         title: 'Outer tenun modern',
@@ -110,6 +152,7 @@ class DemoFixtures {
         reason: 'Cocok dengan keahlian tenunmu.',
         sourceLabel: 'Observasi tim (sintetis)',
         checkedAt: trendCheckedAt,
+        history: const [61, 69, 78],
       ),
     ],
   );
@@ -127,6 +170,7 @@ class DemoFixtures {
     readyAt: DateTime(2026, 12, 30),
     lateByDays: 14,
     suggestion: 'Mulai tenun 12 selendang hari ini. Selama 19–30 Des stok bisa kosong, pertimbangkan pre-order.',
+    projection: [StockPoint(date: today, stock: 3), StockPoint(date: DateTime(2026, 12, 19), stock: 0)],
   );
 
   static const proactiveAlerts = ProactiveAlertsCardData(

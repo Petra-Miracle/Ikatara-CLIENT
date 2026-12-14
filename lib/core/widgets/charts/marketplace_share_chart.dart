@@ -12,7 +12,7 @@ class IkMarketplaceShareChart extends StatelessWidget {
   const IkMarketplaceShareChart({
     super.key,
     required this.slices,
-    this.size = 120,
+    this.size = 96,
     this.loading = false,
     this.error,
     this.onRetry,
@@ -29,8 +29,9 @@ class IkMarketplaceShareChart extends StatelessWidget {
     final c = context.ikatera;
     final data = slices.take(3).toList();
     final isEmpty = data.every((s) => s.value <= 0);
-    // Tinggi cukup untuk donat dan daftar (2 baris teks per marketplace).
-    final height = size > data.length * 48.0 ? size : data.length * 48.0;
+    // Tinggi cukup untuk donat dan daftar (2–3 baris teks per marketplace).
+    final rowHeight = data.any((s) => s.detail != null) ? 68.0 : 48.0;
+    final height = size > data.length * rowHeight ? size : data.length * rowHeight;
     return IkChartFrame(
       height: height,
       loading: loading,
@@ -40,7 +41,7 @@ class IkMarketplaceShareChart extends StatelessWidget {
       emptyMessage: 'Belum ada omzet di marketplace mana pun.',
       semanticsLabel: 'Porsi omzet per marketplace. ${[
         for (final s in data)
-          '${s.marketplace.label} ${formatRupiah(s.value)}${s.sharePct == null ? '' : ', ${formatPercent(s.sharePct!)}'}',
+          '${s.marketplace.label} ${formatRupiah(s.value)}${s.sharePct == null ? '' : ', ${formatPercent(s.sharePct!)}'}${s.detail == null ? '' : ', ${s.detail}'}',
       ].join('. ')}.',
       builder: (context) => Row(
         children: [
@@ -50,7 +51,7 @@ class IkMarketplaceShareChart extends StatelessWidget {
               PieChartData(
                 startDegreeOffset: -90,
                 sectionsSpace: 2,
-                centerSpaceRadius: size / 2 - 22,
+                centerSpaceRadius: size / 2 - 18,
                 pieTouchData: PieTouchData(enabled: false),
                 sections: [
                   for (final s in data)
@@ -58,14 +59,14 @@ class IkMarketplaceShareChart extends StatelessWidget {
                       PieChartSectionData(
                         value: s.value.toDouble(),
                         color: s.marketplace.dotColor(c),
-                        radius: 20,
+                        radius: 16,
                         showTitle: false,
                       ),
                 ],
               ),
             ),
           ),
-          const SizedBox(width: 16),
+          const SizedBox(width: 12),
           Expanded(
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
@@ -86,18 +87,21 @@ class IkMarketplaceShareChart extends StatelessWidget {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
+                              // Baris 1: nama + porsi; baris 2: Rupiah (muat di kartu ±300dp).
                               Text(
-                                s.marketplace.label,
+                                '${s.marketplace.label}${s.sharePct == null ? '' : ' · ${formatPercent(s.sharePct!)}'}',
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: IkChartStyle.axis(c),
                               ),
                               Text(
-                                '${formatRupiah(s.value)}${s.sharePct == null ? '' : ' · ${formatPercent(s.sharePct!)}'}',
+                                formatRupiah(s.value),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: IkChartStyle.label(c),
                               ),
+                              if (s.detail != null)
+                                Text(s.detail!, maxLines: 1, overflow: TextOverflow.ellipsis, style: IkChartStyle.axis(c)),
                             ],
                           ),
                         ),

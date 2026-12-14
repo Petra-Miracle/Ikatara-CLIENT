@@ -23,6 +23,7 @@ class IkForecastChart extends StatelessWidget {
     this.stockoutDate,
     this.late = false,
     this.unit = 'stok',
+    this.showBasis = true,
     this.height = 200,
     this.loading = false,
     this.error,
@@ -44,6 +45,9 @@ class IkForecastChart extends StatelessWidget {
   /// true bila backend menyatakan produksi sudah terlambat.
   final bool late;
   final String unit;
+
+  /// false bila dasar hitungan sudah tampil di luar grafik (mis. ForecastCard).
+  final bool showBasis;
   final double height;
   final bool loading;
   final String? error;
@@ -79,11 +83,11 @@ class IkForecastChart extends StatelessWidget {
       ].join(' '),
       header: IkChartLegend(
         entries: [
-          IkLegendEntry(label: 'Stok tercatat', color: c.seriesTotal),
+          if (hist.isNotEmpty) IkLegendEntry(label: 'Stok tercatat', color: c.seriesTotal),
           IkLegendEntry(label: 'Perkiraan', color: c.forecast, dashed: true),
         ],
       ),
-      footer: Text('Perkiraan, berdasarkan $basisLabel.', style: IkChartStyle.axis(c)),
+      footer: showBasis ? Text('Perkiraan, berdasarkan $basisLabel.', style: IkChartStyle.axis(c)) : null,
       builder: (context) => LayoutBuilder(
         builder: (context, box) {
           const leftReserved = 40.0;

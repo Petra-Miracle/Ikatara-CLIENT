@@ -97,6 +97,11 @@ AgentCard _forecast(Json p, String cardType) {
     lateByDays: readInt(p, 'lateByDays') ?? 0,
     suggestedQty: readInt(p, 'suggestedQty'),
     suggestion: suggestion,
+    projection: [
+      for (final pt in asJsonList(p['projection']))
+        if ((readDate(pt, 'date'), readInt(pt, 'stock')) case (final date?, final stock?))
+          StockPoint(date: date, stock: stock),
+    ],
     isSimulated: readBool(p, 'isSimulated'),
   );
 }
@@ -115,6 +120,10 @@ AgentCard _trends(Json p, String cardType) {
           reason: readString(t, 'reason') ?? '',
           sourceLabel: source,
           checkedAt: checkedAt,
+          history: [
+            for (final h in asJsonList(t['history']))
+              ?readInt(h, 'trendScore'),
+          ],
         ),
   ];
   if (items.isEmpty) return UnknownCardData(cardType: cardType, fallbackText: 'Belum ada data tren yang bisa ditampilkan.');
@@ -153,27 +162,51 @@ SalesSummaryCardData _salesSummary(Json p) {
             marketplace: marketplace,
             revenue: readInt(asJson(m['current']), 'revenue') ?? 0,
             changePct: readDouble(m, 'revenueChangePct'),
+            sharePct: readDouble(m, 'revenueSharePct'),
+            daily: _daily(m['daily']),
+            monthly: _monthly(m['monthly']),
           ),
     ],
+    daily: _daily(p['daily']),
+    monthly: _monthly(p['monthly']),
+    topProducts: _topItems(p['topProducts']),
     isSimulated: readBool(p, 'isSimulated'),
     importedAt: readDate(p, 'importedAt'),
   );
 }
 
+/// Omzet harian "YYYY-MM-DD" → tanggal lokal. Baris tak valid dilewati.
+List<DailyRevenuePoint> _daily(Object? raw) => [
+  for (final d in asJsonList(raw))
+    if ((DateTime.tryParse(readString(d, 'date') ?? ''), readInt(d, 'revenue')) case (final date?, final revenue?))
+      DailyRevenuePoint(date: date, revenue: revenue),
+];
+
+List<MonthlyRevenuePoint> _monthly(Object? raw) => [
+  for (final m in asJsonList(raw))
+    if ((readString(m, 'month'), readString(m, 'label'), readInt(m, 'revenue'))
+        case (final month?, final label?, final revenue?))
+      MonthlyRevenuePoint(month: month, label: label, revenue: revenue, partial: readBool(m, 'partial')),
+];
+
+List<TopProductItem> _topItems(Object? raw) {
+  final items = asJsonList(raw);
+  return [
+    for (var i = 0; i < items.length; i++)
+      TopProductItem(
+        rank: i + 1,
+        name: readString(items[i], 'productName') ?? 'Produk',
+        unitsSold: readInt(items[i], 'quantity') ?? 0,
+        revenue: readInt(items[i], 'revenue') ?? 0,
+      ),
+  ];
+}
+
 TopProductsCardData _topProducts(Json p) {
-  final items = asJsonList(p['items']);
   return TopProductsCardData(
     scopeLabel: readString(p, 'scopeLabel') ?? 'Semua marketplace',
     periodLabel: readString(p, 'periodLabel') ?? '',
-    items: [
-      for (var i = 0; i < items.length; i++)
-        TopProductItem(
-          rank: i + 1,
-          name: readString(items[i], 'productName') ?? 'Produk',
-          unitsSold: readInt(items[i], 'quantity') ?? 0,
-          revenue: readInt(items[i], 'revenue') ?? 0,
-        ),
-    ],
+    items: _topItems(p['items']),
     isSimulated: readBool(p, 'isSimulated'),
   );
 }

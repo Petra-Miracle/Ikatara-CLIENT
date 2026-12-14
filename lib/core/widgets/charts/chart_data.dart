@@ -40,13 +40,16 @@ class IkChartSeries {
 
 /// Porsi omzet satu marketplace.
 class IkShareSlice {
-  const IkShareSlice({required this.marketplace, required this.value, this.sharePct});
+  const IkShareSlice({required this.marketplace, required this.value, this.sharePct, this.detail});
 
   final Marketplace marketplace;
   final int value;
 
   /// Persen porsi dari backend; null = tidak ditampilkan sebagai angka.
   final double? sharePct;
+
+  /// Keterangan tambahan siap tampil, mis. "−32% dari bulan lalu".
+  final String? detail;
 }
 
 /// Satu baris grafik batang horizontal (produk terlaris).

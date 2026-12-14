@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ikatara/core/widgets/charts/charts.dart';
 import 'package:ikatara/features/chat/data/fixtures.dart';
 import 'package:ikatara/features/chat/presentation/widgets/cards/card_renderer.dart';
 
@@ -25,7 +26,7 @@ void main() {
   });
 
   testWidgets('kartu data simulasi berlabel "Mode simulasi"', (tester) async {
-    await tester.pumpWidget(wrap(const AgentCardView(card: DemoFixtures.salesSummary)));
+    await tester.pumpWidget(wrap(AgentCardView(card: DemoFixtures.salesSummary)));
     expect(find.text('Mode simulasi'), findsOneWidget);
     expect(find.text('Rp5.880.000'), findsOneWidget);
     expect(find.textContaining('+14%'), findsOneWidget);
@@ -33,7 +34,9 @@ void main() {
 
   testWidgets('kartu prediksi: "Perkiraan", dasar hitungan, dan status terlambat', (tester) async {
     await tester.pumpWidget(wrap(AgentCardView(card: DemoFixtures.forecast)));
-    expect(find.text('Perkiraan'), findsOneWidget);
+    // Badge "Perkiraan" + legenda garis perkiraan di grafik.
+    expect(find.text('Perkiraan'), findsNWidgets(2));
+    expect(find.byType(IkForecastChart), findsOneWidget);
     expect(find.textContaining('Dasar hitungan: rata-rata 14 hari terakhir'), findsOneWidget);
     expect(find.text('Terlambat 14 hari'), findsOneWidget);
     expect(find.textContaining('12 selendang'), findsOneWidget);

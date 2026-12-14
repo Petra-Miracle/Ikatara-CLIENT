@@ -103,6 +103,9 @@ class SalesSummaryCardData extends AgentCard {
     required this.itemsSold,
     this.selected,
     this.byMarketplace = const [],
+    this.daily = const [],
+    this.monthly = const [],
+    this.topProducts = const [],
     super.isSimulated,
     super.importedAt,
   });
@@ -129,14 +132,64 @@ class SalesSummaryCardData extends AgentCard {
 
   /// Rincian per marketplace (hanya ditampilkan bila lebih dari satu).
   final List<MarketplaceRevenue> byMarketplace;
+
+  /// Omzet harian bulan berjalan (grafik garis), dari backend.
+  final List<DailyRevenuePoint> daily;
+
+  /// Omzet bulanan, maks. 6 bulan (grafik batang), dari backend.
+  final List<MonthlyRevenuePoint> monthly;
+
+  /// Produk terlaris di cakupan & periode yang sama.
+  final List<TopProductItem> topProducts;
 }
 
 class MarketplaceRevenue {
-  const MarketplaceRevenue({required this.marketplace, required this.revenue, required this.changePct});
+  const MarketplaceRevenue({
+    required this.marketplace,
+    required this.revenue,
+    required this.changePct,
+    this.sharePct,
+    this.daily = const [],
+    this.monthly = const [],
+  });
 
   final Marketplace marketplace;
   final int revenue;
   final double? changePct;
+
+  /// Porsi omzet bulan ini (persen dari backend); null = total 0.
+  final double? sharePct;
+  final List<DailyRevenuePoint> daily;
+  final List<MonthlyRevenuePoint> monthly;
+}
+
+/// Omzet satu hari (tanggal lokal toko).
+class DailyRevenuePoint {
+  const DailyRevenuePoint({required this.date, required this.revenue});
+
+  final DateTime date;
+  final int revenue;
+}
+
+/// Omzet satu bulan. [partial] = bulan berjalan (dihitung sampai hari ini).
+class MonthlyRevenuePoint {
+  const MonthlyRevenuePoint({required this.month, required this.label, required this.revenue, this.partial = false});
+
+  /// "2026-12".
+  final String month;
+
+  /// "Des".
+  final String label;
+  final int revenue;
+  final bool partial;
+}
+
+/// Titik garis perkiraan stok (dari services/forecast.ts).
+class StockPoint {
+  const StockPoint({required this.date, required this.stock});
+
+  final DateTime date;
+  final int stock;
 }
 
 class TopProductsCardData extends AgentCard {
@@ -282,6 +335,7 @@ class TrendItem {
     required this.reason,
     required this.sourceLabel,
     required this.checkedAt,
+    this.history = const [],
   });
 
   final String title;
@@ -294,6 +348,9 @@ class TrendItem {
   final String reason;
   final String sourceLabel;
   final DateTime checkedAt;
+
+  /// Riwayat skor tren per periode (urut naik) dari tabel MarketTrend.
+  final List<int> history;
 }
 
 class ForecastCardData extends AgentCard {
@@ -312,6 +369,7 @@ class ForecastCardData extends AgentCard {
     required this.suggestion,
     this.productId,
     this.suggestedQty,
+    this.projection = const [],
     super.isSimulated,
   });
 
@@ -340,6 +398,9 @@ class ForecastCardData extends AgentCard {
   /// > 0 bila produksi sudah terlambat (dari backend).
   final int lateByDays;
   final String suggestion;
+
+  /// Titik garis perkiraan (hari ini → perkiraan habis), dari backend.
+  final List<StockPoint> projection;
 
   bool get isLate => lateByDays > 0;
 }

@@ -3,6 +3,7 @@ import 'package:forui/assets.dart';
 
 import '../../../../../app/theme.dart';
 import '../../../../../core/utils/format.dart';
+import '../../../../../core/widgets/charts/charts.dart';
 import '../../../../../core/widgets/data_badges.dart';
 import '../../../../../core/widgets/marketplace_chip.dart';
 import '../../../data/chat_models.dart';
@@ -58,7 +59,23 @@ class _TrendTile extends StatelessWidget {
         children: [
           if (item.marketplace != null) MarketplaceChip(marketplace: item.marketplace!) else Text('Semua marketplace', style: TextStyle(fontSize: 14, color: c.textSecondary)),
           const SizedBox(height: 8),
-          Text(item.indicator, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: c.riskLow)),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Text(item.indicator, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: c.riskLow)),
+              ),
+              if (item.history.length >= 2) ...[
+                const SizedBox(width: 8),
+                IkTrendSparkline(
+                  values: item.history,
+                  marketplace: item.marketplace,
+                  width: 72,
+                  semanticsLabel: 'Riwayat skor tren: ${item.history.join(', ')}',
+                ),
+              ],
+            ],
+          ),
           const SizedBox(height: 6),
           Text(item.reason, style: const TextStyle(fontSize: 14), maxLines: 3, overflow: TextOverflow.ellipsis),
           const SizedBox(height: 8),
@@ -102,6 +119,23 @@ class ForecastCard extends StatelessWidget {
           Text('Dasar hitungan: ${data.basisLabel}', style: TextStyle(fontSize: 14, color: c.textSecondary)),
           StatRow(label: 'Perkiraan habis', value: '${data.stockoutLabel} (±${formatDayMonth(data.stockoutDate)})'),
           StatRow(label: 'Waktu produksi', value: '${data.productionLeadDays} hari per batch (${data.batchSize})'),
+          if (data.projection.length >= 2) ...[
+            const SizedBox(height: 12),
+            IkForecastChart(
+              height: 180,
+              history: const [],
+              projection: [
+                for (final p in data.projection) IkChartPoint(label: formatDayMonth(p.date), value: p.stock, date: p.date),
+              ],
+              basisLabel: data.basisLabel,
+              startBy: data.startBy,
+              stockoutDate: data.stockoutDate,
+              late: data.isLate,
+              unit: 'barang',
+              // Dasar hitungan sudah tertulis di atas grafik.
+              showBasis: false,
+            ),
+          ],
           const SizedBox(height: 12),
           _Timeline(data: data),
           const SizedBox(height: 12),
