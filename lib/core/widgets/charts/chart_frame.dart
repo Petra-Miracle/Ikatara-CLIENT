@@ -69,7 +69,7 @@ class IkChartFrame extends StatelessWidget {
     this.loading = false,
     this.error,
     this.onRetry,
-    this.emptyMessage = 'Belum ada data untuk periode ini.',
+    this.emptyMessage = 'Belum ada data.',
     this.header,
     this.footer,
   });

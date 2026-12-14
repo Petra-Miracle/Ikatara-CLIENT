@@ -30,7 +30,7 @@ class StoresScreen extends ConsumerWidget {
               AsyncData(:final value) when value == null || value.stores.isEmpty => const EmptyState(
                   icon: FLucideIcons.store,
                   title: 'Belum ada toko',
-                  subtitle: 'Toko Shopee, Tokopedia, dan TikTok Shop milikmu akan tampil di sini.',
+                  subtitle: 'Tokomu muncul di sini.',
                 ),
               AsyncData(:final value?) => Column(
                   children: [for (final s in value.stores) ...[_StoreTile(store: s), const SizedBox(height: 8)]],
@@ -44,7 +44,7 @@ class StoresScreen extends ConsumerWidget {
             },
             const SizedBox(height: 8),
             Text(
-              'Toko simulasi dipakai untuk demo. Untuk data toko asli, unggah laporan dari Seller Centre.',
+              'Toko simulasi untuk demo.',
               style: TextStyle(fontSize: 14, color: context.ikatera.textSecondary),
             ),
             const SizedBox(height: 8),
@@ -72,9 +72,9 @@ class _StoreTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.ikatera;
     final (modeText, canAct) = switch (store.mode) {
-      StoreMode.simulated => ('Ikatera bisa menjalankan aksi (setelah kamu setujui).', true),
-      StoreMode.imported => ('Hanya data laporan. Perubahan stok/harga kamu lakukan sendiri.', false),
-      StoreMode.live => ('Koneksi API resmi belum aktif.', false),
+      StoreMode.simulated => ('Aksi lewat persetujuanmu.', true),
+      StoreMode.imported => ('Hanya data laporan.', false),
+      StoreMode.live => ('Belum aktif.', false),
     };
     return Container(
       width: double.infinity,

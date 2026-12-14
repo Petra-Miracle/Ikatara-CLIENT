@@ -132,7 +132,7 @@ class _ListingDraftScreenState extends ConsumerState<ListingDraftScreen> {
     final ok = await showIkDialog<bool>(
       context: context,
       title: 'Buang draf ini?',
-      body: const Text('Draf tidak bisa dipakai lagi. Tidak ada yang berubah di marketplace.', style: TextStyle(fontSize: 14)),
+      body: const Text('Marketplace tidak berubah.', style: TextStyle(fontSize: 14)),
       actions: (dialogContext) => [
         IkButton(variant: IkButtonVariant.ghost, onPressed: () => Navigator.of(dialogContext).pop(false), child: const Text('Batal')),
         IkButton(variant: IkButtonVariant.destructive, onPressed: () => Navigator.of(dialogContext).pop(true), child: const Text('Buang')),
@@ -181,7 +181,7 @@ class _ListingDraftScreenState extends ConsumerState<ListingDraftScreen> {
           _Notice(
             color: c.riskLow,
             icon: FLucideIcons.circleCheckBig,
-            text: d.status == ListingDraftStatus.published ? 'Draf ini sudah dipasang ke marketplace.' : 'Draf ini sudah dibuang.',
+            text: d.status == ListingDraftStatus.published ? 'Sudah dipasang.' : 'Draf ini sudah dibuang.',
           ),
         ],
         const SizedBox(height: 12),
@@ -199,7 +199,6 @@ class _ListingDraftScreenState extends ConsumerState<ListingDraftScreen> {
           maxLines: 10,
           maxLength: 2000,
           label: const Text('Deskripsi'),
-          description: const Text('Periksa lagi: pastikan bahan dan ukurannya benar.'),
         ),
         const SizedBox(height: 8),
         Text('Kategori: ${d.category}', style: TextStyle(fontSize: 14, color: c.textSecondary)),
@@ -212,7 +211,7 @@ class _ListingDraftScreenState extends ConsumerState<ListingDraftScreen> {
           label: const Text('Harga jual (Rp)'),
           description: Text(switch (range) {
             (final min?, final max?) => 'Saran ${formatRupiah(min)}–${formatRupiah(max)}${d.trendSource == null ? '' : ' (${d.trendSource})'}',
-            _ => 'Belum ada data harga; isi sesuai hitunganmu.',
+            _ => 'Belum ada saran harga.',
           }),
         ),
         const SizedBox(height: 12),
@@ -222,7 +221,6 @@ class _ListingDraftScreenState extends ConsumerState<ListingDraftScreen> {
           keyboardType: TextInputType.number,
           inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(6)],
           label: const Text('Stok awal'),
-          description: const Text('Jumlah barang yang sudah siap dijual.'),
         ),
         const SizedBox(height: 20),
         Text('Pasang di marketplace mana?', style: Theme.of(context).textTheme.titleMedium),
@@ -259,7 +257,7 @@ class _ListingDraftScreenState extends ConsumerState<ListingDraftScreen> {
           ),
           const SizedBox(height: 4),
           Text(
-            'Belum langsung tampil: kamu akan diminta menyetujui dan mengonfirmasi dulu di chat.',
+            'Perlu persetujuanmu di chat.',
             style: TextStyle(fontSize: 14, color: c.textSecondary),
           ),
           const SizedBox(height: 12),

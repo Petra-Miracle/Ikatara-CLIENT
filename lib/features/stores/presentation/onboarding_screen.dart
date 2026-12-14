@@ -39,7 +39,7 @@ class OnboardingScreen extends ConsumerWidget {
               ),
               const SizedBox(height: 8),
               Text(
-                'Akunmu sudah siap. Ini toko yang terhubung ke Ikatera:',
+                'Toko terhubung:',
                 style: TextStyle(fontSize: 15, color: c.textSecondary),
               ),
               const SizedBox(height: 16),
@@ -65,8 +65,7 @@ class OnboardingScreen extends ConsumerWidget {
               const Align(alignment: Alignment.centerLeft, child: SimulationBadge()),
               const SizedBox(height: 8),
               Text(
-                'Toko ini memakai mode simulasi: belum terhubung ke akun marketplace asli dan masih kosong. '
-                'Supaya Ikatera bisa menghitung omzet tokomu yang sebenarnya, unggah laporan pesanan dari Seller Centre.',
+                'Toko simulasi masih kosong. Unggah laporan untuk data asli.',
                 style: TextStyle(fontSize: 15, color: c.textPrimary),
               ),
               const SizedBox(height: 24),
@@ -76,7 +75,7 @@ class OnboardingScreen extends ConsumerWidget {
                 child: IkButton(
                   onPressed: () => finish(),
                   icon: FLucideIcons.messageCircle,
-                  child: const Text('Mulai ngobrol dengan Ikatera'),
+                  child: const Text('Mulai ngobrol'),
                 ),
               ),
               const SizedBox(height: 12),

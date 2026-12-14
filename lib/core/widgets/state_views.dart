@@ -39,7 +39,7 @@ class ErrorState extends StatelessWidget {
   const ErrorState({
     super.key,
     this.title = 'Agen sedang tidak bisa dihubungi',
-    this.subtitle = 'Draf yang sudah dibuat tetap tersimpan.',
+    this.subtitle = 'Draf tetap tersimpan.',
     required this.onRetry,
     this.secondaryAction,
   });

@@ -105,7 +105,7 @@ class AuthValidators {
   static String? email(String? v) {
     final value = v?.trim() ?? '';
     if (value.isEmpty) return 'Email wajib diisi.';
-    if (!_email.hasMatch(value)) return 'Format email belum benar, contoh: nama@gmail.com';
+    if (!_email.hasMatch(value)) return 'Format email belum benar.';
     return null;
   }
 

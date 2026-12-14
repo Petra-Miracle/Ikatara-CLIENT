@@ -6,9 +6,9 @@ import '../../../core/utils/json.dart';
 /// Tingkat otonomi (AGENTS.md Alur 7). Aksi berisiko tinggi selalu minta
 /// persetujuan + konfirmasi ganda di semua tingkat.
 enum AutonomyLevel {
-  alwaysAsk('ALWAYS_ASK', 'Selalu tanya', 'Semua aksi ke tokomu menunggu persetujuanmu.'),
-  balanced('BALANCED', 'Seimbang', 'Aksi sedang boleh jalan otomatis bila sesuai aturan otomatismu, lalu dilaporkan.'),
-  fullTrust('FULL_TRUST', 'Percaya penuh', 'Aksi sedang boleh jalan otomatis bila tidak melanggar aturanmu, lalu dilaporkan.');
+  alwaysAsk('ALWAYS_ASK', 'Selalu tanya', 'Semua aksi menunggu persetujuanmu.'),
+  balanced('BALANCED', 'Seimbang', 'Aksi sedang otomatis bila sesuai aturan otomatis.'),
+  fullTrust('FULL_TRUST', 'Percaya penuh', 'Aksi sedang otomatis bila tak melanggar aturan.');
 
   const AutonomyLevel(this.apiValue, this.label, this.description);
 
@@ -23,9 +23,9 @@ enum AutonomyLevel {
 /// Template aturan (bukan teks bebas).
 enum RuleType {
   minPrice('MIN_PRICE', 'Harga minimum', 'Agen menolak harga di bawah batas ini.'),
-  maxPriceChangePct('MAX_PRICE_CHANGE_PCT', 'Batas perubahan harga', 'Harga tidak boleh berubah terlalu banyak sekali ubah.'),
-  autoAcceptOrderMaxQty('AUTO_ACCEPT_ORDER_MAX_QTY', 'Terima pesanan kecil otomatis', 'Setelah kamu jawab stok ada, pesanan kecil langsung diterima.'),
-  quietHours('QUIET_HOURS', 'Jam tenang', 'Agen tidak mengirim pesan proaktif di jam ini.'),
+  maxPriceChangePct('MAX_PRICE_CHANGE_PCT', 'Batas perubahan harga', 'Batasi perubahan harga sekali ubah.'),
+  autoAcceptOrderMaxQty('AUTO_ACCEPT_ORDER_MAX_QTY', 'Terima pesanan kecil otomatis', 'Pesanan kecil diterima setelah stok kamu cek.'),
+  quietHours('QUIET_HOURS', 'Jam tenang', 'Tanpa pesan proaktif di jam ini.'),
   neverAuto('NEVER_AUTO', 'Selalu tanya untuk aksi tertentu', 'Aksi pilihanmu tidak pernah jalan otomatis.');
 
   const RuleType(this.apiValue, this.label, this.hint);

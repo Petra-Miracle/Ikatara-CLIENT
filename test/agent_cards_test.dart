@@ -37,8 +37,8 @@ void main() {
     // Badge "Perkiraan" + legenda garis perkiraan di grafik.
     expect(find.text('Perkiraan'), findsNWidgets(2));
     expect(find.byType(IkForecastChart), findsOneWidget);
-    expect(find.textContaining('Dasar hitungan: rata-rata 14 hari terakhir'), findsOneWidget);
-    expect(find.text('Terlambat 14 hari'), findsOneWidget);
+    expect(find.textContaining('Dasar: rata-rata 14 hari terakhir'), findsOneWidget);
+    expect(find.textContaining('Terlambat 14 hari'), findsOneWidget);
     expect(find.textContaining('12 selendang'), findsOneWidget);
   });
 

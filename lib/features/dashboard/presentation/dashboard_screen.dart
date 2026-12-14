@@ -56,7 +56,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
               AsyncData() => const EmptyState(
                   icon: FLucideIcons.chartColumn,
                   title: 'Belum ada data omzet',
-                  subtitle: 'Hubungkan toko atau unggah laporan penjualan dulu.',
+                  subtitle: 'Unggah laporan atau hubungkan toko.',
                 ),
               AsyncError(:final error) => ErrorState(
                   title: 'Ringkasan belum bisa dimuat',

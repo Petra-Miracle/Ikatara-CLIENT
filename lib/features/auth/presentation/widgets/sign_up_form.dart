@@ -172,7 +172,7 @@ class _SignUpFormState extends ConsumerState<SignUpForm> {
               Padding(
                 padding: const EdgeInsets.only(left: 12, bottom: 4),
                 child: Text(
-                  'Centang persetujuan dulu untuk membuat akun.',
+                  'Centang persetujuan dulu.',
                   style: TextStyle(fontSize: 14, color: c.riskHigh),
                 ),
               ),

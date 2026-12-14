@@ -57,7 +57,7 @@ class _ApprovalsScreenState extends ConsumerState<ApprovalsScreen> {
           AsyncData(value: final items) when items.isEmpty => ListView(
               children: const [
                 SizedBox(height: 80),
-                EmptyState(title: 'Tidak ada yang menunggu', subtitle: 'Usulan aksi dari Ikatera akan muncul di sini.'),
+                EmptyState(title: 'Tidak ada yang menunggu', subtitle: 'Usulan aksi muncul di sini.'),
               ],
             ),
           AsyncData(value: final items) => ListView.separated(
@@ -83,7 +83,7 @@ class _ApprovalsScreenState extends ConsumerState<ApprovalsScreen> {
                 const SizedBox(height: 80),
                 ErrorState(
                   title: 'Antrean belum bisa dimuat',
-                  subtitle: error is ApiException ? error.message : 'Periksa koneksi lalu coba lagi.',
+                  subtitle: error is ApiException ? error.message : 'Cek koneksi, lalu coba lagi.',
                   onRetry: () => ref.invalidate(pendingApprovalsProvider),
                 ),
               ],

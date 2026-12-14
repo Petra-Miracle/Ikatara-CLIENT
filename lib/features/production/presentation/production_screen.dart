@@ -30,7 +30,7 @@ class ProductionScreen extends ConsumerWidget {
                   const EmptyState(
                     icon: FLucideIcons.factory,
                     title: 'Belum ada rencana produksi',
-                    subtitle: 'Tanya "kapan stok habis?" di chat, lalu simpan rencana dari kartu prediksi.',
+                    subtitle: 'Simpan dari kartu prediksi di chat.',
                   )
                 else
                   for (final plan in value) ...[
@@ -96,7 +96,7 @@ class _PlanCard extends StatelessWidget {
           const SizedBox(height: 12),
           if (plan.late)
             Text(
-              'Terlambat: seharusnya mulai ${formatDayMonth(plan.startBy)}',
+              'Terlambat · mulai ${formatDayMonth(plan.startBy)}',
               style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: c.riskHigh),
             )
           else

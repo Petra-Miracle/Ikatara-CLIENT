@@ -50,7 +50,7 @@ class StoreRulesScreen extends ConsumerWidget {
                   const EmptyState(
                     icon: FLucideIcons.shieldCheck,
                     title: 'Belum ada aturan',
-                    subtitle: 'Tambahkan batasan, misalnya harga minimum, supaya agen tidak melewatinya.',
+                    subtitle: 'Contoh: harga minimum.',
                   )
                 else
                   for (final rule in value.rules)
@@ -130,7 +130,7 @@ class _AutonomySection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Seberapa bebas Ikatera bertindak?', style: Theme.of(context).textTheme.titleMedium),
+        Text('Tingkat otonomi', style: Theme.of(context).textTheme.titleMedium),
         const SizedBox(height: 8),
         // Pilihan berbentuk kartu: FRadio di dalam kartu yang seluruhnya bisa diketuk.
         for (final level in AutonomyLevel.values)
@@ -162,7 +162,7 @@ class _AutonomySection extends StatelessWidget {
             const SizedBox(width: 8),
             Expanded(
               child: Text(
-                'Aksi berisiko tinggi (ubah harga, tolak pesanan, pasang produk) selalu minta persetujuan + konfirmasi ganda.',
+                'Aksi berisiko tinggi selalu minta persetujuan + konfirmasi ganda.',
                 style: TextStyle(fontSize: 14, color: c.textPrimary),
               ),
             ),
@@ -359,7 +359,7 @@ class _RuleFormDialogState extends State<RuleFormDialog> {
           ),
           const SizedBox(height: 8),
           Text(
-            'Berlaku bila tingkat otonomi Seimbang atau Percaya penuh. Pertanyaan stok tetap muncul dulu.',
+            'Aktif di mode Seimbang / Percaya penuh.',
             style: TextStyle(fontSize: 14, color: context.ikatera.textSecondary),
           ),
         ];

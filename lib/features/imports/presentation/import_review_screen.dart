@@ -112,12 +112,11 @@ class _ImportReviewScreenState extends ConsumerState<ImportReviewScreen> {
             textInputAction: TextInputAction.done,
             label: const Text('Nama toko'),
             hint: 'mis. Tenun Mama Ria',
-            description: const Text('Data masuk ke toko impor dengan nama ini.'),
           ),
           const SizedBox(height: 20),
           Text('Cocokkan kolom', style: Theme.of(context).textTheme.titleMedium),
           const SizedBox(height: 4),
-          Text('Pilih kolom di file untuk setiap data. Contoh diambil dari baris pertama.',
+          Text('Contoh dari baris pertama.',
               style: TextStyle(fontSize: 14, color: c.textSecondary)),
           const SizedBox(height: 8),
           if (missing.isNotEmpty)
@@ -240,7 +239,7 @@ class ImportResultDialog extends StatelessWidget {
     final c = context.ikatera;
     final r = result;
     final lines = <String>[
-      if (r.ordersAlreadyImported > 0) '${r.ordersAlreadyImported} pesanan sudah pernah diimpor, jadi dilewati.',
+      if (r.ordersAlreadyImported > 0) '${r.ordersAlreadyImported} pesanan sudah ada, dilewati.',
       if (r.rowsSkipped > 0 && r.errors.isNotEmpty) '${r.rowsSkipped} baris dilewati, misalnya:',
     ];
     return IkDialog(
@@ -256,11 +255,11 @@ class ImportResultDialog extends StatelessWidget {
               Text('• Baris ${e.row}: ${e.message}', style: TextStyle(fontSize: 14, color: c.textSecondary)),
             if (r.unmatchedProducts.isNotEmpty) ...[
               const SizedBox(height: 8),
-              Text('Produk yang belum ada di katalogmu: ${r.unmatchedProducts.take(5).join(', ')}.', style: const TextStyle(fontSize: 14)),
+              Text('Belum di katalog: ${r.unmatchedProducts.take(5).join(', ')}.', style: const TextStyle(fontSize: 14)),
             ],
             if (r.unknownStatuses.isNotEmpty) ...[
               const SizedBox(height: 8),
-              Text('Status yang tidak dikenali dihitung selesai: ${r.unknownStatuses.join(', ')}.', style: const TextStyle(fontSize: 14)),
+              Text('Status tak dikenal (dianggap selesai): ${r.unknownStatuses.join(', ')}.', style: const TextStyle(fontSize: 14)),
             ],
           ],
         ),

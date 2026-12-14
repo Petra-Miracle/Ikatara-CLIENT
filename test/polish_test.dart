@@ -92,8 +92,8 @@ void main() {
         'expiresAt': '2099-01-01T00:00:00.000Z',
       }, text: 'Ini usulannya.', id: 'm-ap'),
     ], waitingApproval: true));
-    await tester.ensureVisible(find.text('Tandai pre-order di marketplace'));
-    await tester.tap(find.text('Tandai pre-order di marketplace'));
+    await tester.ensureVisible(find.text('Pre-order'));
+    await tester.tap(find.text('Pre-order'));
     await tester.pumpAndSettle();
 
     expect(fakes.chat.preorderCalls.single.productId, 'p-sel');
@@ -149,7 +149,7 @@ void main() {
       expect(find.text('TenunMamaRia'), findsOneWidget);
       expect(find.text('Mode simulasi'), findsOneWidget);
       expect(find.textContaining('Data impor'), findsOneWidget);
-      expect(find.text('Hanya data laporan. Perubahan stok/harga kamu lakukan sendiri.'), findsOneWidget);
+      expect(find.text('Hanya data laporan.'), findsOneWidget);
       expect(find.text('12 produk · 40 pesanan'), findsOneWidget);
     });
 
@@ -157,7 +157,7 @@ void main() {
       await pumpApp(tester, const ChatScreen());
       await tester.tap(find.byTooltip('Buka menu'));
       await tester.pumpAndSettle();
-      expect(find.text('Sisa pertanyaan hari ini: 47 dari 50'), findsOneWidget);
+      expect(find.text('Sisa 47/50 pertanyaan hari ini'), findsOneWidget);
     });
 
     testWidgets('ringkasan: kartu omzet dari backend + filter marketplace', (tester) async {

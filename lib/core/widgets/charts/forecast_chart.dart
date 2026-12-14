@@ -74,7 +74,7 @@ class IkForecastChart extends StatelessWidget {
       error: error,
       onRetry: onRetry,
       isEmpty: isEmpty,
-      emptyMessage: 'Belum cukup data penjualan untuk perkiraan.',
+      emptyMessage: 'Data belum cukup.',
       semanticsLabel: [
         'Grafik perkiraan $unit, $basisLabel.',
         if (hist.isNotEmpty) 'Stok tercatat ${hist.last.value} pada ${formatDayMonth(hist.last.date!)}.',

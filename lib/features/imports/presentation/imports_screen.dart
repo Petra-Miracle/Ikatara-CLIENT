@@ -70,7 +70,7 @@ class _ImportsScreenState extends ConsumerState<ImportsScreen> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text('Kalau laporanmu sulit dibaca, salin format ini ke spreadsheet, isi, lalu simpan sebagai .csv.',
+          const Text('Salin ke spreadsheet, isi, simpan sebagai .csv.',
               style: TextStyle(fontSize: 14)),
           const SizedBox(height: 12),
           SelectableText(content, style: const TextStyle(fontSize: 14, fontFamily: 'monospace')),
@@ -92,7 +92,6 @@ class _ImportsScreenState extends ConsumerState<ImportsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.ikatera;
     final history = ref.watch(importHistoryProvider);
     return Scaffold(
       appBar: AppBar(title: const Text('Unggah laporan')),
@@ -101,14 +100,8 @@ class _ImportsScreenState extends ConsumerState<ImportsScreen> {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
           children: [
-            Text(
-              'Unggah laporan pesanan (.csv atau .xlsx) yang kamu ekspor dari Seller Centre. '
-              'Ikatera memakainya untuk menghitung omzet dan perkiraan stok.',
-              style: TextStyle(fontSize: 15, color: c.textPrimary),
-            ),
-            const SizedBox(height: 12),
+            _InfoRow(icon: FLucideIcons.fileSpreadsheet, text: 'Laporan .csv / .xlsx dari Seller Centre.'),
             _InfoRow(icon: FLucideIcons.shieldCheck, text: 'Nama, alamat, dan nomor HP pembeli tidak disimpan.'),
-            _InfoRow(icon: FLucideIcons.store, text: 'Data masuk ke toko impor tersendiri. Perubahan stok atau harga di toko ini kamu lakukan sendiri di marketplace.'),
             const SizedBox(height: 16),
             SizedBox(
               width: double.infinity,
@@ -131,7 +124,7 @@ class _ImportsScreenState extends ConsumerState<ImportsScreen> {
               AsyncData(:final value) when value.isEmpty => const EmptyState(
                   icon: FLucideIcons.fileSpreadsheet,
                   title: 'Belum ada laporan',
-                  subtitle: 'Laporan yang kamu unggah akan tampil di sini.',
+                  subtitle: 'Riwayat unggahan muncul di sini.',
                 ),
               AsyncData(:final value) => Column(
                   children: [

@@ -125,7 +125,7 @@ void main() {
 
     expect(find.text('Ada berapa yang siap?'), findsOneWidget);
     expect(find.text('1'), findsOneWidget); // awal: pesanan − 1
-    expect(find.textContaining('agen akan mengusulkan menolak'), findsOneWidget);
+    expect(find.textContaining('agen akan usulkan tolak'), findsOneWidget);
     await tester.tap(find.byTooltip('Tambah'));
     await tester.tap(find.byTooltip('Tambah'));
     await tester.pump();

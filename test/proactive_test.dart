@@ -115,7 +115,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(fakes.alerts.calls, ['mute:SALES_ANOMALY']);
       expect(find.text('Ada yang perlu kamu cek:'), findsNothing);
-      expect(find.text('Peringatan jenis ini dibisukan 24 jam.'), findsOneWidget);
+      expect(find.text('Dibisukan 24 jam.'), findsOneWidget);
     });
 
     testWidgets('event alert.created menambah peringatan tanpa duplikat', (tester) async {
@@ -136,11 +136,11 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Perkiraan'), findsWidgets);
-      expect(find.text('Terlambat 14 hari'), findsOneWidget);
-      expect(find.textContaining('Dasar hitungan: rata-rata 14 hari terakhir'), findsOneWidget);
+      expect(find.textContaining('Terlambat 14 hari'), findsOneWidget);
+      expect(find.textContaining('Dasar: rata-rata 14 hari terakhir'), findsOneWidget);
 
-      await tester.ensureVisible(find.text('Simpan rencana produksi'));
-      await tester.tap(find.text('Simpan rencana produksi'));
+      await tester.ensureVisible(find.text('Simpan rencana'));
+      await tester.tap(find.text('Simpan rencana'));
       await tester.pumpAndSettle();
       expect(fakes.production.calls, ['create:p-sel']);
       expect(find.textContaining('Rencana produksi 12 Selendang Tenun Sumba disimpan'), findsOneWidget);
@@ -148,7 +148,7 @@ void main() {
 
       // Kedua kali: server menolak (sudah ada rencana) → pesan server tampil.
       fakes.production.failNext = const ApiException(code: 'CONFLICT', message: 'Rencana produksi Selendang Tenun Sumba sudah ada.');
-      await tester.tap(find.text('Simpan rencana produksi'));
+      await tester.tap(find.text('Simpan rencana'));
       await tester.pumpAndSettle();
       expect(find.text('Rencana produksi Selendang Tenun Sumba sudah ada.'), findsOneWidget);
     });
@@ -191,7 +191,7 @@ void main() {
     testWidgets('terlambat ditandai; Mulai buat → Sedang dibuat; Tandai selesai → hilang', (tester) async {
       final fakes = await pump(tester, [latePlan]);
       expect(find.text('12 × Selendang Tenun Sumba'), findsOneWidget);
-      expect(find.text('Terlambat: seharusnya mulai 8 Des'), findsOneWidget);
+      expect(find.text('Terlambat · mulai 8 Des'), findsOneWidget);
       expect(find.text('Perkiraan siap 29 Des'), findsOneWidget);
       expect(find.textContaining('Perkiraan berdasarkan rata-rata 14 hari'), findsOneWidget);
 

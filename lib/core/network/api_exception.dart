@@ -20,12 +20,12 @@ class ApiException implements Exception {
       case DioExceptionType.transformTimeout:
         return const ApiException(
           code: 'TIMEOUT',
-          message: 'Koneksi lambat. Periksa sinyal lalu coba lagi.',
+          message: 'Koneksi lambat. Coba lagi.',
         );
       case DioExceptionType.connectionError:
         return const ApiException(
           code: 'NETWORK_ERROR',
-          message: 'Tidak ada koneksi internet. Periksa sinyal lalu coba lagi.',
+          message: 'Tidak ada internet. Coba lagi.',
         );
       case DioExceptionType.badResponse:
         final data = e.response?.data;
@@ -46,7 +46,7 @@ class ApiException implements Exception {
     }
   }
 
-  static const _fallback = 'Terjadi kesalahan. Coba lagi sebentar lagi.';
+  static const _fallback = 'Ada kendala. Coba lagi.';
 
   @override
   String toString() => 'ApiException($code): $message';

@@ -47,7 +47,7 @@ class IkTopProductsBar extends StatelessWidget {
       error: error,
       onRetry: onRetry,
       isEmpty: data.isEmpty || maxValue <= 0,
-      emptyMessage: 'Belum ada produk terjual di periode ini.',
+      emptyMessage: 'Belum ada yang terjual.',
       semanticsLabel:
           '$title. ${[for (final (n, i) in data.indexed) 'Peringkat ${n + 1} ${i.label}, ${valueText(i)}'].join('. ')}.',
       builder: (context) => LayoutBuilder(

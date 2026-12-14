@@ -50,7 +50,7 @@ class ActivityLogScreen extends ConsumerWidget {
               AsyncData(:final value) when value.items.isEmpty => const EmptyState(
                   icon: FLucideIcons.history,
                   title: 'Belum ada aktivitas',
-                  subtitle: 'Aksi Ikatera, yang otomatis maupun yang kamu setujui, akan tercatat di sini.',
+                  subtitle: 'Aksi Ikatera tercatat di sini.',
                 ),
               AsyncData(:final value) => Column(
                   children: [

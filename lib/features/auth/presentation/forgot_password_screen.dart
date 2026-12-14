@@ -88,8 +88,8 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
           children: [
             Text(
               _codeSent
-                  ? 'Masukkan kode 6 angka dari email, lalu buat kata sandi baru.'
-                  : 'Tulis email akunmu. Kami kirim kode 6 angka untuk mengganti kata sandi.',
+                  ? 'Isi kode dari email dan kata sandi baru.'
+                  : 'Kami kirim kode 6 angka ke emailmu.',
               style: TextStyle(fontSize: 15, color: c.textSecondary),
             ),
             const SizedBox(height: 20),

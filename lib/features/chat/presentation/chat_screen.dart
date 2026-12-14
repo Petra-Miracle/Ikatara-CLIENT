@@ -68,7 +68,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     await _chat.answerStock(card, answer, available: available);
   }
 
-  String _errorText(Object error) => error is ApiException ? error.message : 'Gagal. Coba lagi sebentar lagi.';
+  String _errorText(Object error) => error is ApiException ? error.message : 'Gagal. Coba lagi.';
 
   /// Ketuk peringatan: kirim kalimat aksinya ke agen (agen yang memanggil tool).
   void _actOnAlert(ProactiveAlertItem alert) {
@@ -79,7 +79,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   Future<void> _muteAlert(ProactiveAlertItem alert) async {
     try {
       await ref.read(alertsProvider.notifier).mute(alert);
-      if (mounted) _toast('Peringatan jenis ini dibisukan 24 jam.');
+      if (mounted) _toast('Dibisukan 24 jam.');
     } catch (e) {
       if (mounted) _toast(_errorText(e));
     }
@@ -87,7 +87,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
 
   Future<void> _savePlan(ForecastCardData card) async {
     final productId = card.productId;
-    if (productId == null) return _toast('Rencana dari data contoh tidak bisa disimpan.');
+    if (productId == null) return _toast('Data contoh tidak bisa disimpan.');
     try {
       final summary = await ref.read(productionPlansProvider.notifier).create(productId);
       if (mounted) _toast(summary);
@@ -100,7 +100,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     final proposed = await Navigator.of(context).push<bool>(
       MaterialPageRoute(builder: (_) => ListingDraftScreen(draftId: card.draftId!)),
     );
-    if (proposed == true && mounted) _toast('Usulan pemasangan menunggu persetujuanmu.');
+    if (proposed == true && mounted) _toast('Menunggu persetujuanmu.');
   }
 
   CardActions get _actions => CardActions(
@@ -131,7 +131,6 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
               FItem(
                 prefix: const Icon(FLucideIcons.shoppingBag),
                 title: const Text('Picu pesanan simulasi'),
-                subtitle: const Text('Untuk mencoba alur pesanan masuk'),
                 onPress: () {
                   Navigator.of(sheetContext).pop();
                   _chat.simulateIncomingOrder();

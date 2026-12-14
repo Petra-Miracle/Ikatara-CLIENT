@@ -148,7 +148,7 @@ class ChatController extends Notifier<ChatState> {
     try {
       addOrderAlert(await ref.read(demoRepositoryProvider).simulateOrder());
     } on ApiException catch (e) {
-      _append(_agentText(e.statusCode == 404 ? 'Pesanan simulasi hanya bisa dipicu saat server dalam mode demo.' : e.message));
+      _append(_agentText(e.statusCode == 404 ? 'Pesanan simulasi hanya di mode demo.' : e.message));
     }
   }
 

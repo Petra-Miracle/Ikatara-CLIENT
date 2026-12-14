@@ -13,7 +13,7 @@ import '../../../../core/widgets/ik_ui.dart';
 
 /// Pesan ramah untuk error server/jaringan.
 String authErrorMessage(Object error) =>
-    error is ApiException ? error.message : 'Ada kendala. Coba lagi sebentar lagi.';
+    error is ApiException ? error.message : 'Ada kendala. Coba lagi.';
 
 /// Baris "ATAU LANJUT DENGAN" + Google & Akun Demo (dipakai di kedua tab).
 class AlternativeSignIn extends ConsumerStatefulWidget {

@@ -89,3 +89,52 @@ class StatRow extends StatelessWidget {
     );
   }
 }
+
+/// Satu angka ringkas: label kecil di atas, nilai tebal di bawah.
+class Metric {
+  const Metric(this.label, this.value, {this.color});
+
+  final String label;
+  final String value;
+  final Color? color;
+}
+
+/// Deretan 2–3 angka utama berdampingan, pengganti beberapa baris StatRow
+/// supaya kartu lebih ringkas dan cepat dipindai.
+class MetricStrip extends StatelessWidget {
+  const MetricStrip({super.key, required this.metrics});
+
+  final List<Metric> metrics;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.ikatera;
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
+      decoration: BoxDecoration(color: c.surfaceMuted, borderRadius: BorderRadius.circular(AppRadius.s)),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          for (final m in metrics)
+            Expanded(
+              child: Semantics(
+                label: '${m.label}: ${m.value}',
+                excludeSemantics: true,
+                child: Column(
+                  children: [
+                    Text(m.label, textAlign: TextAlign.center, style: TextStyle(fontSize: 14, color: c.textSecondary)),
+                    const SizedBox(height: 2),
+                    Text(
+                      m.value,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: m.color ?? c.textPrimary),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}

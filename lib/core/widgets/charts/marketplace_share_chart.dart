@@ -38,7 +38,7 @@ class IkMarketplaceShareChart extends StatelessWidget {
       error: error,
       onRetry: onRetry,
       isEmpty: isEmpty,
-      emptyMessage: 'Belum ada omzet di marketplace mana pun.',
+      emptyMessage: 'Belum ada omzet.',
       semanticsLabel: 'Porsi omzet per marketplace. ${[
         for (final s in data)
           '${s.marketplace.label} ${formatRupiah(s.value)}${s.sharePct == null ? '' : ', ${formatPercent(s.sharePct!)}'}${s.detail == null ? '' : ', ${s.detail}'}',

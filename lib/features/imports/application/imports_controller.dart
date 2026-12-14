@@ -17,10 +17,10 @@ final importHistoryProvider = AsyncNotifierProvider<ImportHistoryController, Lis
 /// Alasan file ditolak sebelum dikirim (null = boleh dikirim).
 String? checkReportFile(ReportFile file) {
   final lower = file.name.toLowerCase();
-  if (lower.endsWith('.xls')) return 'Format .xls lama belum didukung. Simpan ulang sebagai .xlsx atau .csv.';
+  if (lower.endsWith('.xls')) return 'Format .xls lama belum didukung. Pakai .xlsx/.csv.';
   if (!reportExtensions.any((e) => lower.endsWith('.$e'))) return 'Pilih file .csv atau .xlsx.';
   if (file.bytes.isEmpty) return 'File kosong.';
-  if (file.bytes.length > maxReportBytes) return 'File terlalu besar (maks. 3 MB). Ekspor per bulan saja.';
+  if (file.bytes.length > maxReportBytes) return 'File terlalu besar (maks. 3 MB).';
   return null;
 }
 

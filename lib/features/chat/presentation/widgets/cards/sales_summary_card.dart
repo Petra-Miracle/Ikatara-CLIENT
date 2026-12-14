@@ -42,9 +42,7 @@ class SalesSummaryCard extends StatelessWidget {
               const SizedBox(width: 4),
               Flexible(
                 child: Text(
-                  pctText == null
-                      ? 'Belum ada pembanding (bulan lalu ${formatRupiah(data.previousRevenue)})'
-                      : '$pctText dari bulan lalu (${formatRupiah(data.previousRevenue)})',
+                  pctText == null ? 'Belum ada pembanding' : '$pctText vs bulan lalu',
                   style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: changeColor),
                 ),
               ),
@@ -52,10 +50,14 @@ class SalesSummaryCard extends StatelessWidget {
           ),
           const SizedBox(height: 4),
           Text(data.basis, style: TextStyle(fontSize: 14, color: c.textSecondary)),
-          const SizedBox(height: 8),
-          StatRow(label: 'Jumlah pesanan', value: '${data.orderCount}'),
-          StatRow(label: 'Rata-rata per penjualan', value: formatRupiah(data.averageOrderValue)),
-          StatRow(label: 'Barang terjual', value: '${data.itemsSold}'),
+          const SizedBox(height: 10),
+          MetricStrip(
+            metrics: [
+              Metric('Pesanan', '${data.orderCount}'),
+              Metric('Rata-rata', formatRupiahCompact(data.averageOrderValue)),
+              Metric('Terjual', '${data.itemsSold}'),
+            ],
+          ),
           if (data.daily.length >= 2) ...[
             const SizedBox(height: 16),
             Text('Omzet harian', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: c.textPrimary)),

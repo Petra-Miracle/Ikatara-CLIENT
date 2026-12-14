@@ -40,7 +40,7 @@ AgentCard? mapCard(String? cardType, Object? payload, {DateTime? now}) {
           canUndo: readBool(p, 'canUndo'),
         ),
       'rule_blocked' => RuleBlockedCardData(
-          ruleText: readString(p, 'ruleText') ?? 'Aksi ini melanggar aturan tokomu, jadi tidak dijalankan.',
+          ruleText: readString(p, 'ruleText') ?? 'Diblokir aturan tokomu.',
         ),
       'forecast' => _forecast(p, cardType),
       'trends' => _trends(p, cardType),
@@ -138,7 +138,7 @@ String formatDecimal(double value) {
 }
 
 UnknownCardData _unknown(String cardType) =>
-    UnknownCardData(cardType: cardType, fallbackText: 'Kartu ini belum bisa ditampilkan di versi aplikasi ini.');
+    UnknownCardData(cardType: cardType, fallbackText: 'Kartu ini belum didukung. Perbarui aplikasi.');
 
 SalesSummaryCardData _salesSummary(Json p) {
   final totals = asJson(p['totals']);
@@ -382,7 +382,7 @@ ChatMessage? orderAlertMessage(Object? payload, {required String messageId}) {
     id: messageId,
     role: ChatRole.agent,
     isProactive: true,
-    text: 'Ada pesanan baru dari ${marketplace.label}. Stok tercatat $recordedStock. Barangnya ada?',
+    text: 'Pesanan baru dari ${marketplace.label}. Stok tercatat $recordedStock. Barangnya ada?',
     cards: [
       OrderAlertCardData(
         marketplace: marketplace,

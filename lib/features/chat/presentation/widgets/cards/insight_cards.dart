@@ -77,7 +77,7 @@ class _TrendTile extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 6),
-          Text(item.reason, style: const TextStyle(fontSize: 14), maxLines: 3, overflow: TextOverflow.ellipsis),
+          Text(item.reason, style: const TextStyle(fontSize: 14), maxLines: 2, overflow: TextOverflow.ellipsis),
           const SizedBox(height: 8),
           Text('Sumber: ${item.sourceLabel} · Dicek: ${formatShortDate(item.checkedAt)}', style: TextStyle(fontSize: 14, color: c.textSecondary)),
           const SizedBox(height: 8),
@@ -114,15 +114,20 @@ class ForecastCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          StatRow(label: 'Stok sekarang', value: '${data.currentStock}'),
-          StatRow(label: 'Laju penjualan', value: data.rateLabel),
-          Text('Dasar hitungan: ${data.basisLabel}', style: TextStyle(fontSize: 14, color: c.textSecondary)),
-          StatRow(label: 'Perkiraan habis', value: '${data.stockoutLabel} (±${formatDayMonth(data.stockoutDate)})'),
-          StatRow(label: 'Waktu produksi', value: '${data.productionLeadDays} hari per batch (${data.batchSize})'),
+          MetricStrip(
+            metrics: [
+              Metric('Stok', '${data.currentStock}'),
+              Metric('Habis', data.stockoutLabel),
+              Metric('Produksi', '${data.productionLeadDays} hari'),
+            ],
+          ),
+          const SizedBox(height: 6),
+          // Dasar hitungan wajib tampil (AGENTS.md §11.1 no. 10), cukup satu baris kecil.
+          Text('Dasar: ${data.basisLabel}', style: TextStyle(fontSize: 14, color: c.textSecondary)),
           if (data.projection.length >= 2) ...[
             const SizedBox(height: 12),
             IkForecastChart(
-              height: 180,
+              height: 170,
               history: const [],
               projection: [
                 for (final p in data.projection) IkChartPoint(label: formatDayMonth(p.date), value: p.stock, date: p.date),
@@ -132,13 +137,12 @@ class ForecastCard extends StatelessWidget {
               stockoutDate: data.stockoutDate,
               late: data.isLate,
               unit: 'barang',
-              // Dasar hitungan sudah tertulis di atas grafik.
               showBasis: false,
             ),
           ],
-          const SizedBox(height: 12),
-          _Timeline(data: data),
-          const SizedBox(height: 12),
+          const SizedBox(height: 10),
+          _StatusLine(data: data),
+          const SizedBox(height: 10),
           Container(
             width: double.infinity,
             padding: const EdgeInsets.all(12),
@@ -146,55 +150,54 @@ class ForecastCard extends StatelessWidget {
             child: Text(data.suggestion, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
           ),
           const SizedBox(height: 12),
-          SizedBox(width: double.infinity, child: IkButton(onPressed: onSavePlan == null ? null : () => onSavePlan!(data), child: const Text('Simpan rencana produksi'))),
-          const SizedBox(height: 8),
-          SizedBox(width: double.infinity, child: IkButton(variant: IkButtonVariant.outline, onPressed: onPreorder == null ? null : () => onPreorder!(data), child: const Text('Tandai pre-order di marketplace'))),
+          Row(
+            children: [
+              // Tombol utama lebih lebar supaya label tidak terlipat.
+              Expanded(
+                flex: 3,
+                child: IkButton(
+                  onPressed: onSavePlan == null ? null : () => onSavePlan!(data),
+                  semanticsLabel: 'Simpan rencana produksi',
+                  child: const Text('Simpan rencana'),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                flex: 2,
+                child: IkButton(
+                  variant: IkButtonVariant.outline,
+                  onPressed: onPreorder == null ? null : () => onPreorder!(data),
+                  semanticsLabel: 'Tandai pre-order di marketplace',
+                  child: const Text('Pre-order'),
+                ),
+              ),
+            ],
+          ),
         ],
       ),
     );
   }
 }
 
-class _Timeline extends StatelessWidget {
-  const _Timeline({required this.data});
+/// Satu baris status produksi: ikon + teks (status tidak hanya lewat warna).
+class _StatusLine extends StatelessWidget {
+  const _StatusLine({required this.data});
 
   final ForecastCardData data;
 
   @override
   Widget build(BuildContext context) {
     final c = context.ikatera;
-    final points = [
-      ('Mulai produksi paling lambat', formatDayMonth(data.startBy), data.isLate ? c.riskHigh : c.primary,
-          data.isLate ? 'Terlambat ${data.lateByDays} hari' : null),
-      ('Stok habis', formatDayMonth(data.stockoutDate), c.riskMedium, null),
-      ('Barang baru siap', formatDayMonth(data.readyAt), c.riskLow, null),
-    ];
-    return Column(
+    final late = data.isLate;
+    final color = late ? c.riskHigh : c.textPrimary;
+    final text = late
+        ? 'Terlambat ${data.lateByDays} hari · siap ±${formatDayMonth(data.readyAt)}'
+        : 'Mulai ${formatDayMonth(data.startBy)} · siap ±${formatDayMonth(data.readyAt)}';
+    return Row(
       children: [
-        for (final (label, date, color, note) in points)
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 4),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.only(top: 4),
-                  child: Container(width: 12, height: 12, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('$label · $date', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
-                      if (note != null)
-                        Text(note, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: c.riskHigh)),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
+        Icon(late ? FLucideIcons.circleAlert : FLucideIcons.calendarClock, size: 18, color: color),
+        const SizedBox(width: 8),
+        Expanded(child: Text(text, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: color))),
       ],
     );
   }

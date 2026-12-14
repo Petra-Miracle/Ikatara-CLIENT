@@ -179,7 +179,7 @@ void main() {
       await tester.tap(find.widgetWithText(FButton, 'Buat akun'));
       await tester.pumpAndSettle();
       expect(find.text('Kata sandi tidak sama.'), findsOneWidget);
-      expect(find.text('Centang persetujuan dulu untuk membuat akun.'), findsOneWidget);
+      expect(find.text('Centang persetujuan dulu.'), findsOneWidget);
       expect(auth.calls, isEmpty);
 
       await tester.enterText(field('Ulangi kata sandi'), 'rahasia-123');

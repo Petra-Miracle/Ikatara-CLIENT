@@ -86,7 +86,7 @@ class AppDrawer extends ConsumerWidget {
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
                 child: Text(
-                  'Sisa pertanyaan hari ini: ${quota.remaining} dari ${quota.limit}',
+                  'Sisa ${quota.remaining}/${quota.limit} pertanyaan hari ini',
                   style: TextStyle(fontSize: 14, color: c.textSecondary),
                 ),
               ),

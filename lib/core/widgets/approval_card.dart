@@ -173,7 +173,7 @@ class _DecisionRow extends StatelessWidget {
     final c = context.ikatera;
     final fg = decision.approved ? c.riskLow : c.textSecondary;
     final (IconData icon, String label) = decision.expired
-        ? (FLucideIcons.clock, 'Kedaluwarsa, minta agen menyiapkan ulang')
+        ? (FLucideIcons.clock, 'Kedaluwarsa')
         : decision.approved
             ? (FLucideIcons.check, 'Disetujui')
             : (FLucideIcons.x, 'Ditolak');

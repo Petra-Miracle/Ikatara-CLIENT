@@ -168,7 +168,7 @@ void main() {
       expect(find.text('Draf produk'), findsNothing);
       expect(find.text('Pasang draf ini ke Shopee, Tokopedia.'), findsOneWidget);
       expect(find.text(approvalPayload['summary'] as String), findsOneWidget);
-      expect(find.text('Usulan pemasangan menunggu persetujuanmu.'), findsOneWidget);
+      expect(find.text('Menunggu persetujuanmu.'), findsOneWidget);
     });
 
     testWidgets('server menolak (aturan/konflik) → pesan tampil, tetap di layar draf', (tester) async {
@@ -200,7 +200,7 @@ void main() {
       final fakes = await pump(tester);
       fakes.drafts.current = {...draftJson, 'status': 'PUBLISHED', 'price': 300000, 'initialStock': 4};
       await openDraft(tester, fakes);
-      expect(find.text('Draf ini sudah dipasang ke marketplace.'), findsOneWidget);
+      expect(find.text('Sudah dipasang.'), findsOneWidget);
       expect(find.text('Pasang ke marketplace'), findsNothing);
     });
   });

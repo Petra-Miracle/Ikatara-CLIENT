@@ -91,7 +91,7 @@ class StockListCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Stok fisik bisa berbeda. Cek barangnya sebelum mengubah stok.', style: secondary),
+          Text('Stok fisik bisa beda, cek dulu.', style: secondary),
           const SizedBox(height: 8),
           if (data.listings.isEmpty) Text('Produk tidak ditemukan.', style: secondary),
           for (final row in data.listings)

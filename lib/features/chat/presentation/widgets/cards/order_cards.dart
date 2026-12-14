@@ -68,7 +68,7 @@ class _AvailableCountDialogState extends State<_AvailableCountDialog> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Pesanan ${d.orderNumber} minta ${d.quantity} ${d.productName}.', style: TextStyle(fontSize: 14, color: c.textSecondary)),
+          Text('Dipesan ${d.quantity} · ${d.productName}', style: TextStyle(fontSize: 14, color: c.textSecondary)),
           const SizedBox(height: 12),
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
@@ -94,8 +94,8 @@ class _AvailableCountDialogState extends State<_AvailableCountDialog> {
           const SizedBox(height: 12),
           Text(
             enough
-                ? 'Cukup: pesanan bisa diterima, sisa stok ${_count - d.quantity}.'
-                : 'Kurang dari pesanan: agen akan mengusulkan menolak pesanan ini.',
+                ? 'Cukup · sisa stok ${_count - d.quantity}'
+                : 'Kurang · agen akan usulkan tolak',
             style: TextStyle(fontSize: 14, color: c.textPrimary),
           ),
         ],
@@ -140,7 +140,7 @@ class StockQuestionCard extends StatelessWidget {
             style: Theme.of(context).textTheme.titleSmall,
           ),
           const SizedBox(height: 4),
-          Text('Pembeli: ${data.buyerLabel} · Stok tercatat ${data.recordedStock}', style: TextStyle(fontSize: 14, color: c.textSecondary)),
+          Text('Stok tercatat ${data.recordedStock} · Barangnya ada?', style: TextStyle(fontSize: 14, color: c.textSecondary)),
           const SizedBox(height: 12),
           if (answered)
             Row(
