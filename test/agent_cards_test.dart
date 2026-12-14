@@ -49,6 +49,7 @@ void main() {
     await tester.pumpWidget(wrap(AgentCardView(card: DemoFixtures.autoAction, actions: CardActions(onUndo: () => undone++))));
     expect(find.text('Otomatis sesuai aturanmu'), findsOneWidget);
     await tester.tap(find.text('Batalkan'));
+    await tester.pump(const Duration(milliseconds: 200)); // timer tekan FTappable
     expect(undone, 1);
   });
 

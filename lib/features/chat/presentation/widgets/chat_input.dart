@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:forui/assets.dart';
 
 import '../../../../app/theme.dart';
 import '../../application/chat_controller.dart';
 import '../../application/slash_suggestions.dart';
 import '../../../stores/data/account_repository.dart';
+import '../../../../core/widgets/ik_ui.dart';
 
 /// Input pill mengambang: "+" · teks · mikrofon/kirim, plus autocomplete
 /// `/ikatera@...` dan teks pengingat di bawahnya.
@@ -88,9 +89,11 @@ class _ChatInputState extends ConsumerState<ChatInput> {
                 boxShadow: [BoxShadow(color: c.textPrimary.withValues(alpha: 0.06), blurRadius: 16, offset: const Offset(0, 4))],
               ),
               padding: const EdgeInsets.symmetric(horizontal: 4),
+              // Input pill chat sengaja tetap TextField + IconButton Material: bentuk pill
+              // mengambang khusus (AGENTS.md §11.1) dan tooltip ikon tidak ada padanannya di FTextField.
               child: Row(
                 children: [
-                  IconButton(tooltip: 'Lainnya', icon: const Icon(LucideIcons.plus), onPressed: widget.onPlus),
+                  IconButton(tooltip: 'Lainnya', icon: const Icon(FLucideIcons.plus), onPressed: widget.onPlus),
                   Expanded(
                     child: TextField(
                       controller: _text,
@@ -114,15 +117,14 @@ class _ChatInputState extends ConsumerState<ChatInput> {
                     IconButton.filled(
                       tooltip: 'Kirim',
                       style: IconButton.styleFrom(backgroundColor: c.primary, foregroundColor: c.onPrimary),
-                      icon: const Icon(LucideIcons.arrowUp),
+                      icon: const Icon(FLucideIcons.arrowUp),
                       onPressed: widget.enabled ? _submit : null,
                     )
                   else
                     IconButton(
                       tooltip: 'Bicara (segera hadir)',
-                      icon: const Icon(LucideIcons.mic),
-                      onPressed: () => ScaffoldMessenger.of(context)
-                          .showSnackBar(const SnackBar(content: Text('Input suara segera hadir.'))),
+                      icon: const Icon(FLucideIcons.mic),
+                      onPressed: () => showIkToast(context, 'Input suara segera hadir.'),
                     ),
                 ],
               ),

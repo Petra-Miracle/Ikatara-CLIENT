@@ -81,10 +81,7 @@ class DemoFixtures {
     riskLevel: RiskLevel.high,
     title: 'Tolak pesanan karena stok habis',
     impact: 'Pesanan ditolak dan pembeli diberi tahu. Stok jadi 0 di semua toko.',
-    steps: [
-      'Tolak pesanan di Shopee (alasan: stok habis)',
-      'Ubah stok Selendang Tenun Sumba menjadi 0 di semua toko',
-    ],
+    steps: ['Tolak pesanan di Shopee (alasan: stok habis)', 'Ubah stok Selendang Tenun Sumba menjadi 0 di semua toko'],
     affectedMarketplaces: [Marketplace.shopee, Marketplace.tokopedia, Marketplace.tiktokShop],
   );
 
@@ -184,8 +181,20 @@ class DemoFixtures {
 
   static const stockList = StockListCardData(
     listings: [
-      StockRow(title: 'Selendang Tenun Sumba', marketplace: Marketplace.shopee, storeName: 'TenunMamaRia', stock: 3, price: 210000),
-      StockRow(title: 'Kopi Flores Bajawa 250 g', marketplace: Marketplace.tiktokShop, storeName: 'KopiNTT', stock: 24, price: 75000),
+      StockRow(
+        title: 'Selendang Tenun Sumba',
+        marketplace: Marketplace.shopee,
+        storeName: 'TenunMamaRia',
+        stock: 3,
+        price: 210000,
+      ),
+      StockRow(
+        title: 'Kopi Flores Bajawa 250 g',
+        marketplace: Marketplace.tiktokShop,
+        storeName: 'KopiNTT',
+        stock: 24,
+        price: 75000,
+      ),
     ],
   );
 
@@ -210,9 +219,16 @@ class DemoFixtures {
     marketplaces: [Marketplace.tokopedia],
   );
 
-  static const actionResult = ActionResultCardData(approvalId: 'apr-accept', ok: true, summary: 'Pesanan SHP-00412 diterima.');
+  static const actionResult = ActionResultCardData(
+    approvalId: 'apr-accept',
+    ok: true,
+    summary: 'Pesanan SHP-00412 diterima.',
+  );
 
-  static const unknown = UnknownCardData(cardType: 'weekly_report', fallbackText: 'Laporan mingguan belum bisa ditampilkan di versi aplikasi ini.');
+  static const unknown = UnknownCardData(
+    cardType: 'weekly_report',
+    fallbackText: 'Laporan mingguan belum bisa ditampilkan di versi aplikasi ini.',
+  );
 
   static const doneSteps = [
     AgentStepView(title: 'Membaca perintah', result: 'Toko TenunMamaRia di Shopee', state: AgentStepState.done),
@@ -231,24 +247,24 @@ class DemoFixtures {
 
   /// Isi percakapan contoh untuk galeri kartu & pengujian.
   static List<AgentCard> allCards() => [
-        salesSummary,
-        topProducts,
-        orderAlert,
-        stockQuestion,
-        approvalAccept,
-        approvalReject,
-        trends,
-        forecast,
-        proactiveAlerts,
-        autoAction,
-        ruleBlocked,
-        listingDraft,
-        orderList,
-        stockList,
-        storeList,
-        choice,
-        manualAction,
-        actionResult,
-        unknown,
-      ];
+    salesSummary,
+    topProducts,
+    orderAlert,
+    stockQuestion,
+    approvalAccept,
+    approvalReject,
+    trends,
+    forecast,
+    proactiveAlerts,
+    autoAction,
+    ruleBlocked,
+    listingDraft,
+    orderList,
+    stockList,
+    storeList,
+    choice,
+    manualAction,
+    actionResult,
+    unknown,
+  ];
 }

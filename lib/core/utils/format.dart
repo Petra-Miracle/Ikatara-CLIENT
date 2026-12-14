@@ -1,7 +1,13 @@
+import 'package:intl/intl.dart';
+
 const _bulan = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
 
 /// "8 Des 2026".
 String formatShortDate(DateTime date) => '${date.day} ${_bulan[date.month - 1]} ${date.year}';
+
+/// Nama bulan singkat Indonesia: "Des"; `withYear` → "Des 2026". Dipakai label sumbu grafik.
+String formatShortMonth(DateTime date, {bool withYear = false}) =>
+    withYear ? '${_bulan[date.month - 1]} ${date.year}' : _bulan[date.month - 1];
 
 /// "18 Des" (tanpa tahun).
 String formatDayMonth(DateTime date) => '${date.day} ${_bulan[date.month - 1]}';
@@ -57,3 +63,16 @@ String formatDayMonthTime(DateTime date) {
   String two(int v) => v.toString().padLeft(2, '0');
   return '${formatDayMonth(date)} · ${two(date.hour)}.${two(date.minute)}';
 }
+
+final _compactRupiah = NumberFormat.compactCurrency(locale: 'id_ID', symbol: 'Rp', decimalDigits: null)
+  ..maximumFractionDigits = 1;
+
+/// Rupiah ringkas untuk sumbu grafik (format id_ID): 12500 → "Rp12,5 rb",
+/// 1250000 → "Rp1,3 jt", 1500000000 → "Rp1,5 M". Nilai lengkap tetap memakai [formatRupiah].
+String formatRupiahCompact(int amount) => amount.abs() < 1000 ? formatRupiah(amount) : _compactRupiah.format(amount);
+
+final _percent = NumberFormat.decimalPattern('id_ID')..maximumFractionDigits = 1;
+
+/// Persen dari backend tanpa tanda (sudah dihitung server): 42.5 → "42,5%", 40 → "40%".
+/// Untuk perubahan bertanda pakai [formatPercentChange].
+String formatPercent(num pct) => '${_percent.format(pct)}%';

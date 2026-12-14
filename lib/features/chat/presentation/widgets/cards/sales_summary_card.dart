@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:forui/forui.dart';
 
 import '../../../../../app/theme.dart';
 import '../../../../../core/utils/format.dart';
@@ -21,15 +21,15 @@ class SalesSummaryCard extends StatelessWidget {
     final pctText = formatPercentChange(pct);
     final Color changeColor = pct == null || pct == 0 ? c.textSecondary : (pct > 0 ? c.riskLow : c.riskHigh);
     final IconData changeIcon = pct == null || pct == 0
-        ? LucideIcons.minus
-        : (pct > 0 ? LucideIcons.trendingUp : LucideIcons.trendingDown);
+        ? FLucideIcons.minus
+        : (pct > 0 ? FLucideIcons.trendingUp : FLucideIcons.trendingDown);
     final showBreakdown = data.byMarketplace.length > 1;
     final maxRevenue = data.byMarketplace.fold<int>(1, (m, r) => r.revenue > m ? r.revenue : m);
 
     return CardFrame(
       data: data,
       title: 'Omzet ${data.periodLabel} · ${data.scopeLabel}',
-      icon: LucideIcons.chartColumn,
+      icon: FLucideIcons.chartColumn,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -103,13 +103,17 @@ class _MarketplaceBar extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 6),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(4),
-              child: LinearProgressIndicator(
-                value: fraction.clamp(0, 1).toDouble(),
-                minHeight: 8,
-                backgroundColor: c.surfaceMuted,
-                color: row.marketplace.dotColor(c),
+            FDeterminateProgress(
+              value: fraction.clamp(0, 1).toDouble(),
+              semanticsLabel: 'Porsi omzet ${row.marketplace.label}',
+              style: .delta(
+                constraints: const BoxConstraints.tightFor(height: 8),
+                trackDecoration: .value(
+                  BoxDecoration(color: c.surfaceMuted, borderRadius: BorderRadius.circular(AppRadius.pill)),
+                ),
+                fillDecoration: .value(
+                  BoxDecoration(color: row.marketplace.dotColor(c), borderRadius: BorderRadius.circular(AppRadius.pill)),
+                ),
               ),
             ),
           ],

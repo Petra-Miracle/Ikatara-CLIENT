@@ -1,12 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:forui/forui.dart';
 
 import '../../../app/theme.dart';
 import '../../../core/marketplace.dart';
 import '../../../core/network/api_exception.dart';
 import '../application/imports_controller.dart';
 import '../data/imports_repository.dart';
+import '../../../core/widgets/ik_ui.dart';
 
 /// Konfirmasi sebelum impor: toko tujuan + pemetaan kolom (AGENTS.md §2.3 butir 2).
 /// Kolom data pembeli tidak bisa dipilih. Mengembalikan [ImportResult] bila berhasil.
@@ -66,7 +67,7 @@ class _ImportReviewScreenState extends ConsumerState<ImportReviewScreen> {
             mapping: _mapping,
           );
       if (!mounted) return;
-      await showDialog<void>(context: context, builder: (_) => ImportResultDialog(result: result));
+      await showIkDialogWith<void>(context: context, builder: (_, animation) => ImportResultDialog(result: result, animation: animation));
       if (mounted) Navigator.of(context).pop(result);
     } catch (e) {
       if (mounted) setState(() => _error = e is ApiException ? e.message : 'Impor gagal. Coba lagi.');
@@ -105,15 +106,13 @@ class _ImportReviewScreenState extends ConsumerState<ImportReviewScreen> {
             ],
           ),
           const SizedBox(height: 12),
-          TextField(
-            controller: _storeName,
+          FTextField(
+            control: .managed(controller: _storeName),
             maxLength: 60,
             textInputAction: TextInputAction.done,
-            decoration: const InputDecoration(
-              labelText: 'Nama toko',
-              hintText: 'mis. Tenun Mama Ria',
-              helperText: 'Data masuk ke toko impor dengan nama ini.',
-            ),
+            label: const Text('Nama toko'),
+            hint: 'mis. Tenun Mama Ria',
+            description: const Text('Data masuk ke toko impor dengan nama ini.'),
           ),
           const SizedBox(height: 20),
           Text('Cocokkan kolom', style: Theme.of(context).textTheme.titleMedium),
@@ -124,7 +123,7 @@ class _ImportReviewScreenState extends ConsumerState<ImportReviewScreen> {
           if (missing.isNotEmpty)
             _Notice(
               color: c.riskMedium,
-              icon: LucideIcons.circleAlert,
+              icon: FLucideIcons.circleAlert,
               text: 'Belum dipilih: ${missing.join(', ')}.',
             ),
           for (final f in p.fields)
@@ -139,18 +138,18 @@ class _ImportReviewScreenState extends ConsumerState<ImportReviewScreen> {
             const SizedBox(height: 8),
             _Notice(
               color: c.riskLow,
-              icon: LucideIcons.shieldCheck,
+              icon: FLucideIcons.shieldCheck,
               text: 'Kolom data pembeli tidak dibaca dan tidak disimpan: ${p.personalColumns.join(', ')}.',
             ),
           ],
           if (_error case final error?) ...[
             const SizedBox(height: 8),
-            _Notice(color: c.riskHigh, icon: LucideIcons.circleX, text: error),
+            _Notice(color: c.riskHigh, icon: FLucideIcons.circleX, text: error),
           ],
           const SizedBox(height: 16),
           SizedBox(
             width: double.infinity,
-            child: FilledButton(
+            child: IkButton(
               onPressed: _canSubmit ? _submit : null,
               child: Text(_submitting ? 'Mengimpor...' : 'Impor ${p.rowCount} baris'),
             ),
@@ -231,9 +230,10 @@ class _Notice extends StatelessWidget {
 
 /// Ringkasan hasil impor (angka dari backend).
 class ImportResultDialog extends StatelessWidget {
-  const ImportResultDialog({super.key, required this.result});
+  const ImportResultDialog({super.key, required this.result, this.animation});
 
   final ImportResult result;
+  final Animation<double>? animation;
 
   @override
   Widget build(BuildContext context) {
@@ -243,10 +243,10 @@ class ImportResultDialog extends StatelessWidget {
       if (r.ordersAlreadyImported > 0) '${r.ordersAlreadyImported} pesanan sudah pernah diimpor, jadi dilewati.',
       if (r.rowsSkipped > 0 && r.errors.isNotEmpty) '${r.rowsSkipped} baris dilewati, misalnya:',
     ];
-    return AlertDialog(
-      title: Text(r.ordersImported > 0 ? 'Laporan masuk' : 'Tidak ada data baru'),
-      content: SingleChildScrollView(
-        child: Column(
+    return IkDialog(
+      animation: animation,
+      title: r.ordersImported > 0 ? 'Laporan masuk' : 'Tidak ada data baru',
+      body: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -264,8 +264,7 @@ class ImportResultDialog extends StatelessWidget {
             ],
           ],
         ),
-      ),
-      actions: [FilledButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Oke'))],
+      actions: [IkButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Oke'))],
     );
   }
 }

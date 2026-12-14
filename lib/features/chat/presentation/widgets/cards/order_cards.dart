@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:forui/assets.dart';
 
 import '../../../../../app/theme.dart';
 import '../../../../../core/widgets/marketplace_chip.dart';
 import '../../../data/chat_models.dart';
+import '../../../../../core/widgets/ik_ui.dart';
 
 /// Notifikasi ringkas pesanan baru.
 class OrderAlertCard extends StatelessWidget {
@@ -22,7 +23,7 @@ class OrderAlertCard extends StatelessWidget {
         decoration: BoxDecoration(color: c.tint(c.primary), borderRadius: BorderRadius.circular(AppRadius.m)),
         child: Row(
           children: [
-            Icon(LucideIcons.shoppingBag, size: 20, color: c.primary),
+            Icon(FLucideIcons.shoppingBag, size: 20, color: c.primary),
             const SizedBox(width: 10),
             Expanded(child: Text(data.summary, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: c.textPrimary))),
             const SizedBox(width: 8),
@@ -38,12 +39,13 @@ class OrderAlertCard extends StatelessWidget {
 /// (AGENTS.md §4 Alur 2). Stok tidak diubah sebelum penjual menjawab.
 /// "Ada sebagian": tanya berapa barang yang benar-benar ada. null = batal.
 Future<int?> showAvailableCountDialog(BuildContext context, StockQuestionCardData data) =>
-    showDialog<int>(context: context, builder: (_) => _AvailableCountDialog(data: data));
+    showIkDialogWith<int>(context: context, builder: (_, animation) => _AvailableCountDialog(data: data, animation: animation));
 
 class _AvailableCountDialog extends StatefulWidget {
-  const _AvailableCountDialog({required this.data});
+  const _AvailableCountDialog({required this.data, this.animation});
 
   final StockQuestionCardData data;
+  final Animation<double>? animation;
 
   @override
   State<_AvailableCountDialog> createState() => _AvailableCountDialogState();
@@ -59,9 +61,10 @@ class _AvailableCountDialogState extends State<_AvailableCountDialog> {
     final c = context.ikatera;
     final d = widget.data;
     final enough = _count >= d.quantity;
-    return AlertDialog(
-      title: const Text('Ada berapa yang siap?'),
-      content: Column(
+    return IkDialog(
+      animation: widget.animation,
+      title: 'Ada berapa yang siap?',
+      body: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -73,7 +76,7 @@ class _AvailableCountDialogState extends State<_AvailableCountDialog> {
               IconButton.outlined(
                 tooltip: 'Kurangi',
                 onPressed: _count > 0 ? () => _set(_count - 1) : null,
-                icon: const Icon(LucideIcons.minus),
+                icon: const Icon(FLucideIcons.minus),
               ),
               SizedBox(
                 width: 72,
@@ -85,7 +88,7 @@ class _AvailableCountDialogState extends State<_AvailableCountDialog> {
                   ),
                 ),
               ),
-              IconButton.outlined(tooltip: 'Tambah', onPressed: () => _set(_count + 1), icon: const Icon(LucideIcons.plus)),
+              IconButton.outlined(tooltip: 'Tambah', onPressed: () => _set(_count + 1), icon: const Icon(FLucideIcons.plus)),
             ],
           ),
           const SizedBox(height: 12),
@@ -98,8 +101,8 @@ class _AvailableCountDialogState extends State<_AvailableCountDialog> {
         ],
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Batal')),
-        FilledButton(onPressed: () => Navigator.of(context).pop(_count), child: const Text('Kirim')),
+        IkButton(variant: IkButtonVariant.ghost, onPressed: () => Navigator.of(context).pop(), child: const Text('Batal')),
+        IkButton(onPressed: () => Navigator.of(context).pop(_count), child: const Text('Kirim')),
       ],
     );
   }
@@ -142,7 +145,7 @@ class StockQuestionCard extends StatelessWidget {
           if (answered)
             Row(
               children: [
-                Icon(LucideIcons.check, size: 18, color: c.riskLow),
+                Icon(FLucideIcons.check, size: 18, color: c.riskLow),
                 const SizedBox(width: 6),
                 Expanded(
                   child: Text('Kamu menjawab: ${labelFor(data.answer!)}', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: c.textPrimary)),
@@ -156,8 +159,8 @@ class StockQuestionCard extends StatelessWidget {
               children: [
                 for (final a in StockAnswer.values)
                   a == StockAnswer.available
-                      ? FilledButton(onPressed: () => onAnswer(a), child: Text(labelFor(a)))
-                      : OutlinedButton(onPressed: () => onAnswer(a), child: Text(labelFor(a))),
+                      ? IkButton(onPressed: () => onAnswer(a), child: Text(labelFor(a)))
+                      : IkButton(variant: IkButtonVariant.outline, onPressed: () => onAnswer(a), child: Text(labelFor(a))),
               ],
             ),
         ],

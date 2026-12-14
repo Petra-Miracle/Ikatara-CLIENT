@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:forui/forui.dart';
 
 import '../../app/theme.dart';
 import '../marketplace.dart';
@@ -12,12 +13,18 @@ class MarketplaceChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.ikatera;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-      decoration: BoxDecoration(
-        color: c.surface,
-        border: Border.all(color: c.border),
-        borderRadius: BorderRadius.circular(AppRadius.pill),
+    // FBadge Forui bergaya outline: titik warna + label teks.
+    return FBadge(
+      style: .delta(
+        decoration: .value(
+          BoxDecoration(
+            color: c.surface,
+            border: Border.all(color: c.border),
+            borderRadius: BorderRadius.circular(AppRadius.pill),
+          ),
+        ),
+        labelTextStyle: .value(TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: c.textPrimary)),
+        padding: .value(const EdgeInsets.symmetric(horizontal: 10, vertical: 5)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -28,10 +35,7 @@ class MarketplaceChip extends StatelessWidget {
             decoration: BoxDecoration(color: marketplace.dotColor(c), shape: BoxShape.circle),
           ),
           const SizedBox(width: 6),
-          Text(
-            marketplace.label,
-            style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: c.textPrimary),
-          ),
+          Text(marketplace.label),
         ],
       ),
     );

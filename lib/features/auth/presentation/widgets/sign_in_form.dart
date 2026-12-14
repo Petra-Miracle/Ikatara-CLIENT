@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../app/routes.dart';
 import '../../../../app/theme.dart';
@@ -9,6 +8,8 @@ import '../../../../core/network/api_exception.dart';
 import '../../application/session_controller.dart';
 import 'auth_text_field.dart';
 import 'social_button.dart';
+import 'package:forui/forui.dart';
+import '../../../../core/widgets/ik_ui.dart';
 
 /// Pesan ramah untuk error server/jaringan.
 String authErrorMessage(Object error) =>
@@ -42,28 +43,26 @@ class _AlternativeSignInState extends ConsumerState<AlternativeSignIn> {
 
   @override
   Widget build(BuildContext context) => Column(
+    children: [
+      const AuthDivider(),
+      const SizedBox(height: 16),
+      Row(
         children: [
-          const AuthDivider(),
-          const SizedBox(height: 16),
-          Row(
-            children: [
-              Expanded(
-                child: SocialButton(
-                  label: 'Google',
-                  icon: LucideIcons.circleUserRound,
-                  onPressed: () => ScaffoldMessenger.of(context)
-                    ..hideCurrentSnackBar()
-                    ..showSnackBar(const SnackBar(content: Text('Masuk dengan Google segera hadir.'))),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: SocialButton(label: 'Akun Demo', icon: LucideIcons.keyRound, busy: _demoBusy, onPressed: _demo),
-              ),
-            ],
+          Expanded(
+            child: SocialButton(
+              label: 'Google',
+              icon: FLucideIcons.circleUserRound,
+              onPressed: () => showIkToast(context, 'Masuk dengan Google segera hadir.'),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: SocialButton(label: 'Akun Demo', icon: FLucideIcons.keyRound, busy: _demoBusy, onPressed: _demo),
           ),
         ],
-      );
+      ),
+    ],
+  );
 }
 
 /// Teks "Baru di Ikatera? Buat akun" / "Sudah punya akun? Masuk".
@@ -78,14 +77,18 @@ class AuthSwitchPrompt extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.ikatera;
     return Center(
-      child: TextButton(
+      child: IkButton(
+        variant: IkButtonVariant.ghost,
         onPressed: onTap,
         child: Text.rich(
           TextSpan(
             style: TextStyle(fontSize: 15, color: c.textSecondary, fontWeight: FontWeight.w400),
             children: [
               TextSpan(text: question),
-              TextSpan(text: action, style: TextStyle(color: c.primary, fontWeight: FontWeight.w700)),
+              TextSpan(
+                text: action,
+                style: TextStyle(color: c.primary, fontWeight: FontWeight.w700),
+              ),
             ],
           ),
         ),
@@ -147,7 +150,7 @@ class _SignInFormState extends ConsumerState<SignInForm> {
             AuthTextField(
               controller: _email,
               label: 'Email',
-              icon: LucideIcons.mail,
+              icon: FLucideIcons.mail,
               keyboardType: TextInputType.emailAddress,
               autofillHints: const [AutofillHints.email],
               validator: AuthValidators.email,
@@ -158,7 +161,7 @@ class _SignInFormState extends ConsumerState<SignInForm> {
               controller: _password,
               focusNode: _passwordFocus,
               label: 'Kata sandi',
-              icon: LucideIcons.lock,
+              icon: FLucideIcons.lock,
               password: true,
               textInputAction: TextInputAction.done,
               autofillHints: const [AutofillHints.password],
@@ -169,26 +172,25 @@ class _SignInFormState extends ConsumerState<SignInForm> {
             Row(
               children: [
                 Expanded(
-                  child: MergeSemantics(
-                    child: InkWell(
-                      borderRadius: BorderRadius.circular(AppRadius.s),
-                      onTap: () => setState(() => _remember = !_remember),
-                      child: Row(
-                        children: [
-                          Checkbox(
-                            value: _remember,
-                            onChanged: (v) => setState(() => _remember = v ?? true),
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
-                          ),
-                          Flexible(child: Text('Ingat saya', style: TextStyle(fontSize: 15, color: c.textPrimary))),
-                        ],
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(minHeight: IkButton.minHeight),
+                    child: Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: FCheckbox(
+                        value: _remember,
+                        onChange: (v) => setState(() => _remember = v),
+                        label: Text('Ingat saya', style: TextStyle(fontSize: 15, color: c.textPrimary)),
                       ),
                     ),
                   ),
                 ),
-                TextButton(
+                IkButton(
+                  variant: IkButtonVariant.ghost,
                   onPressed: () => context.push(AppRoutes.forgotPassword, extra: _email.text.trim()),
-                  child: Text('Lupa kata sandi?', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: c.primary)),
+                  child: Text(
+                    'Lupa kata sandi?',
+                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: c.primary),
+                  ),
                 ),
               ],
             ),

@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:forui/forui.dart';
 
 import '../../../../app/theme.dart';
 
-/// Tombol outline setengah lebar (Google / Akun Demo).
+/// Tombol outline setengah lebar (Google / Akun Demo), berbasis [FButton].
 class SocialButton extends StatelessWidget {
   const SocialButton({super.key, required this.label, required this.icon, required this.onPressed, this.busy = false});
 
@@ -14,36 +14,26 @@ class SocialButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.ikatera;
     return SizedBox(
       height: 52,
-      child: OutlinedButton(
-        onPressed: busy ? null : onPressed,
-        style: OutlinedButton.styleFrom(
-          backgroundColor: c.surface,
-          foregroundColor: c.textPrimary,
-          side: BorderSide(color: c.border),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.m)),
-          padding: const EdgeInsets.symmetric(horizontal: 12),
+      child: FButton(
+        variant: .outline,
+        onPress: busy ? null : onPressed,
+        prefix: busy ? const FCircularProgress(size: .sm, semanticsLabel: 'Memproses') : Icon(icon, size: 20),
+        // Selalu di dalam Expanded (lebar terbatas), jadi Flexible aman.
+        child: Flexible(
+          child: Text(
+            label,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+          ),
         ),
-        child: busy
-            ? SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: c.textPrimary))
-            : Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(icon, size: 20, color: c.textPrimary),
-                  const SizedBox(width: 8),
-                  Flexible(
-                    child: Text(label, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
-                  ),
-                ],
-              ),
       ),
     );
   }
 }
 
-/// Tombol utama lebar penuh (tinggi 54, radius 16) dengan status memuat.
+/// Tombol utama lebar penuh (tinggi 54, radius 16) dengan status memuat, berbasis [FButton].
 class AuthPrimaryButton extends StatelessWidget {
   const AuthPrimaryButton({super.key, required this.label, required this.onPressed, this.busy = false});
 
@@ -53,24 +43,20 @@ class AuthPrimaryButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.ikatera;
     return SizedBox(
       width: double.infinity,
       height: 54,
-      child: FilledButton(
-        onPressed: busy ? null : onPressed,
-        style: FilledButton.styleFrom(
-          backgroundColor: c.primary,
-          foregroundColor: c.onPrimary,
-          disabledBackgroundColor: c.primary.withValues(alpha: 0.6),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.m)),
-        ),
+      child: FButton(
+        onPress: busy ? null : onPressed,
         child: busy
-            ? Semantics(
-                label: 'Memproses',
-                child: SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.5, color: c.onPrimary)),
-              )
-            : Text(label, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+            ? const FCircularProgress(semanticsLabel: 'Memproses')
+            : Flexible(
+                child: Text(
+                  label,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+                ),
+              ),
       ),
     );
   }
@@ -90,7 +76,10 @@ class AuthDivider extends StatelessWidget {
         Expanded(child: Divider(color: c.border)),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 12),
-          child: Text(label, style: TextStyle(fontSize: 14, letterSpacing: 1.2, fontWeight: FontWeight.w600, color: c.textSecondary)),
+          child: Text(
+            label,
+            style: TextStyle(fontSize: 14, letterSpacing: 1.2, fontWeight: FontWeight.w600, color: c.textSecondary),
+          ),
         ),
         Expanded(child: Divider(color: c.border)),
       ],
@@ -121,9 +110,11 @@ class AuthErrorBanner extends StatelessWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Icon(icon ?? LucideIcons.circleAlert, size: 20, color: c.riskHigh),
+            Icon(icon ?? FLucideIcons.circleAlert, size: 20, color: c.riskHigh),
             const SizedBox(width: 8),
-            Expanded(child: Text(message, style: TextStyle(fontSize: 14, color: c.textPrimary))),
+            Expanded(
+              child: Text(message, style: TextStyle(fontSize: 14, color: c.textPrimary)),
+            ),
           ],
         ),
       ),

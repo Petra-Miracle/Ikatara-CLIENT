@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:forui/assets.dart';
 
 import '../../app/theme.dart';
 import '../marketplace.dart';
 import '../risk_level.dart';
 import 'high_risk_confirm_dialog.dart';
+import 'ik_ui.dart';
 import 'marketplace_chip.dart';
 import 'risk_badge.dart';
 
@@ -67,13 +68,8 @@ class ApprovalCard extends StatelessWidget {
     final riskFg = RiskBadge.fgFor(c, riskLevel);
     final secondary = TextStyle(fontSize: 14, color: c.textSecondary);
 
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: c.surface,
-        borderRadius: BorderRadius.circular(AppRadius.m),
-        border: Border.all(color: decision == null ? riskFg : c.border, width: 1.5),
-      ),
+    return IkCard(
+      borderColor: decision == null ? riskFg : c.border,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -121,23 +117,27 @@ class ApprovalCard extends StatelessWidget {
             Row(
               children: [
                 Expanded(
-                  child: FilledButton(
+                  child: IkButton(
                     onPressed: busy ? null : () => _handleApprove(context),
                     child: const Text('Setujui'),
                   ),
                 ),
                 if (onEdit != null) ...[
                   const SizedBox(width: 8),
-                  Expanded(child: OutlinedButton(onPressed: busy ? null : onEdit, child: const Text('Ubah'))),
+                  Expanded(
+                    child: IkButton(variant: IkButtonVariant.outline, onPressed: busy ? null : onEdit, child: const Text('Ubah')),
+                  ),
                 ],
                 const SizedBox(width: 8),
-                Expanded(child: OutlinedButton(onPressed: busy ? null : onReject, child: const Text('Tolak'))),
+                Expanded(
+                  child: IkButton(variant: IkButtonVariant.outline, onPressed: busy ? null : onReject, child: const Text('Tolak')),
+                ),
               ],
             ),
           ],
           if (onOpenConversation != null) ...[
             const SizedBox(height: 4),
-            TextButton(onPressed: onOpenConversation, child: const Text('Lihat di percakapan')),
+            IkButton(variant: IkButtonVariant.ghost, onPressed: onOpenConversation, child: const Text('Lihat di percakapan')),
           ],
         ],
       ),
@@ -173,10 +173,10 @@ class _DecisionRow extends StatelessWidget {
     final c = context.ikatera;
     final fg = decision.approved ? c.riskLow : c.textSecondary;
     final (IconData icon, String label) = decision.expired
-        ? (LucideIcons.clock, 'Kedaluwarsa, minta agen menyiapkan ulang')
+        ? (FLucideIcons.clock, 'Kedaluwarsa, minta agen menyiapkan ulang')
         : decision.approved
-            ? (LucideIcons.check, 'Disetujui')
-            : (LucideIcons.x, 'Ditolak');
+            ? (FLucideIcons.check, 'Disetujui')
+            : (FLucideIcons.x, 'Ditolak');
     return Row(
       children: [
         Icon(icon, size: 18, color: fg),

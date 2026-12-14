@@ -2,7 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:forui/forui.dart';
 
 import '../../../../app/routes.dart';
 import '../../../../app/theme.dart';
@@ -11,6 +11,7 @@ import '../../../approvals/application/approvals_controller.dart';
 import '../../../auth/application/session_controller.dart';
 import '../../../stores/data/account_repository.dart';
 import '../../application/chat_controller.dart';
+import '../../../../core/widgets/ik_ui.dart';
 
 /// Side drawer (menggantikan bottom navigation, AGENTS.md §11.1 butir 3).
 class AppDrawer extends ConsumerWidget {
@@ -35,18 +36,22 @@ class AppDrawer extends ConsumerWidget {
           child: Text(label, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: c.textSecondary)),
         );
 
-    Widget item(IconData icon, String label, String route, {int badge = 0}) => ListTile(
-          minTileHeight: 48,
-          leading: Icon(icon, size: 22, color: c.textPrimary),
+    // Baris menu = FItem Forui (tinggi item 48dp dari tema).
+    Widget item(IconData icon, String label, String route, {int badge = 0}) => FItem(
+          prefix: Icon(icon, size: 22, color: c.textPrimary),
           title: Text(label, style: TextStyle(fontSize: 16, color: c.textPrimary)),
-          trailing: badge > 0
-              ? Badge(
-                  label: Text('$badge', style: const TextStyle(fontSize: 14)),
-                  backgroundColor: c.riskMedium,
-                  textColor: c.surface,
+          suffix: badge > 0
+              ? FBadge(
+                  style: .delta(
+                    decoration: .value(
+                      BoxDecoration(color: c.riskMedium, borderRadius: BorderRadius.circular(AppRadius.pill)),
+                    ),
+                    labelTextStyle: .value(TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: c.surface)),
+                  ),
+                  child: Text('$badge'),
                 )
               : null,
-          onTap: () => go(route),
+          onPress: () => go(route),
         );
 
     return Drawer(
@@ -67,13 +72,13 @@ class AppDrawer extends ConsumerWidget {
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
               child: SizedBox(
                 width: double.infinity,
-                child: FilledButton.icon(
+                child: IkButton(
                   onPressed: () {
                     ref.read(chatControllerProvider.notifier).newConversation();
                     Navigator.of(context).pop();
                   },
-                  icon: const Icon(LucideIcons.plus, size: 18),
-                  label: const Text('Percakapan baru'),
+                  icon: FLucideIcons.plus,
+                  child: const Text('Percakapan baru'),
                 ),
               ),
             ),
@@ -90,52 +95,50 @@ class AppDrawer extends ConsumerWidget {
                 padding: EdgeInsets.zero,
                 children: [
                   section('Tokoku'),
-                  item(LucideIcons.chartColumn, 'Ringkasan', AppRoutes.dashboard),
-                  item(LucideIcons.hand, 'Persetujuan', AppRoutes.approvals, badge: pendingApprovals),
-                  item(LucideIcons.factory, 'Rencana produksi', AppRoutes.production),
-                  item(LucideIcons.shieldCheck, 'Aturan toko', AppRoutes.storeRules),
-                  item(LucideIcons.history, 'Riwayat aktivitas', AppRoutes.activityLog),
-                  item(LucideIcons.store, 'Toko terhubung', AppRoutes.stores),
-                  item(LucideIcons.fileSpreadsheet, 'Unggah laporan', AppRoutes.imports),
+                  item(FLucideIcons.chartColumn, 'Ringkasan', AppRoutes.dashboard),
+                  item(FLucideIcons.hand, 'Persetujuan', AppRoutes.approvals, badge: pendingApprovals),
+                  item(FLucideIcons.factory, 'Rencana produksi', AppRoutes.production),
+                  item(FLucideIcons.shieldCheck, 'Aturan toko', AppRoutes.storeRules),
+                  item(FLucideIcons.history, 'Riwayat aktivitas', AppRoutes.activityLog),
+                  item(FLucideIcons.store, 'Toko terhubung', AppRoutes.stores),
+                  item(FLucideIcons.fileSpreadsheet, 'Unggah laporan', AppRoutes.imports),
                   if (conversations.isNotEmpty) section('Percakapan terakhir'),
                   for (final conv in conversations.take(10))
-                    ListTile(
-                      minTileHeight: 48,
+                    FItem(
                       selected: conv.id == activeId,
-                      leading: Icon(LucideIcons.messageSquare, size: 20, color: c.textSecondary),
+                      prefix: Icon(FLucideIcons.messageSquare, size: 20, color: c.textSecondary),
                       title: Text(
                         conv.title,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(fontSize: 14, color: c.textPrimary),
                       ),
-                      onTap: () {
+                      onPress: () {
                         ref.read(chatControllerProvider.notifier).openConversation(conv.id);
                         Navigator.of(context).pop();
                       },
                     ),
                   if (kDebugMode) ...[
                     section('Pengembang'),
-                    item(LucideIcons.layoutDashboard, 'Galeri kartu', AppRoutes.cardGallery),
+                    item(FLucideIcons.layoutDashboard, 'Galeri kartu', AppRoutes.cardGallery),
                   ],
                 ],
               ),
             ),
             Divider(height: 1, color: c.border),
-            item(LucideIcons.settings, 'Pengaturan', AppRoutes.settings),
-            item(LucideIcons.circleHelp, 'Bantuan', AppRoutes.help),
+            item(FLucideIcons.settings, 'Pengaturan', AppRoutes.settings),
+            item(FLucideIcons.circleHelp, 'Bantuan', AppRoutes.help),
             if (user != null)
-              ListTile(
-                minTileHeight: 56,
-                leading: CircleAvatar(
-                  backgroundColor: c.userBubble,
+              FItem(
+                prefix: FAvatar.raw(
+                  style: .delta(backgroundColor: c.userBubble),
                   child: Text(user.initials, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: c.textPrimary)),
                 ),
                 title: Text(user.name, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: c.textPrimary)),
                 subtitle: Text(user.isDemo ? 'Akun demo' : user.email, style: TextStyle(fontSize: 14, color: c.textSecondary)),
-                trailing: IconButton(
+                suffix: IconButton(
                   tooltip: 'Keluar',
-                  icon: Icon(LucideIcons.logOut, color: c.textSecondary),
+                  icon: Icon(FLucideIcons.logOut, color: c.textSecondary),
                   onPressed: () {
                     Navigator.of(context).pop();
                     ref.read(sessionProvider.notifier).logout();

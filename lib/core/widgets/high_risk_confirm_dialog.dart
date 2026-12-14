@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:forui/assets.dart';
 
 import '../../app/theme.dart';
+import 'ik_ui.dart';
 
 /// Dialog konfirmasi KEDUA untuk aksi risiko tinggi (HIGH).
 /// Wajib menampilkan dampaknya. Mengembalikan `true` hanya jika penjual
@@ -11,15 +12,17 @@ Future<bool> showHighRiskConfirmDialog(
   required String title,
   required String impact,
 }) async {
-  final result = await showDialog<bool>(
+  final c = context.ikatera;
+  final result = await showIkDialog<bool>(
     context: context,
     barrierDismissible: false,
-    builder: (context) {
-      final c = context.ikatera;
-      return AlertDialog(
-        icon: Icon(LucideIcons.shieldAlert, color: c.riskHigh, size: 32),
-        title: const Text('Yakin ingin melanjutkan?'),
-        content: Column(
+    icon: FLucideIcons.shieldAlert,
+    iconColor: c.riskHigh,
+    title: 'Yakin ingin melanjutkan?',
+    body: Builder(
+      builder: (context) {
+        final c = context.ikatera;
+        return Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -34,17 +37,21 @@ Future<bool> showHighRiskConfirmDialog(
             const SizedBox(height: 12),
             Text('Aksi ini tidak bisa dibatalkan otomatis.', style: TextStyle(fontSize: 14, color: c.textSecondary)),
           ],
-        ),
-        actions: [
-          OutlinedButton(onPressed: () => Navigator.of(context).pop(false), child: const Text('Batal')),
-          FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: c.riskHigh, foregroundColor: c.onPrimary),
-            onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Ya, lanjutkan'),
-          ),
-        ],
-      );
-    },
+        );
+      },
+    ),
+    actions: (dialog) => [
+      IkButton(
+        variant: IkButtonVariant.outline,
+        onPressed: () => Navigator.of(dialog).pop(false),
+        child: const Text('Batal'),
+      ),
+      IkButton(
+        variant: IkButtonVariant.destructive,
+        onPressed: () => Navigator.of(dialog).pop(true),
+        child: const Text('Ya, lanjutkan'),
+      ),
+    ],
   );
   return result ?? false;
 }

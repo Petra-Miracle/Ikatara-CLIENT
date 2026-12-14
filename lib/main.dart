@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:forui/forui.dart';
 
 import 'app/realtime_bridge.dart';
 import 'app/router.dart';
 import 'app/theme.dart';
+import 'app/theme/forui_scope.dart';
 import 'app/theme_mode.dart';
 
 void main() {
@@ -20,10 +22,19 @@ class IkateraApp extends ConsumerWidget {
     return MaterialApp.router(
       title: 'Ikatera',
       debugShowCheckedModeBanner: false,
+      // Delegate Forui sudah mencakup Material, Cupertino, dan Widgets.
+      locale: const Locale('id'),
+      localizationsDelegates: FLocalizations.localizationsDelegates,
+      supportedLocales: FLocalizations.supportedLocales,
+      // Tema Material tetap AppTheme (bukan `toApproximateMaterialTheme()`):
+      // AppTheme membawa token Ikatera, ukuran teks ≥14sp, dan target sentuh
+      // ≥48dp yang dipakai widget Material yang sudah ada. Warna Forui
+      // dipetakan dari token yang sama, jadi keduanya tetap selaras.
       theme: AppTheme.light(),
       darkTheme: AppTheme.dark(),
       themeMode: ref.watch(themeModeProvider),
       routerConfig: ref.watch(routerProvider),
+      builder: ikateraAppBuilder,
     );
   }
 }

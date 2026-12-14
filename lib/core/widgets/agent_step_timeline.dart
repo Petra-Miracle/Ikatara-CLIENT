@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:forui/assets.dart';
 
 import '../../app/theme.dart';
 
@@ -50,11 +50,11 @@ class _StepRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.ikatera;
     final (Color? circleFill, IconData? icon, Color lineColor) = switch (step.state) {
-      AgentStepState.done => (colors.riskLow, LucideIcons.check, colors.riskLow),
-      AgentStepState.active => (colors.primary, LucideIcons.loaderCircle, colors.border),
+      AgentStepState.done => (colors.riskLow, FLucideIcons.check, colors.riskLow),
+      AgentStepState.active => (colors.primary, FLucideIcons.loaderCircle, colors.border),
       AgentStepState.pending => (null, null, colors.border),
-      AgentStepState.waitingApproval => (colors.riskMedium, LucideIcons.hand, colors.border),
-      AgentStepState.failed => (colors.riskHigh, LucideIcons.x, colors.border),
+      AgentStepState.waitingApproval => (colors.riskMedium, FLucideIcons.hand, colors.border),
+      AgentStepState.failed => (colors.riskHigh, FLucideIcons.x, colors.border),
     };
     final titleColor = step.state == AgentStepState.pending ? colors.textSecondary : colors.textPrimary;
     final resultColor = step.state == AgentStepState.failed ? colors.riskHigh : colors.textSecondary;

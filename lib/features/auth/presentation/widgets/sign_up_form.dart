@@ -1,7 +1,6 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../app/theme.dart';
 import '../../application/session_controller.dart';
@@ -9,6 +8,8 @@ import 'auth_text_field.dart';
 import 'legal_sheet.dart';
 import 'sign_in_form.dart';
 import 'social_button.dart';
+import 'package:forui/forui.dart';
+import '../../../../core/widgets/ik_ui.dart';
 
 class SignUpForm extends ConsumerStatefulWidget {
   const SignUpForm({super.key, required this.onSwitchToSignIn});
@@ -53,12 +54,9 @@ class _SignUpFormState extends ConsumerState<SignUpForm> {
     if (!valid || !_agreed) return;
     setState(() => _busy = true);
     try {
-      await ref.read(sessionProvider.notifier).register(
-            name: _name.text,
-            storeName: _store.text,
-            email: _email.text,
-            password: _password.text,
-          );
+      await ref
+          .read(sessionProvider.notifier)
+          .register(name: _name.text, storeName: _store.text, email: _email.text, password: _password.text);
       // Router membuka layar "Hubungkan toko" (pengguna baru).
     } catch (e) {
       if (mounted) setState(() => _error = authErrorMessage(e));
@@ -80,7 +78,7 @@ class _SignUpFormState extends ConsumerState<SignUpForm> {
             AuthTextField(
               controller: _name,
               label: 'Nama lengkap',
-              icon: LucideIcons.user,
+              icon: FLucideIcons.user,
               maxLength: 80,
               autofillHints: const [AutofillHints.name],
               validator: (v) => AuthValidators.minChars(v, 'Nama', 2),
@@ -89,7 +87,7 @@ class _SignUpFormState extends ConsumerState<SignUpForm> {
             AuthTextField(
               controller: _store,
               label: 'Nama toko',
-              icon: LucideIcons.store,
+              icon: FLucideIcons.store,
               maxLength: 60,
               validator: (v) => AuthValidators.minChars(v, 'Nama toko', 2),
             ),
@@ -97,7 +95,7 @@ class _SignUpFormState extends ConsumerState<SignUpForm> {
             AuthTextField(
               controller: _email,
               label: 'Email',
-              icon: LucideIcons.mail,
+              icon: FLucideIcons.mail,
               keyboardType: TextInputType.emailAddress,
               autofillHints: const [AutofillHints.email],
               validator: AuthValidators.email,
@@ -106,7 +104,7 @@ class _SignUpFormState extends ConsumerState<SignUpForm> {
             AuthTextField(
               controller: _password,
               label: 'Kata sandi',
-              icon: LucideIcons.lock,
+              icon: FLucideIcons.lock,
               password: true,
               autofillHints: const [AutofillHints.newPassword],
               validator: AuthValidators.password,
@@ -115,7 +113,7 @@ class _SignUpFormState extends ConsumerState<SignUpForm> {
             AuthTextField(
               controller: _confirm,
               label: 'Ulangi kata sandi',
-              icon: LucideIcons.lockKeyhole,
+              icon: FLucideIcons.lockKeyhole,
               password: true,
               textInputAction: TextInputAction.done,
               validator: (v) {
@@ -128,15 +126,21 @@ class _SignUpFormState extends ConsumerState<SignUpForm> {
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Checkbox(
-                  value: _agreed,
-                  isError: _agreeError,
-                  semanticLabel: 'Saya setuju dengan Syarat dan Kebijakan Privasi',
-                  onChanged: (v) => setState(() {
-                    _agreed = v ?? false;
-                    if (_agreed) _agreeError = false;
-                  }),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+                SizedBox(
+                  width: IkButton.minHeight,
+                  height: IkButton.minHeight,
+                  child: Center(
+                    child: FCheckbox(
+                      value: _agreed,
+                      // Pesan error ditampilkan di bawah baris; di sini hanya menandai status error.
+                      error: _agreeError ? const SizedBox.shrink() : null,
+                      semanticsLabel: 'Saya setuju dengan Syarat dan Kebijakan Privasi',
+                      onChange: (v) => setState(() {
+                        _agreed = v;
+                        if (_agreed) _agreeError = false;
+                      }),
+                    ),
+                  ),
                 ),
                 Expanded(
                   child: Padding(
@@ -146,9 +150,17 @@ class _SignUpFormState extends ConsumerState<SignUpForm> {
                         style: TextStyle(fontSize: 15, color: c.textPrimary),
                         children: [
                           const TextSpan(text: 'Saya setuju dengan '),
-                          TextSpan(text: 'Syarat', style: TextStyle(color: c.primary, fontWeight: FontWeight.w700), recognizer: _termsTap),
+                          TextSpan(
+                            text: 'Syarat',
+                            style: TextStyle(color: c.primary, fontWeight: FontWeight.w700),
+                            recognizer: _termsTap,
+                          ),
                           const TextSpan(text: ' & '),
-                          TextSpan(text: 'Kebijakan Privasi', style: TextStyle(color: c.primary, fontWeight: FontWeight.w700), recognizer: _privacyTap),
+                          TextSpan(
+                            text: 'Kebijakan Privasi',
+                            style: TextStyle(color: c.primary, fontWeight: FontWeight.w700),
+                            recognizer: _privacyTap,
+                          ),
                         ],
                       ),
                     ),
@@ -159,7 +171,10 @@ class _SignUpFormState extends ConsumerState<SignUpForm> {
             if (_agreeError)
               Padding(
                 padding: const EdgeInsets.only(left: 12, bottom: 4),
-                child: Text('Centang persetujuan dulu untuk membuat akun.', style: TextStyle(fontSize: 14, color: c.riskHigh)),
+                child: Text(
+                  'Centang persetujuan dulu untuk membuat akun.',
+                  style: TextStyle(fontSize: 14, color: c.riskHigh),
+                ),
               ),
             const SizedBox(height: 8),
             if (_error != null) ...[AuthErrorBanner(message: _error!), const SizedBox(height: 12)],

@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:forui/assets.dart';
 
 import '../../../core/widgets/placeholder_screen.dart';
 
@@ -9,7 +9,7 @@ class HelpScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) => const PlaceholderScreen(
         title: 'Bantuan',
-        icon: LucideIcons.circleHelp,
+        icon: FLucideIcons.circleHelp,
         subtitle: 'Panduan memakai Ikatera dan contoh perintah /ikatera.',
       );
 }

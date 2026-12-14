@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:forui/assets.dart';
 
 import '../../../../../app/theme.dart';
 import '../../../../../core/utils/format.dart';
 import '../../../../../core/widgets/marketplace_chip.dart';
 import '../../../data/chat_models.dart';
 import 'card_frame.dart';
+import '../../../../../core/widgets/ik_ui.dart';
 
 /// Daftar pesanan (`order_list`).
 class OrderListCard extends StatelessWidget {
@@ -20,7 +21,7 @@ class OrderListCard extends StatelessWidget {
     return CardFrame(
       data: data,
       title: '${data.statusLabel} (${data.orders.length})',
-      icon: LucideIcons.shoppingBag,
+      icon: FLucideIcons.shoppingBag,
       child: data.orders.isEmpty
           ? Text('Tidak ada pesanan.', style: secondary)
           : Column(
@@ -86,7 +87,7 @@ class StockListCard extends StatelessWidget {
     return CardFrame(
       data: data,
       title: 'Stok tercatat',
-      icon: LucideIcons.package,
+      icon: FLucideIcons.package,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -144,7 +145,7 @@ class StoreListCard extends StatelessWidget {
     return CardFrame(
       data: data,
       title: 'Toko terhubung (${data.stores.length})',
-      icon: LucideIcons.store,
+      icon: FLucideIcons.store,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -189,13 +190,13 @@ class ChoiceCard extends StatelessWidget {
     return CardFrame(
       data: data,
       title: data.question,
-      icon: LucideIcons.listChecks,
+      icon: FLucideIcons.listChecks,
       child: Wrap(
         spacing: 8,
         runSpacing: 8,
         children: [
           for (final o in data.options)
-            OutlinedButton(
+            IkButton(variant: IkButtonVariant.outline,
               onPressed: onChoose == null ? null : () => onChoose!(o.command),
               child: Text(o.label),
             ),
@@ -217,7 +218,7 @@ class ManualActionCard extends StatelessWidget {
     return CardFrame(
       data: data,
       title: 'Lakukan manual di Seller Centre',
-      icon: LucideIcons.clipboardList,
+      icon: FLucideIcons.clipboardList,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -257,10 +258,10 @@ class ActionResultCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.ikatera;
     final (IconData icon, Color fg) = data.rejected
-        ? (LucideIcons.x, c.textSecondary)
+        ? (FLucideIcons.x, c.textSecondary)
         : data.ok
-            ? (LucideIcons.circleCheck, c.riskLow)
-            : (LucideIcons.circleAlert, c.riskHigh);
+            ? (FLucideIcons.circleCheck, c.riskLow)
+            : (FLucideIcons.circleAlert, c.riskHigh);
     return Semantics(
       liveRegion: true,
       child: Container(

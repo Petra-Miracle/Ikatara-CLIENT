@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:forui/assets.dart';
 
 import '../../../core/marketplace.dart';
 import '../../../core/network/api_exception.dart';
@@ -8,6 +8,7 @@ import '../../../core/widgets/state_views.dart';
 import '../../chat/data/chat_models.dart';
 import '../../chat/presentation/widgets/cards/sales_summary_card.dart';
 import '../../stores/data/account_repository.dart';
+import '../../../core/widgets/ik_ui.dart';
 
 /// Ringkasan omzet di luar chat. Angka dari backend (services/sales.ts), sama
 /// dengan kartu omzet di chat.
@@ -49,7 +50,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
             switch (summary) {
               AsyncData(:final value) when value is SalesSummaryCardData => SalesSummaryCard(data: value),
               AsyncData() => const EmptyState(
-                  icon: LucideIcons.chartColumn,
+                  icon: FLucideIcons.chartColumn,
                   title: 'Belum ada data omzet',
                   subtitle: 'Hubungkan toko atau unggah laporan penjualan dulu.',
                 ),
@@ -58,7 +59,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                   subtitle: error is ApiException ? error.message : 'Coba lagi sebentar lagi.',
                   onRetry: () => ref.invalidate(dashboardProvider(_marketplace)),
                 ),
-              _ => const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator())),
+              _ => const Padding(padding: EdgeInsets.all(24), child: Center(child: IkProgress())),
             },
           ],
         ),

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:forui/assets.dart';
 
 import '../../../app/theme.dart';
 import '../application/session_controller.dart';
@@ -8,6 +8,7 @@ import '../data/auth_repository.dart';
 import 'widgets/auth_text_field.dart';
 import 'widgets/sign_in_form.dart' show authErrorMessage;
 import 'widgets/social_button.dart';
+import '../../../core/widgets/ik_ui.dart';
 
 /// Lupa kata sandi: (1) email → kode 6 angka dikirim; (2) kode + sandi baru →
 /// langsung masuk. Router lalu membuka room chat.
@@ -69,7 +70,11 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
 
   Future<void> _reset() async {
     if (!(_resetForm.currentState?.validate() ?? false)) return;
-    await _run(() => ref.read(sessionProvider.notifier).resetPassword(email: _email.text, code: _code.text, password: _password.text));
+    await _run(
+      () => ref
+          .read(sessionProvider.notifier)
+          .resetPassword(email: _email.text, code: _code.text, password: _password.text),
+    );
   }
 
   @override
@@ -93,7 +98,7 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
               child: AuthTextField(
                 controller: _email,
                 label: 'Email',
-                icon: LucideIcons.mail,
+                icon: FLucideIcons.mail,
                 enabled: !_codeSent,
                 keyboardType: TextInputType.emailAddress,
                 autofillHints: const [AutofillHints.email],
@@ -107,9 +112,11 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Icon(LucideIcons.mailCheck, size: 20, color: c.riskLow),
+                  Icon(FLucideIcons.mailCheck, size: 20, color: c.riskLow),
                   const SizedBox(width: 8),
-                  Expanded(child: Text(_info!, style: TextStyle(fontSize: 14, color: c.textPrimary))),
+                  Expanded(
+                    child: Text(_info!, style: TextStyle(fontSize: 14, color: c.textPrimary)),
+                  ),
                 ],
               ),
             ],
@@ -122,7 +129,7 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
                     AuthTextField(
                       controller: _code,
                       label: 'Kode 6 angka',
-                      icon: LucideIcons.hash,
+                      icon: FLucideIcons.hash,
                       keyboardType: TextInputType.number,
                       autofillHints: const [AutofillHints.oneTimeCode],
                       maxLength: 6,
@@ -132,7 +139,7 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
                     AuthTextField(
                       controller: _password,
                       label: 'Kata sandi baru',
-                      icon: LucideIcons.lock,
+                      icon: FLucideIcons.lock,
                       password: true,
                       textInputAction: TextInputAction.done,
                       autofillHints: const [AutofillHints.newPassword],
@@ -151,15 +158,16 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
               onPressed: _codeSent ? _reset : _sendCode,
             ),
             if (_codeSent)
-              TextButton(
+              IkButton(
+                variant: IkButtonVariant.ghost,
                 onPressed: _busy
                     ? null
                     : () => setState(() {
-                          _codeSent = false;
-                          _info = null;
-                          _error = null;
-                          _code.clear();
-                        }),
+                        _codeSent = false;
+                        _info = null;
+                        _error = null;
+                        _code.clear();
+                      }),
                 child: const Text('Ganti email / kirim ulang kode'),
               ),
           ],

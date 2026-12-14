@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:forui/forui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ikatara/core/widgets/ik_ui.dart';
+import 'package:ikatara/app/theme/forui_scope.dart';
 import 'package:ikatara/app/theme.dart';
 import 'package:ikatara/core/network/api_exception.dart';
 import 'package:ikatara/features/auth/application/session_controller.dart';
@@ -24,7 +27,7 @@ void main() {
     await container.read(sessionProvider.future);
     await tester.pumpWidget(UncontrolledProviderScope(
       container: container,
-      child: MaterialApp(theme: dark ? AppTheme.dark() : AppTheme.light(), home: const StoreRulesScreen()),
+      child: MaterialApp(builder: ikateraAppBuilder, theme: dark ? AppTheme.dark() : AppTheme.light(), home: const StoreRulesScreen()),
     ));
     await tester.pumpAndSettle();
     return (container, fakes);
@@ -66,7 +69,7 @@ void main() {
 
   testWidgets('aktifkan usulan agen → PATCH active:true, jadi disetujui', (tester) async {
     final (container, fakes) = await pump(tester);
-    await tester.tap(find.byType(Switch).at(1));
+    await tester.tap(find.byType(FSwitch).at(1));
     await tester.pumpAndSettle();
     expect(fakes.rules.calls, ['active:r-auto:true']);
     final rule = container.read(storeRulesProvider).value!.rules.firstWhere((r) => r.id == 'r-auto');
@@ -78,13 +81,13 @@ void main() {
     final (_, fakes) = await pump(tester);
     await tester.tap(find.text('Tambah'));
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(ListTile, 'Harga minimum'));
+    await tester.tap(find.widgetWithText(FTile, 'Harga minimum'));
     await tester.pumpAndSettle();
 
-    final save = find.widgetWithText(FilledButton, 'Simpan');
-    expect(tester.widget<FilledButton>(save).onPressed, isNull);
-    await tester.enterText(find.widgetWithText(TextField, 'Kategori (opsional)'), 'Kopi');
-    await tester.enterText(find.widgetWithText(TextField, 'Harga minimum'), '80000');
+    final save = find.widgetWithText(IkButton, 'Simpan');
+    expect(tester.widget<IkButton>(save).onPressed, isNull);
+    await tester.enterText(find.widgetWithText(FTextField, 'Kategori (opsional)'), 'Kopi');
+    await tester.enterText(find.widgetWithText(FTextField, 'Harga minimum'), '80000');
     await tester.pump();
     await tester.tap(save);
     await tester.pumpAndSettle();
@@ -101,7 +104,7 @@ void main() {
     expect(fakes.rules.calls, isEmpty);
     await tester.tap(find.byTooltip('Hapus aturan').first);
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(FilledButton, 'Hapus'));
+    await tester.tap(find.widgetWithText(IkButton, 'Hapus'));
     await tester.pumpAndSettle();
     expect(fakes.rules.calls, ['remove:r-min']);
     expect(find.text('Harga tenun minimal Rp200.000'), findsNothing);

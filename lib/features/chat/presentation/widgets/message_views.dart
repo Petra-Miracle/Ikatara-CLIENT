@@ -1,12 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:forui/assets.dart';
 
 import '../../../../app/theme.dart';
 import '../../../../core/widgets/agent_avatar.dart';
 import '../../../../core/widgets/agent_step_timeline.dart';
 import '../../data/chat_models.dart';
 import 'cards/card_renderer.dart';
+import '../../../../core/widgets/ik_ui.dart';
 
 /// Pesan penjual: gelembung membulat di kanan.
 class SellerBubble extends StatelessWidget {
@@ -87,7 +88,7 @@ class AgentMessageView extends StatelessWidget {
         ],
         if (message.failed && onRetry != null) ...[
           const SizedBox(height: 8),
-          OutlinedButton.icon(onPressed: onRetry, icon: const Icon(LucideIcons.rotateCcw, size: 18), label: const Text('Coba lagi')),
+          IkButton(variant: IkButtonVariant.outline, onPressed: onRetry, icon: FLucideIcons.rotateCcw, child: const Text('Coba lagi')),
         ],
         if (!message.isProactive) _ActionRow(text: message.text),
         if (message.followUps.isNotEmpty)
@@ -124,27 +125,27 @@ class _ActionRowState extends State<_ActionRow> {
       children: [
         IconButton(
           tooltip: 'Salin',
-          icon: Icon(LucideIcons.copy, size: 18, color: c.textSecondary),
+          icon: Icon(FLucideIcons.copy, size: 18, color: c.textSecondary),
           onPressed: widget.text == null
               ? null
               : () {
                   Clipboard.setData(ClipboardData(text: widget.text!));
-                  ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Teks disalin')));
+                  showIkToast(context, 'Teks disalin');
                 },
         ),
         IconButton(
           tooltip: 'Jawaban bagus',
-          icon: Icon(LucideIcons.thumbsUp, size: 18, color: tone(_liked == true)),
+          icon: Icon(FLucideIcons.thumbsUp, size: 18, color: tone(_liked == true)),
           onPressed: () => setState(() => _liked = _liked == true ? null : true),
         ),
         IconButton(
           tooltip: 'Jawaban kurang tepat',
-          icon: Icon(LucideIcons.thumbsDown, size: 18, color: tone(_liked == false)),
+          icon: Icon(FLucideIcons.thumbsDown, size: 18, color: tone(_liked == false)),
           onPressed: () => setState(() => _liked = _liked == false ? null : false),
         ),
         IconButton(
           tooltip: 'Ulangi jawaban',
-          icon: Icon(LucideIcons.rotateCcw, size: 18, color: c.textSecondary),
+          icon: Icon(FLucideIcons.rotateCcw, size: 18, color: c.textSecondary),
           onPressed: () {},
         ),
       ],
@@ -182,10 +183,10 @@ class _AgentStatusRowState extends State<AgentStatusRow> {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                if (widget.working) const AgentAvatar(size: 16, working: true) else Icon(LucideIcons.listChecks, size: 16, color: c.textSecondary),
+                if (widget.working) const AgentAvatar(size: 16, working: true) else Icon(FLucideIcons.listChecks, size: 16, color: c.textSecondary),
                 const SizedBox(width: 8),
                 Flexible(child: Text(widget.summary, style: TextStyle(fontSize: 14, color: c.textSecondary))),
-                if (canOpen) Icon(_open ? LucideIcons.chevronUp : LucideIcons.chevronDown, size: 16, color: c.textSecondary),
+                if (canOpen) Icon(_open ? FLucideIcons.chevronUp : FLucideIcons.chevronDown, size: 16, color: c.textSecondary),
               ],
             ),
           ),

@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:forui/assets.dart';
 
 import '../../app/theme.dart';
 import '../risk_level.dart';
+import 'ik_ui.dart';
 
 /// Badge tingkat risiko: SELALU warna + ikon + label (tidak hanya warna),
 /// supaya tetap terbaca oleh pengguna buta warna dan pembaca layar.
@@ -25,9 +26,9 @@ class RiskBadge extends StatelessWidget {
       };
 
   static IconData iconFor(RiskLevel level) => switch (level) {
-        RiskLevel.low => LucideIcons.circleCheckBig,
-        RiskLevel.medium => LucideIcons.hand,
-        RiskLevel.high => LucideIcons.shieldAlert,
+        RiskLevel.low => FLucideIcons.circleCheckBig,
+        RiskLevel.medium => FLucideIcons.hand,
+        RiskLevel.high => FLucideIcons.shieldAlert,
       };
 
   /// Warna depan risiko dari tema aktif (terang/gelap).
@@ -39,23 +40,12 @@ class RiskBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.ikatera;
-    final fg = fgFor(c, level);
-    return Semantics(
-      label: semanticsFor(level),
-      excludeSemantics: true,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-        decoration: BoxDecoration(color: c.tint(fg), borderRadius: BorderRadius.circular(AppRadius.pill)),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(iconFor(level), size: 16, color: fg),
-            const SizedBox(width: 6),
-            Text(labelFor(level), style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: fg)),
-          ],
-        ),
-      ),
+    return IkBadge(
+      icon: iconFor(level),
+      label: labelFor(level),
+      fg: fgFor(context.ikatera, level),
+      semantics: semanticsFor(level),
+      bold: true,
     );
   }
 }

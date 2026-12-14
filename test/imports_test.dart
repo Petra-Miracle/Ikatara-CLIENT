@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ikatara/core/widgets/ik_ui.dart';
+import 'package:ikatara/app/theme/forui_scope.dart';
 import 'package:ikatara/app/theme.dart';
 import 'package:ikatara/core/network/api_exception.dart';
 import 'package:ikatara/features/auth/application/session_controller.dart';
@@ -75,7 +77,7 @@ void main() {
       await container.read(sessionProvider.future);
       await tester.pumpWidget(UncontrolledProviderScope(
         container: container,
-        child: MaterialApp(theme: dark ? AppTheme.dark() : AppTheme.light(), home: const ImportsScreen()),
+        child: MaterialApp(builder: ikateraAppBuilder, theme: dark ? AppTheme.dark() : AppTheme.light(), home: const ImportsScreen()),
       ));
       await tester.pumpAndSettle();
       return fakes;
@@ -108,8 +110,8 @@ void main() {
       expect(find.text('Belum dipilih: Tanggal pesanan.'), findsOneWidget);
       expect(find.textContaining('tidak dibaca dan tidak disimpan: Nama Pembeli'), findsOneWidget);
       expect(find.text('Contoh: Selendang Tenun Sumba'), findsOneWidget);
-      final importButton = find.widgetWithText(FilledButton, 'Impor 4 baris');
-      expect(tester.widget<FilledButton>(importButton).onPressed, isNull);
+      final importButton = find.widgetWithText(IkButton, 'Impor 4 baris');
+      expect(tester.widget<IkButton>(importButton).onPressed, isNull);
 
       // Petakan tanggal ke kolom "Waktu".
       await tester.tap(find.byKey(const ValueKey('field-orderDate-null')));
@@ -123,7 +125,7 @@ void main() {
       await tester.tap(find.text('Shopee'));
       await tester.enterText(find.byType(TextField), 'Tenun Mama Ria');
       await tester.pumpAndSettle();
-      expect(tester.widget<FilledButton>(importButton).onPressed, isNotNull);
+      expect(tester.widget<IkButton>(importButton).onPressed, isNotNull);
 
       await tester.tap(importButton);
       await tester.pumpAndSettle();

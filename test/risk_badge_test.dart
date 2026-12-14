@@ -1,3 +1,4 @@
+import 'package:flutter/rendering.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ikatara/app/theme.dart';
@@ -20,9 +21,10 @@ void main() {
         final (label, semantics, fg) = entry.value;
         await tester.pumpWidget(wrap(RiskBadge(level: entry.key), dark: dark));
 
-        final text = tester.widget<Text>(find.text(label));
-        expect(text.style?.color, fg);
-        expect(text.style?.fontSize, greaterThanOrEqualTo(14));
+        // Gaya teks berasal dari FBadge (DefaultTextStyle), jadi cek hasil render.
+        final style = tester.renderObject<RenderParagraph>(find.text(label)).text.style;
+        expect(style?.color, fg);
+        expect(style?.fontSize, greaterThanOrEqualTo(14));
 
         final icon = tester.widget<Icon>(find.byType(Icon));
         expect(icon.icon, RiskBadge.iconFor(entry.key));

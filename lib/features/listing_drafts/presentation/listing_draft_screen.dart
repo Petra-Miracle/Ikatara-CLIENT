@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:forui/forui.dart';
 
 import '../../../app/theme.dart';
 import '../../../core/marketplace.dart';
@@ -11,6 +11,7 @@ import '../../../core/widgets/data_badges.dart';
 import '../../../core/widgets/state_views.dart';
 import '../../chat/application/chat_controller.dart';
 import '../data/listing_drafts_repository.dart';
+import '../../../core/widgets/ik_ui.dart';
 
 /// Cek & pasang draf produk (Alur 3 langkah 4): penjual mengedit draf buatan
 /// agen, mengisi harga + stok, memilih marketplace, lalu "Pasang". Pemasangan
@@ -95,9 +96,7 @@ class _ListingDraftScreenState extends ConsumerState<ListingDraftScreen> {
         targetMarketplaces: [for (final m in Marketplace.values) if (_marketplaces.contains(m)) m],
       );
 
-  void _toast(String text) => ScaffoldMessenger.of(context)
-    ..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(content: Text(text)));
+  void _toast(String text) => showIkToast(context, text);
 
   Future<void> _run(Future<void> Function() action) async {
     setState(() {
@@ -130,16 +129,14 @@ class _ListingDraftScreenState extends ConsumerState<ListingDraftScreen> {
       });
 
   Future<void> _discard() async {
-    final ok = await showDialog<bool>(
+    final ok = await showIkDialog<bool>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Buang draf ini?'),
-        content: const Text('Draf tidak bisa dipakai lagi. Tidak ada yang berubah di marketplace.', style: TextStyle(fontSize: 14)),
-        actions: [
-          TextButton(onPressed: () => Navigator.of(dialogContext).pop(false), child: const Text('Batal')),
-          FilledButton(onPressed: () => Navigator.of(dialogContext).pop(true), child: const Text('Buang')),
-        ],
-      ),
+      title: 'Buang draf ini?',
+      body: const Text('Draf tidak bisa dipakai lagi. Tidak ada yang berubah di marketplace.', style: TextStyle(fontSize: 14)),
+      actions: (dialogContext) => [
+        IkButton(variant: IkButtonVariant.ghost, onPressed: () => Navigator.of(dialogContext).pop(false), child: const Text('Batal')),
+        IkButton(variant: IkButtonVariant.destructive, onPressed: () => Navigator.of(dialogContext).pop(true), child: const Text('Buang')),
+      ],
     );
     if (ok != true) return;
     await _run(() async {
@@ -161,7 +158,7 @@ class _ListingDraftScreenState extends ConsumerState<ListingDraftScreen> {
             subtitle: error is ApiException ? error.message : 'Coba lagi sebentar lagi.',
             onRetry: _load,
           ),
-        (null, _) => const Center(child: CircularProgressIndicator()),
+        (null, _) => const Center(child: IkProgress()),
         (final d?, _) => _form(d),
       },
     );
@@ -183,51 +180,49 @@ class _ListingDraftScreenState extends ConsumerState<ListingDraftScreen> {
           const SizedBox(height: 12),
           _Notice(
             color: c.riskLow,
-            icon: LucideIcons.circleCheckBig,
+            icon: FLucideIcons.circleCheckBig,
             text: d.status == ListingDraftStatus.published ? 'Draf ini sudah dipasang ke marketplace.' : 'Draf ini sudah dibuang.',
           ),
         ],
         const SizedBox(height: 12),
-        TextField(
-          controller: _title,
+        FTextField(
+          control: .managed(controller: _title),
           readOnly: readOnly,
           maxLength: 120,
-          decoration: const InputDecoration(labelText: 'Judul produk'),
+          label: const Text('Judul produk'),
         ),
-        TextField(
-          controller: _description,
+        const SizedBox(height: 12),
+        FTextField(
+          control: .managed(controller: _description),
           readOnly: readOnly,
           minLines: 4,
           maxLines: 10,
           maxLength: 2000,
-          decoration: const InputDecoration(
-            labelText: 'Deskripsi',
-            helperText: 'Periksa lagi: pastikan bahan dan ukurannya benar.',
-          ),
+          label: const Text('Deskripsi'),
+          description: const Text('Periksa lagi: pastikan bahan dan ukurannya benar.'),
         ),
         const SizedBox(height: 8),
         Text('Kategori: ${d.category}', style: TextStyle(fontSize: 14, color: c.textSecondary)),
         const SizedBox(height: 16),
-        TextField(
-          controller: _price,
+        FTextField(
+          control: .managed(controller: _price),
           readOnly: readOnly,
           keyboardType: TextInputType.number,
           inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(10)],
-          decoration: InputDecoration(
-            labelText: 'Harga jual (Rp)',
-            helperText: switch (range) {
-              (final min?, final max?) => 'Saran ${formatRupiah(min)}–${formatRupiah(max)}${d.trendSource == null ? '' : ' (${d.trendSource})'}',
-              _ => 'Belum ada data harga; isi sesuai hitunganmu.',
-            },
-          ),
+          label: const Text('Harga jual (Rp)'),
+          description: Text(switch (range) {
+            (final min?, final max?) => 'Saran ${formatRupiah(min)}–${formatRupiah(max)}${d.trendSource == null ? '' : ' (${d.trendSource})'}',
+            _ => 'Belum ada data harga; isi sesuai hitunganmu.',
+          }),
         ),
         const SizedBox(height: 12),
-        TextField(
-          controller: _stock,
+        FTextField(
+          control: .managed(controller: _stock),
           readOnly: readOnly,
           keyboardType: TextInputType.number,
           inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(6)],
-          decoration: const InputDecoration(labelText: 'Stok awal', helperText: 'Jumlah barang yang sudah siap dijual.'),
+          label: const Text('Stok awal'),
+          description: const Text('Jumlah barang yang sudah siap dijual.'),
         ),
         const SizedBox(height: 20),
         Text('Pasang di marketplace mana?', style: Theme.of(context).textTheme.titleMedium),
@@ -248,7 +243,7 @@ class _ListingDraftScreenState extends ConsumerState<ListingDraftScreen> {
         ),
         if (_error case final error?) ...[
           const SizedBox(height: 12),
-          _Notice(color: c.riskHigh, icon: LucideIcons.circleX, text: error),
+          _Notice(color: c.riskHigh, icon: FLucideIcons.circleX, text: error),
         ],
         if (d.editable) ...[
           const SizedBox(height: 20),
@@ -256,10 +251,10 @@ class _ListingDraftScreenState extends ConsumerState<ListingDraftScreen> {
           const SizedBox(height: 8),
           SizedBox(
             width: double.infinity,
-            child: FilledButton.icon(
+            child: IkButton(
               onPressed: missing == null && !_busy ? _publish : null,
-              icon: const Icon(LucideIcons.store),
-              label: Text(_busy ? 'Memproses...' : 'Pasang ke marketplace'),
+              icon: FLucideIcons.store,
+              child: Text(_busy ? 'Memproses...' : 'Pasang ke marketplace'),
             ),
           ),
           const SizedBox(height: 4),
@@ -270,9 +265,9 @@ class _ListingDraftScreenState extends ConsumerState<ListingDraftScreen> {
           const SizedBox(height: 12),
           Row(
             children: [
-              Expanded(child: OutlinedButton(onPressed: _busy ? null : _save, child: const Text('Simpan draf'))),
+              Expanded(child: IkButton(variant: IkButtonVariant.outline, onPressed: _busy ? null : _save, child: const Text('Simpan draf'))),
               const SizedBox(width: 8),
-              Expanded(child: TextButton(onPressed: _busy ? null : _discard, child: const Text('Buang draf'))),
+              Expanded(child: IkButton(variant: IkButtonVariant.ghost, onPressed: _busy ? null : _discard, child: const Text('Buang draf'))),
             ],
           ),
         ],

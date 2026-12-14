@@ -59,9 +59,24 @@ void main() {
         expect(contrast(c.primary, c.tint(c.primary)), greaterThanOrEqualTo(3));
       });
 
-      test('titik warna chip marketplace terlihat (≥3) di atas surface', () {
-        for (final dot in [c.shopee, c.tokopedia, c.tiktokShop]) {
-          expect(contrast(dot, c.surface), greaterThanOrEqualTo(3));
+      test('titik chip & seri grafik terlihat (≥3) di atas surface dan bg', () {
+        for (final dot in [c.seriesShopee, c.seriesTokopedia, c.seriesTiktok, c.seriesTotal, c.forecast]) {
+          expect(contrast(dot, c.surface), greaterThanOrEqualTo(3), reason: dot.toString());
+          expect(contrast(dot, c.bg), greaterThanOrEqualTo(3), reason: dot.toString());
+        }
+      });
+
+      test('label "Perkiraan" & indikator naik/turun lolos AA sebagai teks', () {
+        for (final fg in [c.forecast, c.positive, c.negative]) {
+          expect(contrast(fg, c.surface), greaterThanOrEqualTo(4.5), reason: fg.toString());
+        }
+      });
+
+      test('seri marketplace berbeda satu sama lain dan tidak memakai warna risiko', () {
+        final series = {c.seriesShopee, c.seriesTokopedia, c.seriesTiktok, c.seriesTotal, c.forecast};
+        expect(series, hasLength(5));
+        for (final risk in [c.riskLow, c.riskMedium, c.riskHigh]) {
+          expect(series.contains(risk), isFalse);
         }
       });
     });

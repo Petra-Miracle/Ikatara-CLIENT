@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:forui/assets.dart';
 
 import '../../../../../app/theme.dart';
 import '../../../../../core/utils/format.dart';
@@ -17,7 +17,7 @@ class TopProductsCard extends StatelessWidget {
     return CardFrame(
       data: data,
       title: 'Produk terlaris · ${data.scopeLabel}',
-      icon: LucideIcons.trophy,
+      icon: FLucideIcons.trophy,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -48,7 +48,7 @@ class TopProductsCard extends StatelessWidget {
                           const SizedBox(height: 4),
                           Row(
                             children: [
-                              Icon(LucideIcons.triangleAlert, size: 14, color: c.riskMedium),
+                              Icon(FLucideIcons.triangleAlert, size: 14, color: c.riskMedium),
                               const SizedBox(width: 4),
                               Text('Stok tinggal ${item.lowStock}', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: c.riskMedium)),
                             ],

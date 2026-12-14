@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:forui/assets.dart';
 
 import '../../../../../app/theme.dart';
 import '../../../../../core/utils/format.dart';
@@ -7,6 +7,7 @@ import '../../../../../core/widgets/data_badges.dart';
 import '../../../../../core/widgets/marketplace_chip.dart';
 import '../../../data/chat_models.dart';
 import 'card_frame.dart';
+import '../../../../../core/widgets/ik_ui.dart';
 
 /// Kartu tren yang bisa digeser horizontal (AGENTS.md §4 Alur 3).
 /// Setiap kartu WAJIB menampilkan sumber + tanggal cek.
@@ -51,7 +52,7 @@ class _TrendTile extends StatelessWidget {
     return CardFrame(
       data: card,
       title: item.title,
-      icon: LucideIcons.trendingUp,
+      icon: FLucideIcons.trendingUp,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -65,7 +66,7 @@ class _TrendTile extends StatelessWidget {
           const SizedBox(height: 8),
           SizedBox(
             width: double.infinity,
-            child: OutlinedButton(
+            child: IkButton(variant: IkButtonVariant.outline,
               onPressed: onCreateDraft == null ? null : () => onCreateDraft!(item),
               child: const Text('Buatkan draf produk'),
             ),
@@ -91,7 +92,7 @@ class ForecastCard extends StatelessWidget {
     return CardFrame(
       data: data,
       title: data.productName,
-      icon: LucideIcons.packageOpen,
+      icon: FLucideIcons.packageOpen,
       trailingBadges: const [EstimateBadge()],
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -111,9 +112,9 @@ class ForecastCard extends StatelessWidget {
             child: Text(data.suggestion, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
           ),
           const SizedBox(height: 12),
-          SizedBox(width: double.infinity, child: FilledButton(onPressed: onSavePlan == null ? null : () => onSavePlan!(data), child: const Text('Simpan rencana produksi'))),
+          SizedBox(width: double.infinity, child: IkButton(onPressed: onSavePlan == null ? null : () => onSavePlan!(data), child: const Text('Simpan rencana produksi'))),
           const SizedBox(height: 8),
-          SizedBox(width: double.infinity, child: OutlinedButton(onPressed: onPreorder == null ? null : () => onPreorder!(data), child: const Text('Tandai pre-order di marketplace'))),
+          SizedBox(width: double.infinity, child: IkButton(variant: IkButtonVariant.outline, onPressed: onPreorder == null ? null : () => onPreorder!(data), child: const Text('Tandai pre-order di marketplace'))),
         ],
       ),
     );
@@ -198,7 +199,7 @@ class _AlertRow extends StatelessWidget {
                 ),
                 PopupMenuButton<bool>(
                   tooltip: 'Pilihan lain',
-                  icon: Icon(LucideIcons.ellipsisVertical, size: 18, color: c.textSecondary),
+                  icon: Icon(FLucideIcons.ellipsisVertical, size: 18, color: c.textSecondary),
                   onSelected: (mute) {
                     final cb = mute ? onMute : onAction;
                     if (cb != null) cb(alert);
@@ -226,9 +227,9 @@ class ProactiveAlertsCard extends StatelessWidget {
   final ValueChanged<ProactiveAlertItem>? onMute;
 
   static IconData iconFor(ProactiveAlertKind k) => switch (k) {
-        ProactiveAlertKind.shippingDeadline => LucideIcons.clock,
-        ProactiveAlertKind.lowStock => LucideIcons.package,
-        ProactiveAlertKind.salesAnomaly => LucideIcons.trendingDown,
+        ProactiveAlertKind.shippingDeadline => FLucideIcons.clock,
+        ProactiveAlertKind.lowStock => FLucideIcons.package,
+        ProactiveAlertKind.salesAnomaly => FLucideIcons.trendingDown,
       };
 
   @override

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:forui/assets.dart';
 
 import '../../../app/routes.dart';
 import '../../../app/theme.dart';
@@ -10,6 +10,7 @@ import '../../../core/widgets/data_badges.dart';
 import '../../../core/widgets/marketplace_chip.dart';
 import '../../../core/widgets/state_views.dart';
 import '../data/account_repository.dart';
+import '../../../core/widgets/ik_ui.dart';
 
 /// Toko terhubung per marketplace + mode koneksinya (AGENTS.md §2.4).
 class StoresScreen extends ConsumerWidget {
@@ -27,7 +28,7 @@ class StoresScreen extends ConsumerWidget {
           children: [
             switch (stores) {
               AsyncData(:final value) when value == null || value.stores.isEmpty => const EmptyState(
-                  icon: LucideIcons.store,
+                  icon: FLucideIcons.store,
                   title: 'Belum ada toko',
                   subtitle: 'Toko Shopee, Tokopedia, dan TikTok Shop milikmu akan tampil di sini.',
                 ),
@@ -39,7 +40,7 @@ class StoresScreen extends ConsumerWidget {
                   subtitle: error is ApiException ? error.message : 'Coba lagi sebentar lagi.',
                   onRetry: () => ref.invalidate(storesProvider),
                 ),
-              _ => const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator())),
+              _ => const Padding(padding: EdgeInsets.all(24), child: Center(child: IkProgress())),
             },
             const SizedBox(height: 8),
             Text(
@@ -49,10 +50,10 @@ class StoresScreen extends ConsumerWidget {
             const SizedBox(height: 8),
             Align(
               alignment: Alignment.centerLeft,
-              child: OutlinedButton.icon(
+              child: IkButton(variant: IkButtonVariant.outline,
                 onPressed: () => context.push(AppRoutes.imports),
-                icon: const Icon(LucideIcons.fileSpreadsheet, size: 18),
-                label: const Text('Unggah laporan'),
+                icon: FLucideIcons.fileSpreadsheet,
+                child: const Text('Unggah laporan'),
               ),
             ),
           ],
@@ -107,7 +108,7 @@ class _StoreTile extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(canAct ? LucideIcons.circleCheckBig : LucideIcons.info, size: 16, color: canAct ? c.riskLow : c.textSecondary),
+              Icon(canAct ? FLucideIcons.circleCheckBig : FLucideIcons.info, size: 16, color: canAct ? c.riskLow : c.textSecondary),
               const SizedBox(width: 6),
               Expanded(child: Text(modeText, style: TextStyle(fontSize: 14, color: c.textSecondary))),
             ],

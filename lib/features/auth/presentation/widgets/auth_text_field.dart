@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:forui/forui.dart';
 
 import '../../../../app/theme.dart';
 
@@ -47,12 +47,25 @@ class _AuthTextFieldState extends State<AuthTextField> {
   @override
   Widget build(BuildContext context) {
     final c = context.ikatera;
-    OutlineInputBorder border(Color color, [double width = 1]) => OutlineInputBorder(
-          borderRadius: BorderRadius.circular(AppRadius.m),
-          borderSide: color == Colors.transparent ? BorderSide.none : BorderSide(color: color, width: width),
-        );
-    return TextFormField(
-      controller: widget.controller,
+    OutlineInputBorder border(Color? color, [double width = 1]) => OutlineInputBorder(
+      borderRadius: BorderRadius.circular(AppRadius.m),
+      borderSide: color == null ? BorderSide.none : BorderSide(color: color, width: width),
+    );
+    return FTextFormField(
+      control: .managed(controller: widget.controller),
+      // Gaya "filled": latar abu, tanpa garis; fokus = garis primary 2,
+      // error = garis merah (sama seperti tampilan sebelumnya).
+      style: .delta(
+        color: .delta([.all(c.surfaceMuted)]),
+        border: .delta([
+          .all(border(null)),
+          .exact({.focused}, border(c.primary, 2)),
+          .exact({.error}, border(c.riskHigh)),
+          .exact({.error.and(.focused)}, border(c.riskHigh, 2)),
+        ]),
+        contentPadding: .value(const EdgeInsets.symmetric(horizontal: 4, vertical: 16)),
+      ),
+      label: Text(widget.label),
       focusNode: widget.focusNode,
       enabled: widget.enabled,
       obscureText: widget.password && _obscure,
@@ -62,35 +75,23 @@ class _AuthTextFieldState extends State<AuthTextField> {
       textInputAction: widget.textInputAction,
       autofillHints: widget.autofillHints,
       maxLength: widget.maxLength,
-      onFieldSubmitted: widget.onSubmitted,
+      counterBuilder: (_, _, _, _) => null,
+      onSubmit: widget.onSubmitted,
       validator: widget.validator,
       autovalidateMode: AutovalidateMode.onUnfocus,
-      style: TextStyle(fontSize: 16, color: c.textPrimary),
-      decoration: InputDecoration(
-        labelText: widget.label,
-        labelStyle: TextStyle(fontSize: 15, color: c.textSecondary),
-        floatingLabelStyle: TextStyle(fontSize: 14, color: c.textSecondary),
-        filled: true,
-        fillColor: c.surfaceMuted,
-        counterText: '',
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
-        prefixIcon: Icon(widget.icon, size: 20, color: c.textSecondary, semanticLabel: null),
-        suffixIcon: widget.password
-            ? IconButton(
-                tooltip: _obscure ? 'Tampilkan kata sandi' : 'Sembunyikan kata sandi',
-                icon: Icon(_obscure ? LucideIcons.eye : LucideIcons.eyeOff, size: 20, color: c.textSecondary),
-                onPressed: () => setState(() => _obscure = !_obscure),
-              )
-            : null,
-        errorStyle: TextStyle(fontSize: 14, color: c.riskHigh),
-        errorMaxLines: 2,
-        border: border(Colors.transparent),
-        enabledBorder: border(Colors.transparent),
-        disabledBorder: border(Colors.transparent),
-        focusedBorder: border(c.primary, 2),
-        errorBorder: border(c.riskHigh),
-        focusedErrorBorder: border(c.riskHigh, 2),
+      clearable: (_) => false,
+      prefixBuilder: (context, style, variants) => Padding(
+        padding: const EdgeInsetsDirectional.only(start: 14, end: 8),
+        child: Icon(widget.icon, size: 20, color: c.textSecondary),
       ),
+      suffixBuilder: widget.password
+          // IconButton Material dipakai karena butuh tooltip + target 48dp.
+          ? (context, style, variants) => IconButton(
+              tooltip: _obscure ? 'Tampilkan kata sandi' : 'Sembunyikan kata sandi',
+              icon: Icon(_obscure ? FLucideIcons.eye : FLucideIcons.eyeOff, size: 20, color: c.textSecondary),
+              onPressed: () => setState(() => _obscure = !_obscure),
+            )
+          : null,
     );
   }
 }

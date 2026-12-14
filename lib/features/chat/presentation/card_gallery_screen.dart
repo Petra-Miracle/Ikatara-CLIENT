@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:forui/forui.dart';
 
 import '../../../app/theme_mode.dart';
 import '../application/chat_controller.dart';
@@ -21,15 +22,16 @@ class CardGalleryScreen extends ConsumerWidget {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          SwitchListTile(
-            title: const Text('Mode gelap'),
+          FSwitch(
+            label: const Text('Mode gelap'),
             value: dark,
-            onChanged: (v) => ref.read(themeModeProvider.notifier).set(v ? ThemeMode.dark : ThemeMode.light),
+            onChange: (v) => ref.read(themeModeProvider.notifier).set(v ? ThemeMode.dark : ThemeMode.light),
           ),
-          SwitchListTile(
-            title: const Text('Simulasikan offline'),
+          const SizedBox(height: 12),
+          FSwitch(
+            label: const Text('Simulasikan offline'),
             value: offline,
-            onChanged: (v) => ref.read(offlineProvider.notifier).set(v),
+            onChange: (v) => ref.read(offlineProvider.notifier).set(v),
           ),
           if (offline) const OfflineBanner(),
           for (final card in DemoFixtures.allCards()) ...[

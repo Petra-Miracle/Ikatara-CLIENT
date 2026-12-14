@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:forui/assets.dart';
 
 import '../../../app/theme.dart';
 import '../../../core/network/api_exception.dart';
@@ -9,6 +9,7 @@ import '../../../core/widgets/marketplace_chip.dart';
 import '../../../core/widgets/state_views.dart';
 import '../application/activity_controller.dart';
 import '../data/activity_repository.dart';
+import '../../../core/widgets/ik_ui.dart';
 
 /// Riwayat aktivitas (AGENTS.md §15 langkah 7): aksi otomatis vs disetujui vs
 /// ditolak, semuanya tercatat. Label selalu teks + ikon, bukan warna saja.
@@ -47,7 +48,7 @@ class ActivityLogScreen extends ConsumerWidget {
             const SizedBox(height: 12),
             switch (activity) {
               AsyncData(:final value) when value.items.isEmpty => const EmptyState(
-                  icon: LucideIcons.history,
+                  icon: FLucideIcons.history,
                   title: 'Belum ada aktivitas',
                   subtitle: 'Aksi Ikatera, yang otomatis maupun yang kamu setujui, akan tercatat di sini.',
                 ),
@@ -57,14 +58,14 @@ class ActivityLogScreen extends ConsumerWidget {
                     if (value.hasMore)
                       SizedBox(
                         width: double.infinity,
-                        child: OutlinedButton(
+                        child: IkButton(
+                          variant: IkButtonVariant.outline,
+                          loading: value.loadingMore,
                           onPressed: value.loadingMore
                               ? null
                               : () => controller.loadMore().catchError((Object e) {
                                     if (context.mounted) {
-                                      ScaffoldMessenger.of(context).showSnackBar(
-                                        SnackBar(content: Text(e is ApiException ? e.message : 'Belum bisa memuat. Coba lagi.')),
-                                      );
+                                      showIkToast(context, e is ApiException ? e.message : 'Belum bisa memuat. Coba lagi.', error: true);
                                     }
                                   }),
                           child: Text(value.loadingMore ? 'Memuat...' : 'Muat lagi'),
@@ -77,7 +78,7 @@ class ActivityLogScreen extends ConsumerWidget {
                   subtitle: error is ApiException ? error.message : 'Coba lagi sebentar lagi.',
                   onRetry: () => ref.invalidate(activityProvider),
                 ),
-              _ => const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator())),
+              _ => const Padding(padding: EdgeInsets.all(24), child: Center(child: IkProgress())),
             },
           ],
         ),
@@ -88,14 +89,14 @@ class ActivityLogScreen extends ConsumerWidget {
 
 /// Ikon, warna, dan label per keputusan.
 (IconData, Color, String) decisionStyle(ActivityDecision d, IkateraColors c, {required bool byAgent}) => switch (d) {
-      ActivityDecision.autoByRule => (LucideIcons.circleCheckBig, c.riskLow, 'Otomatis sesuai aturanmu'),
-      ActivityDecision.approvedBySeller => (LucideIcons.thumbsUp, c.primary, 'Kamu setujui'),
-      ActivityDecision.rejectedBySeller => (LucideIcons.circleX, c.textSecondary, 'Kamu tolak'),
-      ActivityDecision.blockedByRule => (LucideIcons.shieldAlert, c.riskHigh, 'Ditolak aturan toko'),
-      ActivityDecision.notRequired => (LucideIcons.bot, c.secondary, 'Dikerjakan Ikatera'),
+      ActivityDecision.autoByRule => (FLucideIcons.circleCheckBig, c.riskLow, 'Otomatis sesuai aturanmu'),
+      ActivityDecision.approvedBySeller => (FLucideIcons.thumbsUp, c.primary, 'Kamu setujui'),
+      ActivityDecision.rejectedBySeller => (FLucideIcons.circleX, c.textSecondary, 'Kamu tolak'),
+      ActivityDecision.blockedByRule => (FLucideIcons.shieldAlert, c.riskHigh, 'Ditolak aturan toko'),
+      ActivityDecision.notRequired => (FLucideIcons.bot, c.secondary, 'Dikerjakan Ikatera'),
       ActivityDecision.none => byAgent
-          ? (LucideIcons.bot, c.secondary, 'Dikerjakan Ikatera')
-          : (LucideIcons.user, c.textSecondary, 'Kamu'),
+          ? (FLucideIcons.bot, c.secondary, 'Dikerjakan Ikatera')
+          : (FLucideIcons.user, c.textSecondary, 'Kamu'),
     };
 
 class _ActivityTile extends StatelessWidget {

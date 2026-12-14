@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ikatara/app/theme/forui_scope.dart';
 import 'package:ikatara/app/theme.dart';
 import 'package:ikatara/core/network/api_exception.dart';
 import 'package:ikatara/features/auth/application/session_controller.dart';
@@ -88,7 +89,7 @@ void main() {
       await container.read(sessionProvider.future);
       await tester.pumpWidget(UncontrolledProviderScope(
         container: container,
-        child: MaterialApp(theme: AppTheme.light(), home: const ChatScreen()),
+        child: MaterialApp(builder: ikateraAppBuilder, theme: AppTheme.light(), home: const ChatScreen()),
       ));
       await tester.pumpAndSettle();
       return (container, fakes);
@@ -165,7 +166,7 @@ void main() {
       await container.read(sessionProvider.future);
       await tester.pumpWidget(UncontrolledProviderScope(
         container: container,
-        child: MaterialApp(theme: AppTheme.light(), home: const ProductionScreen()),
+        child: MaterialApp(builder: ikateraAppBuilder, theme: AppTheme.light(), home: const ProductionScreen()),
       ));
       await tester.pumpAndSettle();
       return fakes;
@@ -213,7 +214,7 @@ void main() {
       final fakes = Fakes()..production.plans.add(latePlan);
       await tester.pumpWidget(ProviderScope(
         overrides: fakes.overrides,
-        child: MaterialApp(theme: AppTheme.dark(), home: const ProductionScreen()),
+        child: MaterialApp(builder: ikateraAppBuilder, theme: AppTheme.dark(), home: const ProductionScreen()),
       ));
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);

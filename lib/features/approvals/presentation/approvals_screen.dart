@@ -8,6 +8,7 @@ import '../../../core/widgets/state_views.dart';
 import '../../chat/application/chat_controller.dart';
 import '../../chat/data/chat_models.dart';
 import '../application/approvals_controller.dart';
+import '../../../core/widgets/ik_ui.dart';
 
 /// Antrean persetujuan: semua usulan aksi yang masih menunggu keputusan.
 class ApprovalsScreen extends ConsumerStatefulWidget {
@@ -20,9 +21,7 @@ class ApprovalsScreen extends ConsumerStatefulWidget {
 class _ApprovalsScreenState extends ConsumerState<ApprovalsScreen> {
   final _busy = <String>{};
 
-  void _toast(String text) => ScaffoldMessenger.of(context)
-    ..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(content: Text(text)));
+  void _toast(String text) => showIkToast(context, text);
 
   Future<void> _decide(ApprovalCardData card, {required bool approved}) async {
     if (!_busy.add(card.id)) return;
@@ -89,7 +88,7 @@ class _ApprovalsScreenState extends ConsumerState<ApprovalsScreen> {
                 ),
               ],
             ),
-          _ => const Center(child: CircularProgressIndicator()),
+          _ => const Center(child: IkProgress()),
         },
       ),
     );

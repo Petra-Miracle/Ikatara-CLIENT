@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:forui/forui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ikatara/core/widgets/ik_ui.dart';
+import 'package:ikatara/app/theme/forui_scope.dart';
 import 'package:ikatara/app/theme.dart';
 import 'package:ikatara/core/marketplace.dart';
 import 'package:ikatara/core/network/api_exception.dart';
@@ -100,7 +103,7 @@ void main() {
       await container.read(sessionProvider.future);
       await tester.pumpWidget(UncontrolledProviderScope(
         container: container,
-        child: MaterialApp(theme: AppTheme.light(), home: const ChatScreen()),
+        child: MaterialApp(builder: ikateraAppBuilder, theme: AppTheme.light(), home: const ChatScreen()),
       ));
       await tester.pumpAndSettle();
       return fakes;
@@ -138,15 +141,15 @@ void main() {
 
       expect(find.text('Dibuat dengan bantuan AI'), findsOneWidget);
       expect(find.textContaining('Saran Rp250.000–Rp450.000 (Observasi tim (sintetis))'), findsOneWidget);
-      final publish = find.widgetWithText(FilledButton, 'Pasang ke marketplace');
-      expect(tester.widget<FilledButton>(publish).onPressed, isNull);
+      final publish = find.widgetWithText(IkButton, 'Pasang ke marketplace');
+      expect(tester.widget<IkButton>(publish).onPressed, isNull);
       expect(find.text('Isi harga jual.'), findsOneWidget);
 
-      await tester.enterText(find.widgetWithText(TextField, 'Harga jual (Rp)'), '300000');
-      await tester.enterText(find.widgetWithText(TextField, 'Stok awal'), '4');
+      await tester.enterText(find.widgetWithText(FTextField, 'Harga jual (Rp)'), '300000');
+      await tester.enterText(find.widgetWithText(FTextField, 'Stok awal'), '4');
       await tester.tap(find.text('Shopee'));
       await tester.pumpAndSettle();
-      expect(tester.widget<FilledButton>(publish).onPressed, isNotNull);
+      expect(tester.widget<IkButton>(publish).onPressed, isNotNull);
 
       fakes.chat.replies.add(reply([agentCard('approval', approvalPayload, text: 'Ini usulan pemasangannya.')], waitingApproval: true));
       await tester.ensureVisible(publish);
@@ -186,7 +189,7 @@ void main() {
       await tester.ensureVisible(find.text('Buang draf'));
       await tester.tap(find.text('Buang draf'));
       await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(FilledButton, 'Buang'));
+      await tester.tap(find.widgetWithText(IkButton, 'Buang'));
       await tester.pumpAndSettle();
       expect(fakes.drafts.discarded, ['d1']);
       expect(find.text('Draf produk'), findsNothing);

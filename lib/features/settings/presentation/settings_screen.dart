@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:forui/forui.dart';
 
 import '../../../app/theme_mode.dart';
 import '../../../core/network/health.dart';
 import '../../auth/application/session_controller.dart';
+import '../../../core/widgets/ik_ui.dart';
 
 /// Pengaturan: tema, status server, dan akun.
 class SettingsScreen extends ConsumerWidget {
@@ -21,43 +22,56 @@ class SettingsScreen extends ConsumerWidget {
         children: [
           Text('Tampilan', style: Theme.of(context).textTheme.titleSmall),
           const SizedBox(height: 8),
-          SegmentedButton<ThemeMode>(
-            segments: const [
-              ButtonSegment(value: ThemeMode.system, label: Text('Ikuti HP')),
-              ButtonSegment(value: ThemeMode.light, label: Text('Terang'), icon: Icon(LucideIcons.sun)),
-              ButtonSegment(value: ThemeMode.dark, label: Text('Gelap'), icon: Icon(LucideIcons.moon)),
-            ],
-            selected: {mode},
-            onSelectionChanged: (s) => ref.read(themeModeProvider.notifier).set(s.first),
-          ),
+          // Pilihan tema = FRadio Forui, satu baris per pilihan (target sentuh ≥48dp).
+          for (final (value, label) in const [
+            (ThemeMode.system, 'Ikuti HP'),
+            (ThemeMode.light, 'Terang'),
+            (ThemeMode.dark, 'Gelap'),
+          ])
+            ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: IkButton.minHeight),
+              child: Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: Semantics(
+                  inMutuallyExclusiveGroup: true,
+                  child: FRadio(
+                    value: mode == value,
+                    label: Text(label),
+                    onChange: (_) => ref.read(themeModeProvider.notifier).set(value),
+                  ),
+                ),
+              ),
+            ),
           const SizedBox(height: 24),
           Text('Server', style: Theme.of(context).textTheme.titleSmall),
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            leading: const Icon(LucideIcons.server),
+          const SizedBox(height: 8),
+          FTile(
+            prefix: const Icon(FLucideIcons.server),
             title: Text(switch (health) {
               AsyncData(value: true) => 'Tersambung',
               AsyncData() || AsyncError() => 'Tidak tersambung',
               _ => 'Memeriksa...',
             }),
-            trailing: IconButton(
+            suffix: IconButton(
               tooltip: 'Periksa ulang',
-              icon: const Icon(LucideIcons.refreshCw),
+              icon: const Icon(FLucideIcons.refreshCw),
               onPressed: () => ref.invalidate(serverHealthProvider),
             ),
           ),
           const SizedBox(height: 24),
           Text('Akun', style: Theme.of(context).textTheme.titleSmall),
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            leading: const Icon(LucideIcons.circleUser),
+          const SizedBox(height: 8),
+          FTile(
+            prefix: const Icon(FLucideIcons.circleUser),
             title: Text(ref.watch(currentUserProvider)?.name ?? '-'),
             subtitle: Text(ref.watch(currentUserProvider)?.email ?? ''),
           ),
-          OutlinedButton.icon(
+          const SizedBox(height: 12),
+          IkButton(
+            variant: IkButtonVariant.outline,
             onPressed: () => ref.read(sessionProvider.notifier).logout(),
-            icon: const Icon(LucideIcons.logOut),
-            label: const Text('Keluar'),
+            icon: FLucideIcons.logOut,
+            child: const Text('Keluar'),
           ),
         ],
       ),

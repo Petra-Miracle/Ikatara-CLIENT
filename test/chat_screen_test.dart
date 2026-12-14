@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ikatara/core/widgets/ik_ui.dart';
+import 'package:ikatara/app/theme/forui_scope.dart';
 import 'package:ikatara/app/theme.dart';
 import 'package:ikatara/core/network/api_exception.dart';
 import 'package:ikatara/features/auth/application/session_controller.dart';
@@ -22,7 +24,7 @@ void main() {
     await container.read(sessionProvider.future);
     await tester.pumpWidget(UncontrolledProviderScope(
       container: container,
-      child: MaterialApp(theme: dark ? AppTheme.dark() : AppTheme.light(), home: const ChatScreen()),
+      child: MaterialApp(builder: ikateraAppBuilder, theme: dark ? AppTheme.dark() : AppTheme.light(), home: const ChatScreen()),
     ));
     await tester.pump();
     return (container, fakes);
@@ -88,7 +90,7 @@ void main() {
 
     await tester.scrollUntilVisible(find.text('Ada sebagian'), 200, scrollable: chatList);
     expect(find.textContaining('Stok tercatat 3'), findsWidgets);
-    await tester.tap(find.widgetWithText(FilledButton, 'Ada'));
+    await tester.tap(find.widgetWithText(IkButton, 'Ada'));
     await tester.pumpAndSettle();
     // Lewat endpoint jawaban stok, bukan pesan bebas ke agen.
     expect(fakes.chat.sent, isEmpty);
@@ -213,7 +215,7 @@ void main() {
     ]));
     await container.read(chatControllerProvider.notifier).send('/ikatera@shopee/tenun');
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(OutlinedButton, 'TenunMamaRia'));
+    await tester.tap(find.widgetWithText(IkButton, 'TenunMamaRia'));
     await tester.pumpAndSettle();
     expect(fakes.chat.sent.last, '/ikatera@shopee/TenunMamaRia');
   });

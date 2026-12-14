@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:forui/assets.dart';
 
 import '../../../../../app/theme.dart';
 import '../../../../../core/utils/format.dart';
 import '../../../../../core/widgets/data_badges.dart';
 import '../../../data/chat_models.dart';
 import 'card_frame.dart';
+import '../../../../../core/widgets/ik_ui.dart';
 
 /// Aksi yang berjalan otomatis karena aturan toko; selalu dilaporkan
 /// dan bisa dibatalkan selama masih memungkinkan (AGENTS.md §4 Alur 7).
@@ -28,7 +29,7 @@ class AutoActionCard extends StatelessWidget {
           Text(data.text, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
           const SizedBox(height: 4),
           Text('Sesuai aturanmu: ${data.ruleLabel}', style: TextStyle(fontSize: 14, color: c.textSecondary)),
-          if (data.canUndo) TextButton(onPressed: onUndo, child: const Text('Batalkan')),
+          if (data.canUndo) IkButton(variant: IkButtonVariant.ghost, onPressed: onUndo, child: const Text('Batalkan')),
         ],
       ),
     );
@@ -53,14 +54,14 @@ class RuleBlockedCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              Icon(LucideIcons.ban, size: 18, color: c.riskHigh),
+              Icon(FLucideIcons.ban, size: 18, color: c.riskHigh),
               const SizedBox(width: 8),
               Text('Tidak saya jalankan', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: c.riskHigh)),
             ],
           ),
           const SizedBox(height: 6),
           Text(data.ruleText, style: const TextStyle(fontSize: 14)),
-          TextButton(onPressed: onEditRule, child: const Text('Ubah aturan')),
+          IkButton(variant: IkButtonVariant.ghost, onPressed: onEditRule, child: const Text('Ubah aturan')),
         ],
       ),
     );
@@ -81,7 +82,7 @@ class ListingDraftCard extends StatelessWidget {
     return CardFrame(
       data: data,
       title: 'Draf produk: ${data.title}',
-      icon: LucideIcons.squarePen,
+      icon: FLucideIcons.squarePen,
       trailingBadges: [if (data.aiGenerated) const AiContentBadge()],
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -101,7 +102,7 @@ class ListingDraftCard extends StatelessWidget {
             data.published ? 'Sudah dipasang ke marketplace.' : 'Belum dipasang ke marketplace.',
             style: TextStyle(fontSize: 14, color: c.textSecondary),
           ),
-          TextButton(
+          IkButton(variant: IkButtonVariant.ghost,
             onPressed: onEdit == null || data.draftId == null ? null : () => onEdit!(data),
             child: Text(data.published ? 'Lihat draf' : 'Cek & pasang'),
           ),

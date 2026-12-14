@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:forui/assets.dart';
 
 import '../../app/theme.dart';
 import '../utils/format.dart';
+import 'ik_ui.dart';
 
+/// Badge kecil = [IkBadge] (FBadge Forui) dengan ikon + label.
 class _SmallBadge extends StatelessWidget {
   const _SmallBadge({required this.icon, required this.label, required this.fg, this.semantics});
 
@@ -13,27 +15,7 @@ class _SmallBadge extends StatelessWidget {
   final String? semantics;
 
   @override
-  Widget build(BuildContext context) {
-    final c = context.ikatera;
-    return Semantics(
-      label: semantics ?? label,
-      excludeSemantics: true,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-        decoration: BoxDecoration(color: c.tint(fg), borderRadius: BorderRadius.circular(AppRadius.pill)),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, size: 14, color: fg),
-            const SizedBox(width: 6),
-            Flexible(
-              child: Text(label, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: fg)),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => IkBadge(icon: icon, label: label, fg: fg, semantics: semantics);
 }
 
 /// Penanda wajib untuk data dari simulator marketplace (AGENTS.md §2.2 butir 6).
@@ -42,7 +24,7 @@ class SimulationBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => _SmallBadge(
-        icon: LucideIcons.flaskConical,
+        icon: FLucideIcons.flaskConical,
         label: 'Mode simulasi',
         fg: context.ikatera.secondary,
         semantics: 'Mode simulasi: data contoh, bukan dari toko asli',
@@ -57,7 +39,7 @@ class ImportedDataBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => _SmallBadge(
-        icon: LucideIcons.fileSpreadsheet,
+        icon: FLucideIcons.fileSpreadsheet,
         label: 'Data impor · ${formatShortDate(uploadedAt)}',
         fg: context.ikatera.accentText,
       );
@@ -69,7 +51,7 @@ class AiContentBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => _SmallBadge(
-        icon: LucideIcons.bot,
+        icon: FLucideIcons.bot,
         label: 'Dibuat dengan bantuan AI',
         fg: context.ikatera.secondary,
       );
@@ -81,7 +63,7 @@ class AutoByRuleBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => _SmallBadge(
-        icon: LucideIcons.circleCheckBig,
+        icon: FLucideIcons.circleCheckBig,
         label: 'Otomatis sesuai aturanmu',
         fg: context.ikatera.riskLow,
       );
@@ -93,7 +75,7 @@ class EstimateBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => _SmallBadge(
-        icon: LucideIcons.hourglass,
+        icon: FLucideIcons.hourglass,
         label: 'Perkiraan',
         fg: context.ikatera.riskMedium,
       );

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:forui/forui.dart';
 
 import '../../../app/theme.dart';
 import '../../../core/network/api_exception.dart';
@@ -9,15 +9,14 @@ import '../../../core/utils/json.dart';
 import '../../../core/widgets/state_views.dart';
 import '../application/store_rules_controller.dart';
 import '../data/rules_repository.dart';
+import '../../../core/widgets/ik_ui.dart';
 
 /// Aturan toko & tingkat otonomi (AGENTS.md Alur 7). Hanya penjual yang bisa
 /// mengubahnya; agen hanya mematuhi.
 class StoreRulesScreen extends ConsumerWidget {
   const StoreRulesScreen({super.key});
 
-  static void _toast(BuildContext context, String text) => ScaffoldMessenger.of(context)
-    ..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(content: Text(text)));
+  static void _toast(BuildContext context, String text) => showIkToast(context, text);
 
   static Future<void> _guard(BuildContext context, Future<void> Function() action, {String? done}) async {
     try {
@@ -49,7 +48,7 @@ class StoreRulesScreen extends ConsumerWidget {
                 const SizedBox(height: 8),
                 if (value.rules.isEmpty)
                   const EmptyState(
-                    icon: LucideIcons.shieldCheck,
+                    icon: FLucideIcons.shieldCheck,
                     title: 'Belum ada aturan',
                     subtitle: 'Tambahkan batasan, misalnya harga minimum, supaya agen tidak melewatinya.',
                   )
@@ -68,46 +67,51 @@ class StoreRulesScreen extends ConsumerWidget {
             subtitle: error is ApiException ? error.message : 'Coba lagi sebentar lagi.',
             onRetry: () => ref.invalidate(storeRulesProvider),
           ),
-        _ => const Center(child: CircularProgressIndicator()),
+        _ => const Center(child: IkProgress()),
       },
     );
   }
 
   Future<void> _addRule(BuildContext context, WidgetRef ref) async {
-    final type = await showModalBottomSheet<RuleType>(
+    final type = await showIkSheet<RuleType>(
       context: context,
-      showDragHandle: true,
-      builder: (context) => SafeArea(
-        child: ListView(
-          shrinkWrap: true,
-          children: [
-            for (final t in RuleType.values)
-              ListTile(
+      builder: (context) => ListView(
+        shrinkWrap: true,
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+        children: [
+          Text('Pilih jenis aturan', style: Theme.of(context).textTheme.titleMedium),
+          const SizedBox(height: 8),
+          for (final t in RuleType.values)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: FTile(
                 title: Text(t.label),
-                subtitle: Text(t.hint, style: const TextStyle(fontSize: 14)),
-                onTap: () => Navigator.of(context).pop(t),
+                subtitle: Text(t.hint),
+                suffix: const Icon(FLucideIcons.chevronRight),
+                onPress: () => Navigator.of(context).pop(t),
               ),
-          ],
-        ),
+            ),
+        ],
       ),
     );
     if (type == null || !context.mounted) return;
-    final params = await showDialog<Json>(context: context, builder: (_) => RuleFormDialog(type: type));
+    final params = await showIkDialogWith<Json>(
+      context: context,
+      builder: (_, animation) => RuleFormDialog(type: type, animation: animation),
+    );
     if (params == null || !context.mounted) return;
     await _guard(context, () => ref.read(storeRulesProvider.notifier).add(type, params), done: 'Aturan disimpan dan langsung berlaku.');
   }
 
   Future<void> _confirmDelete(BuildContext context, WidgetRef ref, StoreRule rule) async {
-    final ok = await showDialog<bool>(
+    final ok = await showIkDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Hapus aturan ini?'),
-        content: Text(rule.description),
-        actions: [
-          TextButton(onPressed: () => Navigator.of(context).pop(false), child: const Text('Batal')),
-          FilledButton(onPressed: () => Navigator.of(context).pop(true), child: const Text('Hapus')),
-        ],
-      ),
+      title: 'Hapus aturan ini?',
+      body: Text(rule.description),
+      actions: (dialog) => [
+        IkButton(variant: IkButtonVariant.ghost, onPressed: () => Navigator.of(dialog).pop(false), child: const Text('Batal')),
+        IkButton(variant: IkButtonVariant.destructive, onPressed: () => Navigator.of(dialog).pop(true), child: const Text('Hapus')),
+      ],
     );
     if (ok != true || !context.mounted) return;
     await _guard(context, () => ref.read(storeRulesProvider.notifier).remove(rule), done: 'Aturan dihapus.');
@@ -128,22 +132,25 @@ class _AutonomySection extends StatelessWidget {
       children: [
         Text('Seberapa bebas Ikatera bertindak?', style: Theme.of(context).textTheme.titleMedium),
         const SizedBox(height: 8),
+        // Pilihan berbentuk kartu: FRadio di dalam kartu yang seluruhnya bisa diketuk.
         for (final level in AutonomyLevel.values)
-          Semantics(
-            inMutuallyExclusiveGroup: true,
-            selected: level == selected,
-            child: Card(
-              margin: const EdgeInsets.only(bottom: 8),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(AppRadius.m),
-                side: BorderSide(color: level == selected ? c.primary : c.border, width: level == selected ? 2 : 1),
-              ),
-              child: ListTile(
-                minVerticalPadding: 12,
-                leading: Icon(level == selected ? LucideIcons.circleCheck : LucideIcons.circle, color: level == selected ? c.primary : c.textSecondary),
-                title: Text(level.label, style: const TextStyle(fontWeight: FontWeight.w700)),
-                subtitle: Text(level.description, style: TextStyle(fontSize: 14, color: c.textSecondary)),
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Semantics(
+              inMutuallyExclusiveGroup: true,
+              selected: level == selected,
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
                 onTap: () => onSelect(level),
+                child: IkCard(
+                  borderColor: level == selected ? c.primary : null,
+                  child: FRadio(
+                    value: level == selected,
+                    onChange: (_) => onSelect(level),
+                    label: Text(level.label, style: const TextStyle(fontWeight: FontWeight.w700)),
+                    description: Text(level.description, style: TextStyle(fontSize: 14, color: c.textSecondary)),
+                  ),
+                ),
               ),
             ),
           ),
@@ -151,7 +158,7 @@ class _AutonomySection extends StatelessWidget {
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Icon(LucideIcons.shieldAlert, size: 18, color: c.riskHigh),
+            Icon(FLucideIcons.shieldAlert, size: 18, color: c.riskHigh),
             const SizedBox(width: 8),
             Expanded(
               child: Text(
@@ -175,7 +182,7 @@ class _RulesHeader extends StatelessWidget {
   Widget build(BuildContext context) => Row(
         children: [
           Expanded(child: Text('Aturan yang wajib dipatuhi', style: Theme.of(context).textTheme.titleMedium)),
-          FilledButton.tonalIcon(onPressed: onAdd, icon: const Icon(LucideIcons.plus), label: const Text('Tambah')),
+          IkButton(variant: IkButtonVariant.secondary, onPressed: onAdd, icon: FLucideIcons.plus, child: const Text('Tambah')),
         ],
       );
 }
@@ -191,9 +198,9 @@ class _RuleTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.ikatera;
     final pendingProposal = rule.proposedByAgent && !rule.approved;
-    return Card(
-      margin: const EdgeInsets.only(bottom: 8),
-      child: Padding(
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: IkCard(
         padding: const EdgeInsets.fromLTRB(16, 8, 4, 8),
         child: Row(
           children: [
@@ -216,9 +223,13 @@ class _RuleTile extends StatelessWidget {
             ),
             Semantics(
               label: rule.description,
-              child: Switch(value: rule.active, onChanged: onToggle),
+              child: SizedBox(
+                width: IkButton.minHeight + 8,
+                height: IkButton.minHeight,
+                child: Center(child: FSwitch(value: rule.active, onChange: onToggle)),
+              ),
             ),
-            IconButton(tooltip: 'Hapus aturan', onPressed: onDelete, icon: const Icon(LucideIcons.trash2)),
+            IconButton(tooltip: 'Hapus aturan', onPressed: onDelete, icon: const Icon(FLucideIcons.trash2)),
           ],
         ),
       ),
@@ -228,9 +239,12 @@ class _RuleTile extends StatelessWidget {
 
 /// Form per template aturan. Mengembalikan `params` sesuai docs/api.md, null = batal.
 class RuleFormDialog extends StatefulWidget {
-  const RuleFormDialog({super.key, required this.type});
+  const RuleFormDialog({super.key, required this.type, this.animation});
 
   final RuleType type;
+
+  /// Animasi masuk/keluar dari `showIkDialogWith`.
+  final Animation<double>? animation;
 
   @override
   State<RuleFormDialog> createState() => _RuleFormDialogState();
@@ -275,22 +289,21 @@ class _RuleFormDialogState extends State<RuleFormDialog> {
   Widget build(BuildContext context) {
     final c = context.ikatera;
     final params = _params;
-    return AlertDialog(
-      title: Text(widget.type.label),
-      content: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(widget.type.hint, style: TextStyle(fontSize: 14, color: c.textSecondary)),
-            const SizedBox(height: 12),
-            ..._fields(),
-          ],
-        ),
+    return IkDialog(
+      animation: widget.animation,
+      title: widget.type.label,
+      body: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(widget.type.hint, style: TextStyle(fontSize: 14, color: c.textSecondary)),
+          const SizedBox(height: 12),
+          ..._fields(),
+        ],
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Batal')),
-        FilledButton(onPressed: params == null ? null : () => Navigator.of(context).pop(params), child: const Text('Simpan')),
+        IkButton(variant: IkButtonVariant.ghost, onPressed: () => Navigator.of(context).pop(), child: const Text('Batal')),
+        IkButton(onPressed: params == null ? null : () => Navigator.of(context).pop(params), child: const Text('Simpan')),
       ],
     );
   }
@@ -300,28 +313,30 @@ class _RuleFormDialogState extends State<RuleFormDialog> {
     switch (widget.type) {
       case RuleType.minPrice:
         return [
-          TextField(
-            controller: _category,
-            onChanged: (_) => setState(() {}),
-            decoration: const InputDecoration(labelText: 'Kategori (opsional)', hintText: 'mis. Tenun · kosong = semua produk'),
+          FTextField(
+            control: .managed(controller: _category, onChange: (_) => setState(() {})),
+            label: const Text('Kategori (opsional)'),
+            hint: 'mis. Tenun · kosong = semua produk',
           ),
           const SizedBox(height: 12),
-          TextField(
-            controller: _number,
-            onChanged: (_) => setState(() {}),
+          FTextField(
+            control: .managed(controller: _number, onChange: (_) => setState(() {})),
+            label: const Text('Harga minimum'),
             keyboardType: TextInputType.number,
             inputFormatters: digits,
-            decoration: const InputDecoration(labelText: 'Harga minimum', prefixText: 'Rp'),
+            prefixBuilder: (context, style, variants) =>
+                const Padding(padding: EdgeInsetsDirectional.only(start: 12, end: 4), child: Text('Rp')),
           ),
         ];
       case RuleType.maxPriceChangePct:
         return [
-          TextField(
-            controller: _number,
-            onChanged: (_) => setState(() {}),
+          FTextField(
+            control: .managed(controller: _number, onChange: (_) => setState(() {})),
+            label: const Text('Perubahan maksimal (1–100)'),
             keyboardType: TextInputType.number,
             inputFormatters: digits,
-            decoration: const InputDecoration(labelText: 'Perubahan maksimal (1–100)', suffixText: '%'),
+            suffixBuilder: (context, style, variants) =>
+                const Padding(padding: EdgeInsetsDirectional.only(start: 4, end: 12), child: Text('%')),
           ),
         ];
       case RuleType.autoAcceptOrderMaxQty:
@@ -330,7 +345,7 @@ class _RuleFormDialogState extends State<RuleFormDialog> {
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              IconButton.outlined(tooltip: 'Kurangi', onPressed: _qty > 1 ? () => setState(() => _qty--) : null, icon: const Icon(LucideIcons.minus)),
+              IconButton.outlined(tooltip: 'Kurangi', onPressed: _qty > 1 ? () => setState(() => _qty--) : null, icon: const Icon(FLucideIcons.minus)),
               SizedBox(
                 width: 72,
                 child: Semantics(
@@ -339,7 +354,7 @@ class _RuleFormDialogState extends State<RuleFormDialog> {
                   child: ExcludeSemantics(child: Text('$_qty', textAlign: TextAlign.center, style: Theme.of(context).textTheme.headlineSmall)),
                 ),
               ),
-              IconButton.outlined(tooltip: 'Tambah', onPressed: _qty < 100 ? () => setState(() => _qty++) : null, icon: const Icon(LucideIcons.plus)),
+              IconButton.outlined(tooltip: 'Tambah', onPressed: _qty < 100 ? () => setState(() => _qty++) : null, icon: const Icon(FLucideIcons.plus)),
             ],
           ),
           const SizedBox(height: 8),
@@ -350,28 +365,33 @@ class _RuleFormDialogState extends State<RuleFormDialog> {
         ];
       case RuleType.quietHours:
         return [
-          ListTile(
-            contentPadding: EdgeInsets.zero,
+          FTile(
             title: const Text('Mulai'),
-            trailing: Text(_hhmm(_start), style: const TextStyle(fontSize: 16)),
-            onTap: () => _pickTime(true),
+            suffix: Text(_hhmm(_start), style: const TextStyle(fontSize: 16)),
+            onPress: () => _pickTime(true),
           ),
-          ListTile(
-            contentPadding: EdgeInsets.zero,
+          const SizedBox(height: 8),
+          FTile(
             title: const Text('Selesai'),
-            trailing: Text(_hhmm(_end), style: const TextStyle(fontSize: 16)),
-            onTap: () => _pickTime(false),
+            suffix: Text(_hhmm(_end), style: const TextStyle(fontSize: 16)),
+            onPress: () => _pickTime(false),
           ),
+          const SizedBox(height: 8),
           Text('Waktu Indonesia Tengah (WITA).', style: TextStyle(fontSize: 14, color: context.ikatera.textSecondary)),
         ];
       case RuleType.neverAuto:
         return [
           for (final entry in neverAutoTools.entries)
-            CheckboxListTile(
-              contentPadding: EdgeInsets.zero,
-              value: _tools.contains(entry.key),
-              title: Text(entry.value),
-              onChanged: (v) => setState(() => v == true ? _tools.add(entry.key) : _tools.remove(entry.key)),
+            ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: IkButton.minHeight),
+              child: Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: FCheckbox(
+                  value: _tools.contains(entry.key),
+                  label: Text(entry.value),
+                  onChange: (v) => setState(() => v ? _tools.add(entry.key) : _tools.remove(entry.key)),
+                ),
+              ),
             ),
         ];
     }

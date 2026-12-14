@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:forui/forui.dart';
 import 'package:ikatara/core/marketplace.dart';
 import 'package:ikatara/core/risk_level.dart';
 import 'package:ikatara/core/widgets/approval_card.dart';
+import 'package:ikatara/core/widgets/ik_ui.dart';
 
 import 'helpers.dart';
 
@@ -49,7 +51,7 @@ void main() {
     await tester.tap(find.text('Setujui'));
     await tester.pumpAndSettle();
     expect(approved, 1);
-    expect(find.byType(AlertDialog), findsNothing);
+    expect(find.byType(FDialog), findsNothing);
   });
 
   testWidgets('HIGH: wajib dialog konfirmasi kedua berisi dampak; Batal tidak menyetujui', (tester) async {
@@ -58,9 +60,9 @@ void main() {
     await tester.tap(find.text('Setujui'));
     await tester.pumpAndSettle();
 
-    expect(find.byType(AlertDialog), findsOneWidget);
+    expect(find.byType(FDialog), findsOneWidget);
     expect(
-      find.descendant(of: find.byType(AlertDialog), matching: find.text('Stok Selendang Tenun Sumba 3 → 1 di semua toko.')),
+      find.descendant(of: find.byType(FDialog), matching: find.text('Stok Selendang Tenun Sumba 3 → 1 di semua toko.')),
       findsOneWidget,
     );
     expect(approved, 0);
@@ -88,13 +90,14 @@ void main() {
     await tester.pumpAndSettle();
     expect(edited, 1);
     expect(approved, 0);
-    expect(find.byType(AlertDialog), findsNothing);
+    expect(find.byType(FDialog), findsNothing);
   });
 
   testWidgets('Tolak memanggil onReject', (tester) async {
     var rejected = 0;
     await tester.pumpWidget(card(RiskLevel.medium, onApprove: () {}, onReject: () => rejected++));
     await tester.tap(find.text('Tolak'));
+    await tester.pump(const Duration(milliseconds: 200));
     expect(rejected, 1);
   });
 
@@ -112,7 +115,7 @@ void main() {
   testWidgets('tombol memenuhi target sentuh 48dp', (tester) async {
     await tester.pumpWidget(card(RiskLevel.medium, onApprove: () {}));
     for (final label in ['Setujui', 'Ubah', 'Tolak']) {
-      final size = tester.getSize(find.ancestor(of: find.text(label), matching: find.byWidgetPredicate((w) => w is ButtonStyleButton)).first);
+      final size = tester.getSize(find.ancestor(of: find.text(label), matching: find.byWidgetPredicate((w) => w is IkButton)).first);
       expect(size.height, greaterThanOrEqualTo(48), reason: label);
     }
   });

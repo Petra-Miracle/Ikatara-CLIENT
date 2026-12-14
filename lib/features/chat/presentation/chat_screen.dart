@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:forui/forui.dart';
 
 import '../../../app/routes.dart';
 import '../../../app/theme.dart';
@@ -20,6 +20,7 @@ import 'widgets/cards/card_renderer.dart';
 import 'widgets/cards/order_cards.dart';
 import 'widgets/chat_input.dart';
 import 'widgets/message_views.dart';
+import '../../../core/widgets/ik_ui.dart';
 
 /// Layar utama: room chat layar penuh, tanpa bottom navigation
 /// (AGENTS.md §11.1 butir 3–4).
@@ -48,9 +49,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     });
   }
 
-  void _toast(String text) => ScaffoldMessenger.of(context)
-    ..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(content: Text(text)));
+  void _toast(String text) => showIkToast(context, text);
 
   ChatController get _chat => ref.read(chatControllerProvider.notifier);
 
@@ -121,29 +120,27 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
 
   void _openPlusSheet() {
     final isDemo = ref.read(currentUserProvider)?.isDemo ?? false;
-    showModalBottomSheet<void>(
+    showIkSheet<void>(
       context: context,
-      showDragHandle: true,
-      builder: (sheetContext) => SafeArea(
+      builder: (sheetContext) => Padding(
+        padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             if (isDemo)
-              ListTile(
-                minTileHeight: 56,
-                leading: const Icon(LucideIcons.shoppingBag),
+              FItem(
+                prefix: const Icon(FLucideIcons.shoppingBag),
                 title: const Text('Picu pesanan simulasi'),
                 subtitle: const Text('Untuk mencoba alur pesanan masuk'),
-                onTap: () {
+                onPress: () {
                   Navigator.of(sheetContext).pop();
                   _chat.simulateIncomingOrder();
                 },
               ),
-            ListTile(
-              minTileHeight: 56,
-              leading: const Icon(LucideIcons.fileSpreadsheet),
+            FItem(
+              prefix: const Icon(FLucideIcons.fileSpreadsheet),
               title: const Text('Unggah laporan penjualan'),
-              onTap: () {
+              onPress: () {
                 Navigator.of(sheetContext).pop();
                 context.push(AppRoutes.imports);
               },
@@ -170,7 +167,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
 
     final items = <Widget>[
       if (state.isEmpty) _Greeting(name: user?.name, onSuggestion: _send),
-      if (state.loadingHistory) const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator())),
+      if (state.loadingHistory) const Padding(padding: EdgeInsets.all(24), child: Center(child: IkProgress())),
       for (final m in state.messages)
         m.role == ChatRole.seller
             ? SellerBubble(text: m.text ?? '')
@@ -202,7 +199,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
         leading: Builder(
           builder: (context) => IconButton(
             tooltip: 'Buka menu',
-            icon: const Icon(LucideIcons.menu),
+            icon: const Icon(FLucideIcons.menu),
             onPressed: () => Scaffold.of(context).openDrawer(),
           ),
         ),
@@ -212,12 +209,13 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
           IconButton(
             tooltip: pendingApprovals == 0 ? 'Persetujuan' : 'Persetujuan: $pendingApprovals menunggu',
             onPressed: () => context.push(AppRoutes.approvals),
+            // Badge Material dipertahankan: Forui 0.25 belum punya badge yang menempel di pojok ikon.
             icon: Badge(
               isLabelVisible: pendingApprovals > 0,
               label: Text('$pendingApprovals'),
               backgroundColor: c.riskHigh,
               textColor: c.surface,
-              child: const Icon(LucideIcons.bell),
+              child: const Icon(FLucideIcons.bell),
             ),
           ),
           if (user != null)
@@ -225,9 +223,9 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
               padding: const EdgeInsets.only(right: 8),
               child: Semantics(
                 label: 'Akun ${user.name}',
-                child: CircleAvatar(
-                  radius: 18,
-                  backgroundColor: c.userBubble,
+                child: FAvatar.raw(
+                  size: 36,
+                  style: .delta(backgroundColor: c.userBubble),
                   child: Text(user.initials, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: c.textPrimary)),
                 ),
               ),
@@ -288,7 +286,7 @@ class _ScopeTitle extends ConsumerWidget {
                       style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: c.textSecondary),
                     ),
                   ),
-                  Icon(LucideIcons.chevronDown, size: 16, color: c.textSecondary),
+                  Icon(FLucideIcons.chevronDown, size: 16, color: c.textSecondary),
                 ],
               ),
             ),
@@ -307,10 +305,10 @@ class _Greeting extends StatelessWidget {
   final ValueChanged<String> onSuggestion;
 
   static const suggestions = [
-    (LucideIcons.chartColumn, 'Omzet bulan ini', 'Berapa omzet bulan ini?'),
-    (LucideIcons.shoppingBag, 'Pesanan baru', 'Ada pesanan baru?'),
-    (LucideIcons.trophy, 'Produk terlaris', 'Produk terlaris apa?'),
-    (LucideIcons.trendingUp, 'Lagi tren apa?', 'Lagi tren apa?'),
+    (FLucideIcons.chartColumn, 'Omzet bulan ini', 'Berapa omzet bulan ini?'),
+    (FLucideIcons.shoppingBag, 'Pesanan baru', 'Ada pesanan baru?'),
+    (FLucideIcons.trophy, 'Produk terlaris', 'Produk terlaris apa?'),
+    (FLucideIcons.trendingUp, 'Lagi tren apa?', 'Lagi tren apa?'),
   ];
 
   @override
@@ -398,7 +396,7 @@ class OfflineBanner extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
         child: Row(
           children: [
-            Icon(LucideIcons.wifiOff, size: 18, color: c.riskMedium),
+            Icon(FLucideIcons.wifiOff, size: 18, color: c.riskMedium),
             const SizedBox(width: 8),
             Expanded(
               child: Text(

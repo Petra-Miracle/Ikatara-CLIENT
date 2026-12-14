@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ikatara/app/theme/forui_scope.dart';
 import 'package:ikatara/app/theme.dart';
 import 'package:ikatara/core/marketplace.dart';
 import 'package:ikatara/features/activity_log/data/activity_repository.dart';
@@ -36,7 +37,7 @@ Future<Fakes> pumpApp(WidgetTester tester, Widget home, {Fakes? fakes, bool dark
   await container.read(sessionProvider.future);
   await tester.pumpWidget(UncontrolledProviderScope(
     container: container,
-    child: MaterialApp(theme: dark ? AppTheme.dark() : AppTheme.light(), home: home),
+    child: MaterialApp(builder: ikateraAppBuilder, theme: dark ? AppTheme.dark() : AppTheme.light(), home: home),
   ));
   await tester.pumpAndSettle();
   return f;

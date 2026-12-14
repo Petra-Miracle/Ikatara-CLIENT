@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:forui/assets.dart';
 
 import '../../../app/theme.dart';
 import '../../../core/network/api_exception.dart';
@@ -12,6 +12,7 @@ import '../../../core/widgets/state_views.dart';
 import '../application/imports_controller.dart';
 import '../data/imports_repository.dart';
 import 'import_review_screen.dart';
+import '../../../core/widgets/ik_ui.dart';
 
 /// Mode Impor Laporan (AGENTS.md §2.3): unggah laporan pesanan dari Seller Centre
 /// untuk analisis. Data pembeli tidak disimpan; aksi ke toko impor hanya saran manual.
@@ -25,9 +26,7 @@ class ImportsScreen extends ConsumerStatefulWidget {
 class _ImportsScreenState extends ConsumerState<ImportsScreen> {
   bool _busy = false;
 
-  void _toast(String text) => ScaffoldMessenger.of(context)
-    ..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(content: Text(text)));
+  void _toast(String text) => showIkToast(context, text);
 
   Future<void> _pick() async {
     final ReportFile? file;
@@ -64,25 +63,22 @@ class _ImportsScreenState extends ConsumerState<ImportsScreen> {
       return _toast(e is ApiException ? e.message : 'Template belum bisa dimuat.');
     }
     if (!mounted) return;
-    await showDialog<void>(
+    await showIkDialog<void>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Format template Ikatera'),
-        content: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text('Kalau laporanmu sulit dibaca, salin format ini ke spreadsheet, isi, lalu simpan sebagai .csv.',
-                  style: TextStyle(fontSize: 14)),
-              const SizedBox(height: 12),
-              SelectableText(content, style: const TextStyle(fontSize: 14, fontFamily: 'monospace')),
-            ],
-          ),
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.of(dialogContext).pop(), child: const Text('Tutup')),
-          FilledButton(
+      title: 'Format template Ikatera',
+      body: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text('Kalau laporanmu sulit dibaca, salin format ini ke spreadsheet, isi, lalu simpan sebagai .csv.',
+              style: TextStyle(fontSize: 14)),
+          const SizedBox(height: 12),
+          SelectableText(content, style: const TextStyle(fontSize: 14, fontFamily: 'monospace')),
+        ],
+      ),
+      actions: (dialogContext) => [
+          IkButton(variant: IkButtonVariant.ghost, onPressed: () => Navigator.of(dialogContext).pop(), child: const Text('Tutup')),
+          IkButton(
             onPressed: () async {
               await Clipboard.setData(ClipboardData(text: content));
               if (dialogContext.mounted) Navigator.of(dialogContext).pop();
@@ -91,7 +87,6 @@ class _ImportsScreenState extends ConsumerState<ImportsScreen> {
             child: const Text('Salin'),
           ),
         ],
-      ),
     );
   }
 
@@ -112,30 +107,29 @@ class _ImportsScreenState extends ConsumerState<ImportsScreen> {
               style: TextStyle(fontSize: 15, color: c.textPrimary),
             ),
             const SizedBox(height: 12),
-            _InfoRow(icon: LucideIcons.shieldCheck, text: 'Nama, alamat, dan nomor HP pembeli tidak disimpan.'),
-            _InfoRow(icon: LucideIcons.store, text: 'Data masuk ke toko impor tersendiri. Perubahan stok atau harga di toko ini kamu lakukan sendiri di marketplace.'),
+            _InfoRow(icon: FLucideIcons.shieldCheck, text: 'Nama, alamat, dan nomor HP pembeli tidak disimpan.'),
+            _InfoRow(icon: FLucideIcons.store, text: 'Data masuk ke toko impor tersendiri. Perubahan stok atau harga di toko ini kamu lakukan sendiri di marketplace.'),
             const SizedBox(height: 16),
             SizedBox(
               width: double.infinity,
-              child: FilledButton.icon(
-                onPressed: _busy ? null : _pick,
-                icon: _busy
-                    ? SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: c.onPrimary))
-                    : const Icon(LucideIcons.upload),
-                label: Text(_busy ? 'Membaca file...' : 'Pilih file laporan'),
+              child: IkButton(
+                onPressed: _pick,
+                loading: _busy,
+                icon: FLucideIcons.upload,
+                child: Text(_busy ? 'Membaca file...' : 'Pilih file laporan'),
               ),
             ),
             const SizedBox(height: 8),
             SizedBox(
               width: double.infinity,
-              child: OutlinedButton(onPressed: _showTemplate, child: const Text('Lihat format template')),
+              child: IkButton(variant: IkButtonVariant.outline, onPressed: _showTemplate, child: const Text('Lihat format template')),
             ),
             const SizedBox(height: 24),
             Text('Riwayat impor', style: Theme.of(context).textTheme.titleMedium),
             const SizedBox(height: 8),
             switch (history) {
               AsyncData(:final value) when value.isEmpty => const EmptyState(
-                  icon: LucideIcons.fileSpreadsheet,
+                  icon: FLucideIcons.fileSpreadsheet,
                   title: 'Belum ada laporan',
                   subtitle: 'Laporan yang kamu unggah akan tampil di sini.',
                 ),
@@ -149,7 +143,7 @@ class _ImportsScreenState extends ConsumerState<ImportsScreen> {
                   subtitle: error is ApiException ? error.message : 'Coba lagi sebentar lagi.',
                   onRetry: () => ref.invalidate(importHistoryProvider),
                 ),
-              _ => const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator())),
+              _ => const Padding(padding: EdgeInsets.all(24), child: Center(child: IkProgress())),
             },
           ],
         ),

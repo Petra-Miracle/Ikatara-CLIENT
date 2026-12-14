@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:forui/forui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ikatara/app/theme/forui_scope.dart';
 import 'package:ikatara/app/router.dart';
 import 'package:ikatara/app/routes.dart';
 import 'package:ikatara/app/theme.dart';
@@ -69,20 +71,20 @@ Future<(ProviderContainer, FakeAuthRepository, MemorySessionStorage)> pumpAuth(W
   await container.read(sessionProvider.future);
   await tester.pumpWidget(UncontrolledProviderScope(
     container: container,
-    child: MaterialApp(theme: dark ? AppTheme.dark() : AppTheme.light(), home: home),
+    child: MaterialApp(builder: ikateraAppBuilder, theme: dark ? AppTheme.dark() : AppTheme.light(), home: home),
   ));
   await tester.pumpAndSettle();
   return (container, auth, storage);
 }
 
-Finder field(String label) => find.widgetWithText(TextFormField, label);
+Finder field(String label) => find.widgetWithText(FTextFormField, label);
 
 void main() {
   group('layar Masuk/Daftar', () {
     testWidgets('toggle pindah tab: judul hero & form berganti', (tester) async {
       await pumpAuth(tester, const AuthScreen());
       expect(find.text('Selamat datang kembali.'), findsOneWidget);
-      expect(find.widgetWithText(FilledButton, 'Masuk'), findsOneWidget);
+      expect(find.widgetWithText(FButton, 'Masuk'), findsOneWidget);
 
       await tester.tap(find.text('Daftar').first);
       await tester.pumpAndSettle();
@@ -98,20 +100,20 @@ void main() {
 
     testWidgets('validasi: field kosong → pesan error, hilang setelah diisi benar', (tester) async {
       final (_, auth, _) = await pumpAuth(tester, const AuthScreen());
-      await tester.tap(find.widgetWithText(FilledButton, 'Masuk'));
+      await tester.tap(find.widgetWithText(FButton, 'Masuk'));
       await tester.pumpAndSettle();
       expect(find.text('Email wajib diisi.'), findsOneWidget);
       expect(find.text('Kata sandi wajib diisi.'), findsOneWidget);
       expect(auth.calls, isEmpty);
 
       await tester.enterText(field('Email'), 'bukan-email');
-      await tester.tap(find.widgetWithText(FilledButton, 'Masuk'));
+      await tester.tap(find.widgetWithText(FButton, 'Masuk'));
       await tester.pumpAndSettle();
       expect(find.textContaining('Format email belum benar'), findsOneWidget);
 
       await tester.enterText(field('Email'), 'ina@contoh.test');
       await tester.enterText(field('Kata sandi'), 'rahasia-123');
-      await tester.tap(find.widgetWithText(FilledButton, 'Masuk'));
+      await tester.tap(find.widgetWithText(FButton, 'Masuk'));
       await tester.pumpAndSettle();
       expect(find.textContaining('wajib diisi'), findsNothing);
       expect(auth.calls, ['login:ina@contoh.test']);
@@ -134,7 +136,7 @@ void main() {
       auth.failWith = const ApiException(code: 'UNAUTHORIZED', message: 'Email atau kata sandi salah.', statusCode: 401);
       await tester.enterText(field('Email'), 'ina@contoh.test');
       await tester.enterText(field('Kata sandi'), 'salah-123');
-      await tester.tap(find.widgetWithText(FilledButton, 'Masuk'));
+      await tester.tap(find.widgetWithText(FButton, 'Masuk'));
       await tester.pumpAndSettle();
       expect(find.text('Email atau kata sandi salah.'), findsOneWidget);
       expect(find.byType(Dialog), findsNothing);
@@ -145,7 +147,7 @@ void main() {
       await tester.tap(find.text('Ingat saya'));
       await tester.enterText(field('Email'), 'ina@contoh.test');
       await tester.enterText(field('Kata sandi'), 'rahasia-123');
-      await tester.tap(find.widgetWithText(FilledButton, 'Masuk'));
+      await tester.tap(find.widgetWithText(FButton, 'Masuk'));
       await tester.pumpAndSettle();
       expect(container.read(sessionProvider).value?.user.name, 'Ina Lewa');
       expect(storage.session, isNull);
@@ -173,17 +175,17 @@ void main() {
       await tester.enterText(field('Email'), 'ina@contoh.test');
       await tester.enterText(field('Kata sandi'), 'rahasia-123');
       await tester.enterText(field('Ulangi kata sandi'), 'rahasia-124');
-      await tester.ensureVisible(find.widgetWithText(FilledButton, 'Buat akun'));
-      await tester.tap(find.widgetWithText(FilledButton, 'Buat akun'));
+      await tester.ensureVisible(find.widgetWithText(FButton, 'Buat akun'));
+      await tester.tap(find.widgetWithText(FButton, 'Buat akun'));
       await tester.pumpAndSettle();
       expect(find.text('Kata sandi tidak sama.'), findsOneWidget);
       expect(find.text('Centang persetujuan dulu untuk membuat akun.'), findsOneWidget);
       expect(auth.calls, isEmpty);
 
       await tester.enterText(field('Ulangi kata sandi'), 'rahasia-123');
-      await tester.tap(find.byType(Checkbox));
-      await tester.ensureVisible(find.widgetWithText(FilledButton, 'Buat akun'));
-      await tester.tap(find.widgetWithText(FilledButton, 'Buat akun'));
+      await tester.tap(find.byType(FCheckbox));
+      await tester.ensureVisible(find.widgetWithText(FButton, 'Buat akun'));
+      await tester.tap(find.widgetWithText(FButton, 'Buat akun'));
       await tester.pumpAndSettle();
       expect(auth.calls, ['register:Ina Lewa|Tenun Ina|ina@contoh.test']);
       expect(container.read(sessionProvider).value?.isNewUser, isTrue);
@@ -197,18 +199,18 @@ void main() {
 
   testWidgets('lupa kata sandi: kirim kode → kode + sandi baru → masuk', (tester) async {
     final (container, auth, _) = await pumpAuth(tester, const ForgotPasswordScreen(initialEmail: 'ina@contoh.test'));
-    await tester.tap(find.widgetWithText(FilledButton, 'Kirim kode'));
+    await tester.tap(find.widgetWithText(FButton, 'Kirim kode'));
     await tester.pumpAndSettle();
     expect(find.textContaining('kode 6 angka sudah kami kirim'), findsOneWidget);
 
     await tester.enterText(field('Kode 6 angka'), '12345');
     await tester.enterText(field('Kata sandi baru'), 'baru-12345');
-    await tester.tap(find.widgetWithText(FilledButton, 'Simpan kata sandi baru'));
+    await tester.tap(find.widgetWithText(FButton, 'Simpan kata sandi baru'));
     await tester.pumpAndSettle();
     expect(find.text('Kode berisi 6 angka.'), findsOneWidget);
 
     await tester.enterText(field('Kode 6 angka'), '123456');
-    await tester.tap(find.widgetWithText(FilledButton, 'Simpan kata sandi baru'));
+    await tester.tap(find.widgetWithText(FButton, 'Simpan kata sandi baru'));
     await tester.pumpAndSettle();
     expect(auth.calls, ['forgot:ina@contoh.test', 'reset:ina@contoh.test|123456']);
     expect(container.read(sessionProvider).value, isNotNull);

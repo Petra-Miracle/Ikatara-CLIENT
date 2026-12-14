@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../../app/theme.dart';
 import '../../../../../core/widgets/data_badges.dart';
+import '../../../../../core/widgets/ik_ui.dart';
 import '../../../data/chat_models.dart';
 
 /// Bingkai kartu data di jawaban agen: judul, badge sumber data, isi.
@@ -28,16 +29,13 @@ class CardFrame extends StatelessWidget {
     final c = context.ikatera;
     final badges = <Widget>[
       ...trailingBadges,
-      if (data.importedAt != null) ImportedDataBadge(uploadedAt: data.importedAt!) else if (data.isSimulated) const SimulationBadge(),
+      if (data.importedAt != null)
+        ImportedDataBadge(uploadedAt: data.importedAt!)
+      else if (data.isSimulated)
+        const SimulationBadge(),
     ];
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: c.surface,
-        borderRadius: BorderRadius.circular(AppRadius.m),
-        border: Border.all(color: borderColor ?? c.border, width: borderColor == null ? 1 : 1.5),
-      ),
+    return IkCard(
+      borderColor: borderColor,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -52,10 +50,7 @@ class CardFrame extends StatelessWidget {
             const SizedBox(height: 10),
           ],
           child,
-          if (badges.isNotEmpty) ...[
-            const SizedBox(height: 12),
-            Wrap(spacing: 6, runSpacing: 6, children: badges),
-          ],
+          if (badges.isNotEmpty) ...[const SizedBox(height: 12), Wrap(spacing: 6, runSpacing: 6, children: badges)],
         ],
       ),
     );
@@ -78,7 +73,9 @@ class StatRow extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Expanded(child: Text(label, style: TextStyle(fontSize: 14, color: c.textSecondary))),
+          Expanded(
+            child: Text(label, style: TextStyle(fontSize: 14, color: c.textSecondary)),
+          ),
           const SizedBox(width: 12),
           Flexible(
             child: Text(

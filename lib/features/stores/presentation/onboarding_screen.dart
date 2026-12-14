@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:forui/assets.dart';
 
 import '../../../app/routes.dart';
 import '../../../app/theme.dart';
@@ -9,6 +9,7 @@ import '../../../core/widgets/data_badges.dart';
 import '../../../core/widgets/marketplace_chip.dart';
 import '../../auth/application/session_controller.dart';
 import '../data/account_repository.dart';
+import '../../../core/widgets/ik_ui.dart';
 
 /// "Hubungkan toko" untuk akun baru: menunjukkan 3 toko simulasi yang sudah
 /// dibuatkan + pilihan unggah laporan toko asli. Jujur soal mode simulasi.
@@ -72,20 +73,20 @@ class OnboardingScreen extends ConsumerWidget {
               SizedBox(
                 width: double.infinity,
                 height: 52,
-                child: FilledButton.icon(
+                child: IkButton(
                   onPressed: () => finish(),
-                  icon: const Icon(LucideIcons.messageCircle, size: 20),
-                  label: const Text('Mulai ngobrol dengan Ikatera'),
+                  icon: FLucideIcons.messageCircle,
+                  child: const Text('Mulai ngobrol dengan Ikatera'),
                 ),
               ),
               const SizedBox(height: 12),
               SizedBox(
                 width: double.infinity,
                 height: 52,
-                child: OutlinedButton.icon(
+                child: IkButton(variant: IkButtonVariant.outline,
                   onPressed: () => finish(AppRoutes.imports),
-                  icon: const Icon(LucideIcons.fileSpreadsheet, size: 20),
-                  label: const Text('Unggah laporan penjualan'),
+                  icon: FLucideIcons.fileSpreadsheet,
+                  child: const Text('Unggah laporan penjualan'),
                 ),
               ),
             ],

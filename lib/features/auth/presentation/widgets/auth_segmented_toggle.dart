@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import '../../../../app/theme.dart';
 
 /// Toggle Masuk / Daftar: indikator aktif bergeser (±250 ms, easeOutCubic).
+// Tetap widget kustom (bukan FTabs): FTabs 0.25 menyatukan tab + isi tab, sedangkan
+// di sini isi form dianimasikan terpisah dan tampilan login harus tetap sama.
 class AuthSegmentedToggle extends StatelessWidget {
   const AuthSegmentedToggle({super.key, required this.labels, required this.selected, required this.onChanged});
 

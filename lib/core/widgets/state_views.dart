@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:forui/assets.dart';
 
 import '../../app/theme.dart';
+import 'ik_ui.dart';
 
 /// Tampilan kosong (mis. antrean persetujuan kosong).
 class EmptyState extends StatelessWidget {
@@ -9,7 +10,7 @@ class EmptyState extends StatelessWidget {
     super.key,
     required this.title,
     required this.subtitle,
-    this.icon = LucideIcons.circleCheckBig,
+    this.icon = FLucideIcons.circleCheckBig,
     this.action,
   });
 
@@ -56,15 +57,11 @@ class ErrorState extends StatelessWidget {
     return _StateLayout(
       iconBg: c.tint(c.riskHigh),
       iconFg: c.riskHigh,
-      icon: LucideIcons.wifiOff,
+      icon: FLucideIcons.wifiOff,
       title: title,
       subtitle: subtitle,
       actions: [
-        FilledButton.icon(
-          onPressed: onRetry,
-          icon: const Icon(LucideIcons.refreshCw, size: 18),
-          label: const Text('Coba lagi'),
-        ),
+        IkButton(onPressed: onRetry, icon: FLucideIcons.refreshCw, child: const Text('Coba lagi')),
         ?secondaryAction,
       ],
     );

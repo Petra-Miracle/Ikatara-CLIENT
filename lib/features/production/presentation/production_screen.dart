@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:forui/assets.dart';
 
 import '../../../app/theme.dart';
 import '../../../core/network/api_exception.dart';
@@ -8,6 +8,7 @@ import '../../../core/utils/format.dart';
 import '../../../core/widgets/state_views.dart';
 import '../application/production_controller.dart';
 import '../data/production_repository.dart';
+import '../../../core/widgets/ik_ui.dart';
 
 /// Rencana produksi yang disimpan dari kartu prediksi (AGENTS.md Alur 6).
 /// Tanggal adalah perkiraan dari backend; aplikasi hanya menampilkan.
@@ -27,7 +28,7 @@ class ProductionScreen extends ConsumerWidget {
               children: [
                 if (value.isEmpty)
                   const EmptyState(
-                    icon: LucideIcons.factory,
+                    icon: FLucideIcons.factory,
                     title: 'Belum ada rencana produksi',
                     subtitle: 'Tanya "kapan stok habis?" di chat, lalu simpan rencana dari kartu prediksi.',
                   )
@@ -44,22 +45,17 @@ class ProductionScreen extends ConsumerWidget {
             subtitle: error is ApiException ? error.message : 'Coba lagi sebentar lagi.',
             onRetry: () => ref.invalidate(productionPlansProvider),
           ),
-        _ => const Center(child: CircularProgressIndicator()),
+        _ => const Center(child: IkProgress()),
       },
     );
   }
 
   static Future<void> _setStatus(BuildContext context, WidgetRef ref, ProductionPlan plan, PlanStatus status) async {
-    final messenger = ScaffoldMessenger.of(context);
     try {
       await ref.read(productionPlansProvider.notifier).setStatus(plan, status);
-      messenger
-        ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text('${plan.productName}: ${status.label.toLowerCase()}')));
+      if (context.mounted) showIkToast(context, '${plan.productName}: ${status.label.toLowerCase()}');
     } catch (e) {
-      messenger
-        ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text(e is ApiException ? e.message : 'Gagal mengubah. Coba lagi.')));
+      if (context.mounted) showIkToast(context, e is ApiException ? e.message : 'Gagal mengubah. Coba lagi.', error: true);
     }
   }
 }
@@ -86,7 +82,7 @@ class _PlanCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              Icon(LucideIcons.factory, size: 20, color: c.primary),
+              Icon(FLucideIcons.factory, size: 20, color: c.primary),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
@@ -119,12 +115,12 @@ class _PlanCard extends StatelessWidget {
             children: [
               Expanded(
                 child: started
-                    ? FilledButton(onPressed: () => onStatus(PlanStatus.done), child: const Text('Tandai selesai'))
-                    : FilledButton(onPressed: () => onStatus(PlanStatus.inProgress), child: const Text('Mulai buat')),
+                    ? IkButton(onPressed: () => onStatus(PlanStatus.done), child: const Text('Tandai selesai'))
+                    : IkButton(onPressed: () => onStatus(PlanStatus.inProgress), child: const Text('Mulai buat')),
               ),
               const SizedBox(width: 8),
               Expanded(
-                child: OutlinedButton(onPressed: () => onStatus(PlanStatus.cancelled), child: const Text('Batalkan')),
+                child: IkButton(variant: IkButtonVariant.outline, onPressed: () => onStatus(PlanStatus.cancelled), child: const Text('Batalkan')),
               ),
             ],
           ),

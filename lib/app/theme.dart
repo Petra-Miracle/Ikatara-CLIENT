@@ -24,6 +24,8 @@ class IkateraColors extends ThemeExtension<IkateraColors> {
     required this.shopee,
     required this.tokopedia,
     required this.tiktokShop,
+    required this.seriesTotal,
+    required this.forecast,
   });
 
   final Color bg;
@@ -51,10 +53,33 @@ class IkateraColors extends ThemeExtension<IkateraColors> {
   final Color riskMedium;
   final Color riskHigh;
 
-  /// Titik warna chip marketplace (bukan logo resmi).
+  /// Identitas warna marketplace: titik chip DAN seri grafik memakai warna
+  /// yang sama ("warna mengikuti entitas"). Sengaja BUKAN warna merek resmi,
+  /// dan bukan hijau/amber/merah supaya tidak tertukar dengan warna risiko.
+  /// Diuji dengan validator palet buta warna (deutan/protan/tritan) untuk
+  /// semua pasangan, terang di atas #FFFFFF dan gelap di atas #151B2E:
+  /// terang CVD ΔE terburuk 14,7, gelap 10,6 (target ≥8); semuanya ≥3:1.
   final Color shopee;
   final Color tokopedia;
   final Color tiktokShop;
+
+  /// Seri "Semua marketplace" (gabungan). Netral (bukan warna kategori),
+  /// selalu diberi label teks; tidak pernah dibedakan dari seri lain lewat
+  /// warna saja.
+  final Color seriesTotal;
+
+  /// Garis/area PERKIRAAN di grafik prediksi (abu-indigo, selalu putus-putus
+  /// + label "Perkiraan"). Kontras ≥4,5:1 sehingga juga aman untuk teks label.
+  final Color forecast;
+
+  Color get seriesShopee => shopee;
+  Color get seriesTokopedia => tokopedia;
+  Color get seriesTiktok => tiktokShop;
+
+  /// Indikator naik/turun (persentase). Memakai warna LOW/HIGH yang sudah
+  /// lolos AA sebagai teks, dan SELALU disertai panah + tanda +/−.
+  Color get positive => riskLow;
+  Color get negative => riskHigh;
 
   /// AGENTS.md §11.2 menyebut 12%, tetapi pada 12% teks hijau LOW mode terang
   /// hanya 4,48:1 (< AA). 10% memberi ≥4,6:1 dengan tampilan nyaris sama.
@@ -78,9 +103,11 @@ class IkateraColors extends ThemeExtension<IkateraColors> {
     riskLow: Color(0xFF0F7A5F),
     riskMedium: Color(0xFF8A5A00),
     riskHigh: Color(0xFFB3261E),
-    shopee: Color(0xFFA84B14),
-    tokopedia: Color(0xFF0F7A5F),
-    tiktokShop: Color(0xFF0C1121),
+    shopee: Color(0xFFC4561A),
+    tokopedia: Color(0xFF2B67E3),
+    tiktokShop: Color(0xFFA6338F),
+    seriesTotal: Color(0xFF4A5168),
+    forecast: Color(0xFF6E72A8),
   );
 
   static const dark = IkateraColors(
@@ -98,9 +125,11 @@ class IkateraColors extends ThemeExtension<IkateraColors> {
     riskLow: Color(0xFF2DD4A7),
     riskMedium: Color(0xFFF5B544),
     riskHigh: Color(0xFFF2836B),
-    shopee: Color(0xFFF59A5C),
-    tokopedia: Color(0xFF2DD4A7),
-    tiktokShop: Color(0xFFEEF1F8),
+    shopee: Color(0xFFE36F2A),
+    tokopedia: Color(0xFF338CED),
+    tiktokShop: Color(0xFFC94FB4),
+    seriesTotal: Color(0xFFA9B0C6),
+    forecast: Color(0xFF8F94CC),
   );
 
   @override
@@ -122,6 +151,8 @@ class IkateraColors extends ThemeExtension<IkateraColors> {
     Color? shopee,
     Color? tokopedia,
     Color? tiktokShop,
+    Color? seriesTotal,
+    Color? forecast,
   }) {
     return IkateraColors(
       bg: bg ?? this.bg,
@@ -141,6 +172,8 @@ class IkateraColors extends ThemeExtension<IkateraColors> {
       shopee: shopee ?? this.shopee,
       tokopedia: tokopedia ?? this.tokopedia,
       tiktokShop: tiktokShop ?? this.tiktokShop,
+      seriesTotal: seriesTotal ?? this.seriesTotal,
+      forecast: forecast ?? this.forecast,
     );
   }
 
@@ -166,8 +199,46 @@ class IkateraColors extends ThemeExtension<IkateraColors> {
       shopee: l(shopee, other.shopee),
       tokopedia: l(tokopedia, other.tokopedia),
       tiktokShop: l(tiktokShop, other.tiktokShop),
+      seriesTotal: l(seriesTotal, other.seriesTotal),
+      forecast: l(forecast, other.forecast),
     );
   }
+
+  List<Color> get _all => [
+    bg,
+    surface,
+    surfaceMuted,
+    textPrimary,
+    textSecondary,
+    primary,
+    onPrimary,
+    secondary,
+    accentText,
+    userBubble,
+    border,
+    riskLow,
+    riskMedium,
+    riskHigh,
+    shopee,
+    tokopedia,
+    tiktokShop,
+    seriesTotal,
+    forecast,
+  ];
+
+  @override
+  bool operator ==(Object other) {
+    if (identical(this, other)) return true;
+    if (other is! IkateraColors) return false;
+    final a = _all, b = other._all;
+    for (var i = 0; i < a.length; i++) {
+      if (a[i] != b[i]) return false;
+    }
+    return true;
+  }
+
+  @override
+  int get hashCode => Object.hashAll(_all);
 }
 
 /// Gradasi brand dari logo. HANYA untuk logo, ikon agen, teks sapaan, splash
@@ -216,7 +287,19 @@ class AuthHeroColors {
   /// Garis tenun bercahaya: satu warna brand (bukan gradasi, AGENTS.md §11.2 butir 1).
   static const weave = BrandGradient.sky;
 
-  static const background = LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [top, bottom]);
+  static const background = LinearGradient(
+    begin: Alignment.topCenter,
+    end: Alignment.bottomCenter,
+    colors: [top, bottom],
+  );
+}
+
+/// Lapisan gelap di belakang dialog/sheet Forui (`FColors.barrier`).
+class BarrierColors {
+  const BarrierColors._();
+
+  static const light = Color(0x33000000);
+  static const dark = Color(0x7A000000);
 }
 
 class AppRadius {
