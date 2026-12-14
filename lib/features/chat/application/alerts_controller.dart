@@ -12,14 +12,28 @@ class AlertsController extends AsyncNotifier<List<ProactiveAlertItem>> {
   @override
   Future<List<ProactiveAlertItem>> build() async {
     if (ref.watch(currentUserProvider) == null) return const [];
-    return _repo.list();
+    _twins.clear();
+    return _dedupe(await _repo.list());
+  }
+
+  /// Id peringatan kembar yang disembunyikan, per [ProactiveAlertItem.sameAsKey].
+  /// Ikut ditutup di server supaya tidak muncul lagi saat dimuat ulang.
+  final _twins = <String, Set<String>>{};
+
+  List<ProactiveAlertItem> _dedupe(List<ProactiveAlertItem> alerts) {
+    final kept = dedupeAlerts(alerts);
+    for (final a in alerts) {
+      final id = a.id;
+      if (id != null && !kept.any((k) => k.id == id)) (_twins[a.sameAsKey] ??= {}).add(id);
+    }
+    return kept;
   }
 
   /// Peringatan baru dari SSE (payload sama dengan item `GET /alerts`).
   void addFromEvent(ProactiveAlertItem alert) {
     final current = state.value ?? const [];
     if (alert.id != null && current.any((a) => a.id == alert.id)) return;
-    state = AsyncData([alert, ...current]);
+    state = AsyncData(_dedupe([alert, ...current]));
   }
 
   void _remove(bool Function(ProactiveAlertItem a) test) {
@@ -31,7 +45,10 @@ class AlertsController extends AsyncNotifier<List<ProactiveAlertItem>> {
   Future<void> markActed(ProactiveAlertItem alert) async {
     final id = alert.id;
     _remove((a) => identical(a, alert) || (id != null && a.id == id));
-    if (id != null) await _repo.dismiss(id, acted: true);
+    final ids = {?id, ...?_twins.remove(alert.sameAsKey)};
+    for (final i in ids) {
+      await _repo.dismiss(i, acted: true);
+    }
   }
 
   /// Bisukan jenis ini 24 jam: semua peringatan jenis itu disembunyikan.
@@ -45,6 +62,12 @@ class AlertsController extends AsyncNotifier<List<ProactiveAlertItem>> {
       rethrow;
     }
   }
+}
+
+/// Buang peringatan kembar (jenis + judul sama), pertahankan yang pertama (terbaru).
+List<ProactiveAlertItem> dedupeAlerts(List<ProactiveAlertItem> alerts) {
+  final seen = <String>{};
+  return [for (final a in alerts) if (seen.add(a.sameAsKey)) a];
 }
 
 final alertsProvider = AsyncNotifierProvider<AlertsController, List<ProactiveAlertItem>>(AlertsController.new);

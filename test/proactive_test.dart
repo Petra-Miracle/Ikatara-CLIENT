@@ -128,6 +128,48 @@ void main() {
       expect(find.text(lowStockAlert.title), findsOneWidget);
     });
 
+    testWidgets('judul ringkas dari payload, kembar disembunyikan & ikut ditutup, maks. 3 baris', (tester) async {
+      ProactiveAlertItem anomaly(String id, String mp, double pct) => ProactiveAlertItem.fromJson({
+            'id': id,
+            'type': 'SALES_ANOMALY',
+            'title': 'Penjualan Kopi Flores Bajawa 250 g di $mp turun $pct% minggu ini',
+            'actionLabel': 'Cek penyebabnya',
+            'actionCommand': 'Kenapa?',
+            'payload': {'marketplace': mp, 'productId': 'p-kopi', 'productName': 'Kopi Flores Bajawa 250 g', 'changePct': -pct},
+          })!;
+      final stock = ProactiveAlertItem.fromJson({
+        'id': 's1',
+        'type': 'LOW_STOCK',
+        'title': 'Selendang Tenun Sumba diperkirakan habis ±14 hari lagi, produksi sudah terlambat',
+        'payload': {'productId': 'p-sel', 'productName': 'Selendang Tenun Sumba', 'daysUntilStockout': 14, 'lateByDays': 7},
+      })!;
+      final ship = ProactiveAlertItem.fromJson({
+        'id': 'h1',
+        'type': 'SHIPPING_DEADLINE',
+        'title': '3 pesanan Shopee harus dikirim, 3 sudah lewat batas kirim',
+        'payload': {'marketplace': 'SHOPEE', 'overdue': 3, 'orders': [{}, {}, {}]},
+      })!;
+      final (container, fakes) = await pump(tester, alerts: [
+        anomaly('x1', 'SHOPEE', 44.2),
+        anomaly('x2', 'TIKTOK_SHOP', 66.3),
+        anomaly('x3', 'SHOPEE', 44.2),
+        stock,
+        ship,
+      ]);
+      expect(container.read(alertsProvider).value, hasLength(4));
+      expect(find.text('Shopee · turun 44,2%'), findsOneWidget);
+      expect(find.text('Habis ±14 hari · telat produksi'), findsOneWidget);
+      expect(find.text('Kirim 3 pesanan Shopee'), findsNothing);
+      await tester.tap(find.text('Lihat 1 lainnya'));
+      await tester.pumpAndSettle();
+      expect(find.text('Kirim 3 pesanan Shopee'), findsOneWidget);
+      expect(find.text('3 lewat batas kirim'), findsOneWidget);
+
+      await tester.tap(find.text('Shopee · turun 44,2%'));
+      await tester.pumpAndSettle();
+      expect(fakes.alerts.calls, ['dismiss:x1:true', 'dismiss:x3:true']);
+    });
+
     testWidgets('kartu prediksi: Perkiraan, terlambat, simpan rencana → POST /production-plans', (tester) async {
       final (container, fakes) = await pump(tester);
       fakes.chat.replies.add(reply([agentCard('forecast', forecastPayload, text: 'Perkiraan: habis ±10 hari lagi.')]));

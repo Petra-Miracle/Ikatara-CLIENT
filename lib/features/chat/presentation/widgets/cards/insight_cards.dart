@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:forui/assets.dart';
 
 import '../../../../../app/theme.dart';
+import '../../../../../core/marketplace.dart';
 import '../../../../../core/utils/format.dart';
+import '../../../../../core/utils/json.dart';
 import '../../../../../core/widgets/charts/charts.dart';
 import '../../../../../core/widgets/data_badges.dart';
 import '../../../../../core/widgets/marketplace_chip.dart';
@@ -203,6 +205,36 @@ class _StatusLine extends StatelessWidget {
   }
 }
 
+/// Judul + keterangan ringkas sebuah peringatan, dibentuk dari payload backend.
+/// Angka tidak dihitung di sini, hanya diformat. Payload tidak lengkap → judul asli.
+({String headline, String? detail}) alertText(ProactiveAlertItem a) {
+  final p = a.payload;
+  final mp = Marketplace.tryFromApi(p['marketplace'])?.label;
+  switch (a.kind) {
+    case ProactiveAlertKind.salesAnomaly:
+      final pct = readDouble(p, 'changePct');
+      if (pct == null || mp == null) break;
+      final name = readString(p, 'productName');
+      final what = readString(p, 'productId') == null || name == null ? 'Omzet' : name;
+      return (headline: what, detail: '$mp · ${pct < 0 ? 'turun' : 'naik'} ${formatPercent(pct.abs())}');
+    case ProactiveAlertKind.lowStock:
+      final name = readString(p, 'productName');
+      final days = readInt(p, 'daysUntilStockout');
+      if (name == null || days == null) break;
+      final late = (readInt(p, 'lateByDays') ?? 0) > 0;
+      return (headline: name, detail: 'Habis ±$days hari · ${late ? 'telat produksi' : 'produksi hari ini'}');
+    case ProactiveAlertKind.shippingDeadline:
+      final orders = asJsonList(p['orders']).length;
+      if (orders == 0 || mp == null) break;
+      final overdue = readInt(p, 'overdue') ?? 0;
+      return (
+        headline: 'Kirim $orders pesanan $mp',
+        detail: overdue > 0 ? '$overdue lewat batas kirim' : 'Batas kirim < 24 jam',
+      );
+  }
+  return (headline: a.title, detail: null);
+}
+
 class _AlertRow extends StatelessWidget {
   const _AlertRow({required this.alert, this.onAction, this.onMute});
 
@@ -213,6 +245,8 @@ class _AlertRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.ikatera;
+    final text = alertText(alert);
+    final up = alert.kind == ProactiveAlertKind.salesAnomaly && (readDouble(alert.payload, 'changePct') ?? -1) > 0;
     return Semantics(
       button: true,
       hint: alert.actionLabel,
@@ -221,18 +255,40 @@ class _AlertRow extends StatelessWidget {
         child: ConstrainedBox(
           constraints: const BoxConstraints(minHeight: 56),
           child: Padding(
-            padding: const EdgeInsets.only(left: 12),
+            padding: const EdgeInsets.fromLTRB(12, 8, 0, 8),
             child: Row(
               children: [
                 Container(
                   width: 32,
                   height: 32,
                   decoration: BoxDecoration(color: c.tint(c.riskMedium), shape: BoxShape.circle),
-                  child: Icon(ProactiveAlertsCard.iconFor(alert.kind), size: 18, color: c.riskMedium),
+                  child: Icon(
+                    up ? FLucideIcons.trendingUp : ProactiveAlertsCard.iconFor(alert.kind),
+                    size: 18,
+                    color: c.riskMedium,
+                  ),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
-                  child: Text(alert.title, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: c.textPrimary)),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        text.headline,
+                        maxLines: text.detail == null ? 2 : 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: c.textPrimary),
+                      ),
+                      if (text.detail != null)
+                        Text(
+                          text.detail!,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(fontSize: 14, color: c.textSecondary),
+                        ),
+                    ],
+                  ),
                 ),
                 PopupMenuButton<bool>(
                   tooltip: 'Pilihan lain',
@@ -256,12 +312,15 @@ class _AlertRow extends StatelessWidget {
 }
 
 /// Peringatan proaktif yang dikirim agen tanpa ditanya (AGENTS.md §4 Alur 5).
-class ProactiveAlertsCard extends StatelessWidget {
+/// Maks. [collapsedCount] baris; sisanya di balik "Lihat N lainnya".
+class ProactiveAlertsCard extends StatefulWidget {
   const ProactiveAlertsCard({super.key, required this.data, this.onAction, this.onMute});
 
   final ProactiveAlertsCardData data;
   final ValueChanged<ProactiveAlertItem>? onAction;
   final ValueChanged<ProactiveAlertItem>? onMute;
+
+  static const collapsedCount = 3;
 
   static IconData iconFor(ProactiveAlertKind k) => switch (k) {
         ProactiveAlertKind.shippingDeadline => FLucideIcons.clock,
@@ -270,8 +329,18 @@ class ProactiveAlertsCard extends StatelessWidget {
       };
 
   @override
+  State<ProactiveAlertsCard> createState() => _ProactiveAlertsCardState();
+}
+
+class _ProactiveAlertsCardState extends State<ProactiveAlertsCard> {
+  bool _expanded = false;
+
+  @override
   Widget build(BuildContext context) {
     final c = context.ikatera;
+    final all = widget.data.alerts;
+    final hidden = all.length - ProactiveAlertsCard.collapsedCount;
+    final shown = _expanded || hidden <= 0 ? all : all.take(ProactiveAlertsCard.collapsedCount).toList();
     // Satu baris per peringatan: ketuk = aksi utama; menu ⋮ = aksi + bisukan.
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -285,14 +354,41 @@ class ProactiveAlertsCard extends StatelessWidget {
           clipBehavior: Clip.antiAlias,
           child: Column(
             children: [
-              for (var i = 0; i < data.alerts.length; i++) ...[
+              for (var i = 0; i < shown.length; i++) ...[
                 if (i > 0) Divider(height: 1, color: c.border),
-                _AlertRow(alert: data.alerts[i], onAction: onAction, onMute: onMute),
+                _AlertRow(alert: shown[i], onAction: widget.onAction, onMute: widget.onMute),
+              ],
+              if (hidden > 0) ...[
+                Divider(height: 1, color: c.border),
+                Semantics(
+                  button: true,
+                  child: InkWell(
+                    onTap: () => setState(() => _expanded = !_expanded),
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(minHeight: 48, minWidth: double.infinity),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Text(
+                            _expanded ? 'Sembunyikan' : 'Lihat $hidden lainnya',
+                            style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: c.primary),
+                          ),
+                          const SizedBox(width: 4),
+                          Icon(
+                            _expanded ? FLucideIcons.chevronUp : FLucideIcons.chevronDown,
+                            size: 18,
+                            color: c.primary,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
               ],
             ],
           ),
         ),
-        if (data.isSimulated) ...[const SizedBox(height: 8), const SimulationBadge()],
+        if (widget.data.isSimulated) ...[const SizedBox(height: 8), const SimulationBadge()],
       ],
     );
   }

@@ -435,6 +435,7 @@ class ProactiveAlertItem {
     required this.actionLabel,
     this.id,
     this.actionCommand,
+    this.payload = const {},
   });
 
   /// Id peringatan di server (null untuk data contoh).
@@ -446,6 +447,12 @@ class ProactiveAlertItem {
   /// Kalimat yang dikirim ke chat saat tombol aksi diketuk (dari backend).
   final String? actionCommand;
 
+  /// Data mentah pemicu (nama produk, marketplace, persen, hari) untuk tampilan ringkas.
+  final Json payload;
+
+  /// Kunci untuk membuang peringatan kembar (jenis + judul sama).
+  String get sameAsKey => '${kind.apiValue}|$title';
+
   static ProactiveAlertItem? fromJson(Json json) {
     final kind = ProactiveAlertKind.tryFromApi(json['type']);
     final title = readString(json, 'title');
@@ -456,6 +463,7 @@ class ProactiveAlertItem {
       title: title,
       actionLabel: readString(json, 'actionLabel') ?? 'Lihat',
       actionCommand: readString(json, 'actionCommand'),
+      payload: asJson(json['payload']),
     );
   }
 }

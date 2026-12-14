@@ -19,11 +19,11 @@ Semua perintah dijalankan di **PowerShell**, dari folder `D:\Ikatara-CLIENT`.
 
 ## 1. Persiapan (sekali saja)
 
-| Kebutuhan | Cek dengan | Catatan |
-| --- | --- | --- |
-| Flutter **3.44.0** (Dart 3.12) | `flutter --version` | Forui 0.25.0 butuh Flutter 3.44. Jangan upgrade Flutter tanpa cek versi Forui. |
-| Android SDK + `adb` | `adb version` | `adb` ada di `<Android SDK>\platform-tools`; tambahkan ke `PATH` bila belum. |
-| Lingkungan Flutter sehat | `flutter doctor` | Bagian **Android toolchain** harus centang hijau. |
+| Kebutuhan                            | Cek dengan            | Catatan                                                                            |
+| ------------------------------------ | --------------------- | ---------------------------------------------------------------------------------- |
+| Flutter **3.44.0** (Dart 3.12) | `flutter --version` | Forui 0.25.0 butuh Flutter 3.44. Jangan upgrade Flutter tanpa cek versi Forui.     |
+| Android SDK + `adb`                | `adb version`       | `adb` ada di `<Android SDK>\platform-tools`; tambahkan ke `PATH` bila belum. |
+| Lingkungan Flutter sehat             | `flutter doctor`    | Bagian **Android toolchain** harus centang hijau.                            |
 
 ### Siapkan HP
 
@@ -73,11 +73,11 @@ List of devices attached
 R9CW5034N7A     device
 ```
 
-| Status | Artinya | Solusi |
-| --- | --- | --- |
-| `device` | Siap | Lanjut ke langkah 6 |
-| `unauthorized` | Izin debugging belum diberikan | Buka kunci HP, ketuk **Izinkan** di dialog debugging USB |
-| (kosong) | HP tidak terbaca | Ganti kabel/port USB, pastikan Debugging USB aktif, jalankan `adb kill-server` lalu `adb devices` lagi |
+| Status           | Artinya                        | Solusi                                                                                                     |
+| ---------------- | ------------------------------ | ---------------------------------------------------------------------------------------------------------- |
+| `device`       | Siap                           | Lanjut ke langkah 6                                                                                        |
+| `unauthorized` | Izin debugging belum diberikan | Buka kunci HP, ketuk **Izinkan** di dialog debugging USB                                             |
+| (kosong)         | HP tidak terbaca               | Ganti kabel/port USB, pastikan Debugging USB aktif, jalankan `adb kill-server` lalu `adb devices` lagi |
 
 ## 6. Pasang (update) ke HP
 
@@ -119,14 +119,14 @@ Login dengan akun demo (lihat README bagian *Demo credentials*).
 
 ## Masalah umum
 
-| Pesan / gejala | Penyebab | Solusi |
-| --- | --- | --- |
+| Pesan / gejala                                                       | Penyebab                                                                                                  | Solusi                                                                                                              |
+| -------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
 | `INSTALL_FAILED_UPDATE_INCOMPATIBLE` / *signatures do not match* | APK lama di HP ditandatangani kunci lain (mis. dibuild di komputer lain atau diunduh dari GitHub Release) | Hapus dulu: `adb uninstall com.ikatara.ikatara`, lalu ulangi langkah 6. **Data login di HP ikut terhapus.** |
-| `INSTALL_FAILED_INSUFFICIENT_STORAGE` | Memori HP penuh | Kosongkan ruang ±200 MB, ulangi |
-| `INSTALL_FAILED_VERSION_DOWNGRADE` | Versi di HP lebih baru dari APK | `adb install -r -d build\app\outputs\flutter-apk\app-release.apk` |
-| Di HP muncul *Diblokir oleh Play Protect* | APK di luar Play Store | Ketuk **Detail lainnya → Tetap instal** |
-| Aplikasi terbuka tapi "Sedang offline" / gagal memuat | `API_BASE_URL` salah atau backend sedang tidur | Cek `https://ikatara-backend.vercel.app/health` di browser HP; build ulang dengan URL yang benar |
-| Build gagal setelah `git pull` | Paket berubah | `flutter clean`, `flutter pub get`, lalu build lagi |
+| `INSTALL_FAILED_INSUFFICIENT_STORAGE`                              | Memori HP penuh                                                                                           | Kosongkan ruang ±200 MB, ulangi                                                                                    |
+| `INSTALL_FAILED_VERSION_DOWNGRADE`                                 | Versi di HP lebih baru dari APK                                                                           | `adb install -r -d build\app\outputs\flutter-apk\app-release.apk`                                                 |
+| Di HP muncul *Diblokir oleh Play Protect*                          | APK di luar Play Store                                                                                    | Ketuk **Detail lainnya → Tetap instal**                                                                      |
+| Aplikasi terbuka tapi "Sedang offline" / gagal memuat                | `API_BASE_URL` salah atau backend sedang tidur                                                          | Cek `https://ikatara-backend.vercel.app/health` di browser HP; build ulang dengan URL yang benar                  |
+| Build gagal setelah `git pull`                                     | Paket berubah                                                                                             | `flutter clean`, `flutter pub get`, lalu build lagi                                                             |
 
 ### Tentang tanda tangan APK
 
