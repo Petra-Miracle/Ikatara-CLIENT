@@ -335,6 +335,7 @@ class TrendItem {
     required this.reason,
     required this.sourceLabel,
     required this.checkedAt,
+    this.growthPct,
     this.history = const [],
   });
 
@@ -343,8 +344,11 @@ class TrendItem {
   /// null = lintas marketplace.
   final Marketplace? marketplace;
 
-  /// Mis. "Penjualan kategori naik 40% dalam 30 hari" (angka dari backend).
+  /// Mis. "Naik 40% · Nov 2026" (angka dari backend).
   final String indicator;
+
+  /// Arah tren untuk ikon; null = dianggap naik.
+  final double? growthPct;
   final String reason;
   final String sourceLabel;
   final DateTime checkedAt;

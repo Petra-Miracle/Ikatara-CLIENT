@@ -124,45 +124,54 @@ class StockQuestionCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.ikatera;
     final answered = data.answer != null;
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: c.surface,
-        borderRadius: BorderRadius.circular(AppRadius.m),
-        border: Border.all(color: c.border),
-      ),
+    return IkCard(
+      padding: const EdgeInsets.all(16),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
-            'Pesanan ${data.quantity} ${data.productName} dari ${data.marketplace.label}',
-            style: Theme.of(context).textTheme.titleSmall,
+            '${data.quantity}× ${data.productName}',
+            style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, height: 1.3, color: c.textPrimary),
           ),
           const SizedBox(height: 4),
-          Text('Stok tercatat ${data.recordedStock} · Barangnya ada?', style: TextStyle(fontSize: 14, color: c.textSecondary)),
-          const SizedBox(height: 12),
+          MarketplaceLine(marketplace: data.marketplace, parts: ['Stok tercatat ${data.recordedStock}']),
+          const SizedBox(height: 14),
           if (answered)
             Row(
               children: [
                 Icon(FLucideIcons.check, size: 18, color: c.riskLow),
                 const SizedBox(width: 6),
                 Expanded(
-                  child: Text('Kamu menjawab: ${labelFor(data.answer!)}', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: c.textPrimary)),
+                  child: Text('Jawabanmu: ${labelFor(data.answer!)}', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: c.textPrimary)),
                 ),
               ],
             )
-          else
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
+          else ...[
+            Text('Barangnya ada?', style: TextStyle(fontSize: 14, color: c.textSecondary)),
+            const SizedBox(height: 8),
+            // Dua jawaban paling umum selebar kartu; "Ada sebagian" di bawahnya.
+            Row(
               children: [
-                for (final a in StockAnswer.values)
-                  a == StockAnswer.available
-                      ? IkButton(onPressed: () => onAnswer(a), child: Text(labelFor(a)))
-                      : IkButton(variant: IkButtonVariant.outline, onPressed: () => onAnswer(a), child: Text(labelFor(a))),
+                Expanded(
+                  child: IkButton(onPressed: () => onAnswer(StockAnswer.available), child: Text(labelFor(StockAnswer.available))),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: IkButton(
+                    variant: IkButtonVariant.outline,
+                    onPressed: () => onAnswer(StockAnswer.outOfStock),
+                    child: Text(labelFor(StockAnswer.outOfStock)),
+                  ),
+                ),
               ],
             ),
+            const SizedBox(height: 4),
+            IkButton(
+              variant: IkButtonVariant.ghost,
+              onPressed: () => onAnswer(StockAnswer.partial),
+              child: Text(labelFor(StockAnswer.partial)),
+            ),
+          ],
         ],
       ),
     );

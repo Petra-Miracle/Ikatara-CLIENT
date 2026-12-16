@@ -24,7 +24,7 @@ void main() {
           steps: const ['Terima pesanan di Shopee', 'Samakan stok di Tokopedia dan TikTok Shop'],
           affectedMarketplaces: Marketplace.values,
           timeLabel: '10 menit lalu',
-          expiryLabel: 'Kedaluwarsa dalam 23 jam',
+          expiryLabel: 'Berlaku 23 jam lagi',
           onApprove: onApprove,
           onReject: onReject ?? () {},
           onEdit: onEdit ?? () {},
@@ -38,11 +38,10 @@ void main() {
     expect(find.text('Terima pesanan & samakan stok'), findsOneWidget);
     expect(find.text('Terima pesanan di Shopee'), findsOneWidget);
     expect(find.text('Stok Selendang Tenun Sumba 3 → 1 di semua toko.'), findsOneWidget);
-    expect(find.text('Toko terdampak'), findsOneWidget);
     for (final m in Marketplace.values) {
       expect(find.text(m.label), findsOneWidget);
     }
-    expect(find.text('Kedaluwarsa dalam 23 jam'), findsOneWidget);
+    expect(find.text('Berlaku 23 jam lagi'), findsOneWidget);
   });
 
   testWidgets('MEDIUM: Setujui langsung memanggil onApprove', (tester) async {

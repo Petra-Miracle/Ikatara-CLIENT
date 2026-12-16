@@ -7,6 +7,7 @@ import '../../../core/marketplace.dart';
 import '../../../core/network/api_exception.dart';
 import '../application/imports_controller.dart';
 import '../data/imports_repository.dart';
+import '../../../core/widgets/ik_layout.dart';
 import '../../../core/widgets/ik_ui.dart';
 
 /// Konfirmasi sebelum impor: toko tujuan + pemetaan kolom (AGENTS.md §2.3 butir 2).
@@ -23,6 +24,8 @@ class ImportReviewScreen extends ConsumerStatefulWidget {
 
 class _ImportReviewScreenState extends ConsumerState<ImportReviewScreen> {
   late final Map<String, String> _mapping = Map.of(widget.preview.mapping);
+  /// Dicatat sekali di awal supaya tampilan tidak berpindah saat memilih kolom.
+  late final bool _startedComplete;
   final _storeName = TextEditingController();
   Marketplace? _marketplace;
   bool _submitting = false;
@@ -31,6 +34,7 @@ class _ImportReviewScreenState extends ConsumerState<ImportReviewScreen> {
   @override
   void initState() {
     super.initState();
+    _startedComplete = _missing.isEmpty;
     _storeName.addListener(() => setState(() {}));
   }
 
@@ -81,16 +85,25 @@ class _ImportReviewScreenState extends ConsumerState<ImportReviewScreen> {
     final c = context.ikatera;
     final p = widget.preview;
     final missing = _missing;
+    final fieldRows = [
+      for (final f in p.fields)
+        _FieldRow(
+          field: f,
+          headers: p.selectableHeaders,
+          selected: _mapping[f.key],
+          sample: _mapping[f.key] == null ? null : p.sampleOf(_mapping[f.key]!),
+          onChanged: (h) => _setField(f.key, h),
+        ),
+    ];
     return Scaffold(
       appBar: AppBar(title: const Text('Periksa laporan')),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
         children: [
           Text(p.fileName, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: c.textPrimary)),
-          Text('${p.rowCount} baris data', style: TextStyle(fontSize: 14, color: c.textSecondary)),
-          const SizedBox(height: 20),
-          Text('Laporan ini dari toko mana?', style: Theme.of(context).textTheme.titleMedium),
-          const SizedBox(height: 8),
+          Text('${p.rowCount} baris', style: TextStyle(fontSize: 14, color: c.textSecondary)),
+          const SizedBox(height: 24),
+          const IkSectionHeader('Dari toko mana?'),
           Wrap(
             spacing: 8,
             runSpacing: 8,
@@ -100,6 +113,7 @@ class _ImportReviewScreenState extends ConsumerState<ImportReviewScreen> {
                   materialTapTargetSize: MaterialTapTargetSize.padded,
                   avatar: Container(width: 10, height: 10, decoration: BoxDecoration(color: m.dotColor(c), shape: BoxShape.circle)),
                   label: Text(m.label, style: const TextStyle(fontSize: 14)),
+                  showCheckmark: false,
                   selected: _marketplace == m,
                   onSelected: (_) => setState(() => _marketplace = m),
                 ),
@@ -113,32 +127,26 @@ class _ImportReviewScreenState extends ConsumerState<ImportReviewScreen> {
             label: const Text('Nama toko'),
             hint: 'mis. Tenun Mama Ria',
           ),
-          const SizedBox(height: 20),
-          Text('Cocokkan kolom', style: Theme.of(context).textTheme.titleMedium),
-          const SizedBox(height: 4),
-          Text('Contoh dari baris pertama.',
-              style: TextStyle(fontSize: 14, color: c.textSecondary)),
-          const SizedBox(height: 8),
+          const SizedBox(height: 24),
           if (missing.isNotEmpty)
             _Notice(
               color: c.riskMedium,
               icon: FLucideIcons.circleAlert,
               text: 'Belum dipilih: ${missing.join(', ')}.',
             ),
-          for (final f in p.fields)
-            _FieldRow(
-              field: f,
-              headers: p.selectableHeaders,
-              selected: _mapping[f.key],
-              sample: _mapping[f.key] == null ? null : p.sampleOf(_mapping[f.key]!),
-              onChanged: (h) => _setField(f.key, h),
-            ),
+          // Semua kolom wajib sudah dikenali → pemetaan cukup dibuka bila perlu.
+          if (_startedComplete)
+            IkExpander(label: 'Cek ${p.fields.length} kolom', child: Column(children: fieldRows))
+          else ...[
+            const IkSectionHeader('Cocokkan kolom'),
+            ...fieldRows,
+          ],
           if (p.personalColumns.isNotEmpty) ...[
             const SizedBox(height: 8),
             _Notice(
               color: c.riskLow,
               icon: FLucideIcons.shieldCheck,
-              text: 'Kolom data pembeli tidak dibaca dan tidak disimpan: ${p.personalColumns.join(', ')}.',
+              text: 'Tidak disimpan: ${p.personalColumns.join(', ')}',
             ),
           ],
           if (_error case final error?) ...[

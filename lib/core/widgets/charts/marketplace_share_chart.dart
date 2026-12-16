@@ -1,4 +1,3 @@
-import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 
 import '../../../app/theme.dart';
@@ -6,112 +5,84 @@ import '../../utils/format.dart';
 import 'chart_data.dart';
 import 'chart_frame.dart';
 
-/// Porsi omzet per marketplace (donat + daftar). Maks. 3 bagian (Shopee,
-/// Tokopedia, TikTok Shop). Persen hanya tampil bila dikirim backend.
+/// Porsi omzet per marketplace: satu batang bertumpuk + satu baris per
+/// marketplace (nama, omzet, perubahan). Maks. 3 bagian. Semua angka dari backend.
 class IkMarketplaceShareChart extends StatelessWidget {
-  const IkMarketplaceShareChart({
-    super.key,
-    required this.slices,
-    this.size = 96,
-    this.loading = false,
-    this.error,
-    this.onRetry,
-  });
+  const IkMarketplaceShareChart({super.key, required this.slices});
 
   final List<IkShareSlice> slices;
-  final double size;
-  final bool loading;
-  final String? error;
-  final VoidCallback? onRetry;
+
+  static String _semantics(IkShareSlice s) => [
+    s.marketplace.label,
+    formatRupiah(s.value),
+    if (s.sharePct != null) 'porsi ${formatPercent(s.sharePct!)}',
+    if (formatPercentChange(s.changePct) case final change?) '$change dari bulan lalu',
+  ].join(', ');
 
   @override
   Widget build(BuildContext context) {
     final c = context.ikatera;
     final data = slices.take(3).toList();
-    final isEmpty = data.every((s) => s.value <= 0);
-    // Tinggi cukup untuk donat dan daftar (2–3 baris teks per marketplace).
-    final rowHeight = data.any((s) => s.detail != null) ? 68.0 : 48.0;
-    final height = size > data.length * rowHeight ? size : data.length * rowHeight;
-    return IkChartFrame(
-      height: height,
-      loading: loading,
-      error: error,
-      onRetry: onRetry,
-      isEmpty: isEmpty,
-      emptyMessage: 'Belum ada omzet.',
-      semanticsLabel: 'Porsi omzet per marketplace. ${[
-        for (final s in data)
-          '${s.marketplace.label} ${formatRupiah(s.value)}${s.sharePct == null ? '' : ', ${formatPercent(s.sharePct!)}'}${s.detail == null ? '' : ', ${s.detail}'}',
-      ].join('. ')}.',
-      builder: (context) => Row(
-        children: [
-          SizedBox.square(
-            dimension: size,
-            child: PieChart(
-              PieChartData(
-                startDegreeOffset: -90,
-                sectionsSpace: 2,
-                centerSpaceRadius: size / 2 - 18,
-                pieTouchData: PieTouchData(enabled: false),
-                sections: [
-                  for (final s in data)
-                    if (s.value > 0)
-                      PieChartSectionData(
-                        value: s.value.toDouble(),
-                        color: s.marketplace.dotColor(c),
-                        radius: 16,
-                        showTitle: false,
-                      ),
-                ],
+    final visible = data.where((s) => s.value > 0).toList();
+    if (visible.isEmpty) return Text('Belum ada omzet.', style: IkChartStyle.axis(c));
+    return Semantics(
+      container: true,
+      label: 'Porsi omzet per marketplace. ${data.map(_semantics).join('. ')}.',
+      child: ExcludeSemantics(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            ClipRRect(
+              borderRadius: BorderRadius.circular(AppRadius.pill),
+              child: SizedBox(
+                height: 10,
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (final (i, s) in visible.indexed) ...[
+                      if (i > 0) const SizedBox(width: 2),
+                      Expanded(flex: s.value, child: ColoredBox(color: s.marketplace.dotColor(c))),
+                    ],
+                  ],
+                ),
               ),
             ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                for (final s in data)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 2),
-                    child: Row(
-                      children: [
-                        Container(
-                          width: 10,
-                          height: 10,
-                          decoration: BoxDecoration(color: s.marketplace.dotColor(c), shape: BoxShape.circle),
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              // Baris 1: nama + porsi; baris 2: Rupiah (muat di kartu ±300dp).
-                              Text(
-                                '${s.marketplace.label}${s.sharePct == null ? '' : ' · ${formatPercent(s.sharePct!)}'}',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: IkChartStyle.axis(c),
-                              ),
-                              Text(
-                                formatRupiah(s.value),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: IkChartStyle.label(c),
-                              ),
-                              if (s.detail != null)
-                                Text(s.detail!, maxLines: 1, overflow: TextOverflow.ellipsis, style: IkChartStyle.axis(c)),
-                            ],
+            const SizedBox(height: 8),
+            for (final s in data)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 5),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 8,
+                      height: 8,
+                      decoration: BoxDecoration(color: s.marketplace.dotColor(c), shape: BoxShape.circle),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(s.marketplace.label, maxLines: 1, overflow: TextOverflow.ellipsis, style: IkChartStyle.axis(c)),
+                    ),
+                    Text(formatRupiahCompact(s.value), style: IkChartStyle.label(c)),
+                    if (formatPercentChange(s.changePct) case final change?) ...[
+                      const SizedBox(width: 10),
+                      ConstrainedBox(
+                        constraints: const BoxConstraints(minWidth: 56),
+                        child: Text(
+                          change,
+                          textAlign: TextAlign.end,
+                          style: TextStyle(
+                            fontSize: chartFontSize,
+                            fontWeight: FontWeight.w600,
+                            color: s.changePct == 0 ? c.textSecondary : (s.changePct! > 0 ? c.positive : c.negative),
                           ),
                         ),
-                      ],
-                    ),
-                  ),
-              ],
-            ),
-          ),
-        ],
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }

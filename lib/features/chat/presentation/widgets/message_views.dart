@@ -48,6 +48,8 @@ class AgentMessageView extends StatelessWidget {
     this.actions = const CardActions(),
     this.onFollowUp,
     this.onRetry,
+    this.onRepeat,
+    this.showActions = true,
   });
 
   final ChatMessage message;
@@ -55,42 +57,37 @@ class AgentMessageView extends StatelessWidget {
   final ValueChanged<String>? onFollowUp;
   final VoidCallback? onRetry;
 
+  /// "Ulangi jawaban": kirim ulang pertanyaan terakhir.
+  final VoidCallback? onRepeat;
+
+  /// Baris ikon (salin, suka, …) cukup di jawaban terakhir supaya chat bersih.
+  final bool showActions;
+
   @override
   Widget build(BuildContext context) {
-    final c = context.ikatera;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          children: [
-            const AgentAvatar(size: 20),
-            const SizedBox(width: 8),
-            Text('Ikatera', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: c.textPrimary)),
-            if (message.isProactive) ...[
-              const SizedBox(width: 8),
-              Flexible(
-                child: Text('· pengingat', overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 14, color: c.textSecondary)),
-              ),
+        // Ikon agen + teks di satu baris; tanpa nama supaya langsung ke isi.
+        if (message.text != null)
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Padding(padding: EdgeInsets.only(top: 2), child: AgentAvatar(size: 20)),
+              const SizedBox(width: 10),
+              Expanded(child: SelectableText(message.text!, style: Theme.of(context).textTheme.bodyLarge)),
             ],
-          ],
-        ),
-        if (message.stepsSummary != null) ...[
-          const SizedBox(height: 6),
-          AgentStatusRow(summary: message.stepsSummary!, steps: message.steps),
-        ],
-        if (message.text != null) ...[
-          const SizedBox(height: 8),
-          SelectableText(message.text!, style: Theme.of(context).textTheme.bodyLarge),
-        ],
-        for (final card in message.cards) ...[
-          const SizedBox(height: 10),
+          ),
+        for (final (i, card) in message.cards.indexed) ...[
+          if (i > 0 || message.text != null) const SizedBox(height: 12),
           AgentCardView(card: card, actions: actions),
         ],
         if (message.failed && onRetry != null) ...[
-          const SizedBox(height: 8),
+          const SizedBox(height: 10),
           IkButton(variant: IkButtonVariant.outline, onPressed: onRetry, icon: FLucideIcons.rotateCcw, child: const Text('Coba lagi')),
         ],
-        if (!message.isProactive) _ActionRow(text: message.text),
+        if (message.stepsSummary != null) AgentStatusRow(summary: message.stepsSummary!, steps: message.steps),
+        if (showActions && !message.isProactive && !message.failed) _ActionRow(text: message.text, onRepeat: onRepeat),
         if (message.followUps.isNotEmpty)
           Wrap(
             spacing: 8,
@@ -106,9 +103,10 @@ class AgentMessageView extends StatelessWidget {
 }
 
 class _ActionRow extends StatefulWidget {
-  const _ActionRow({this.text});
+  const _ActionRow({this.text, this.onRepeat});
 
   final String? text;
+  final VoidCallback? onRepeat;
 
   @override
   State<_ActionRow> createState() => _ActionRowState();
@@ -146,7 +144,7 @@ class _ActionRowState extends State<_ActionRow> {
         IconButton(
           tooltip: 'Ulangi jawaban',
           icon: Icon(FLucideIcons.rotateCcw, size: 18, color: c.textSecondary),
-          onPressed: () {},
+          onPressed: widget.onRepeat,
         ),
       ],
     );

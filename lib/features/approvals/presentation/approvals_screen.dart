@@ -33,7 +33,7 @@ class _ApprovalsScreenState extends ConsumerState<ApprovalsScreen> {
         _toast(outcome.summary);
       } else {
         await decider.reject(card);
-        _toast('Usulan ditolak. Tidak ada yang diubah.');
+        _toast('Usulan ditolak.');
       }
       // Kartu yang sama di room chat ikut diperbarui.
       ref.read(chatControllerProvider.notifier).applyApprovalStatus(card.id, approved ? 'APPROVED' : 'REJECTED');
@@ -57,7 +57,7 @@ class _ApprovalsScreenState extends ConsumerState<ApprovalsScreen> {
           AsyncData(value: final items) when items.isEmpty => ListView(
               children: const [
                 SizedBox(height: 80),
-                EmptyState(title: 'Tidak ada yang menunggu', subtitle: 'Usulan aksi muncul di sini.'),
+                EmptyState(title: 'Semua beres'),
               ],
             ),
           AsyncData(value: final items) => ListView.separated(
@@ -82,7 +82,7 @@ class _ApprovalsScreenState extends ConsumerState<ApprovalsScreen> {
               children: [
                 const SizedBox(height: 80),
                 ErrorState(
-                  title: 'Antrean belum bisa dimuat',
+                  title: 'Gagal memuat',
                   subtitle: error is ApiException ? error.message : 'Cek koneksi, lalu coba lagi.',
                   onRetry: () => ref.invalidate(pendingApprovalsProvider),
                 ),

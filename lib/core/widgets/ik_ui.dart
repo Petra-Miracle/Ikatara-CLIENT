@@ -58,7 +58,9 @@ class IkButton extends StatelessWidget {
           semanticsLabel: semanticsLabel,
           mainAxisSize: MainAxisSize.min,
           prefix: loading ? const FCircularProgress(size: .sm) : (icon == null ? null : Icon(icon)),
-          child: Flexible(child: child),
+          child: Flexible(
+            child: DefaultTextStyle.merge(style: const TextStyle(fontWeight: FontWeight.w600), child: child),
+          ),
         ),
       ),
     );

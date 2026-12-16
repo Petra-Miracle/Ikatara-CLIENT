@@ -85,7 +85,7 @@ void main() {
 
     testWidgets('awal: penjelasan privasi + riwayat kosong; mode gelap aman', (tester) async {
       await pump(tester, dark: true);
-      expect(find.text('Nama, alamat, dan nomor HP pembeli tidak disimpan.'), findsOneWidget);
+      expect(find.text('Data pembeli tidak disimpan'), findsOneWidget);
       expect(find.text('Belum ada laporan'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
@@ -93,7 +93,7 @@ void main() {
     testWidgets('file salah ditolak sebelum dikirim', (tester) async {
       final fakes = await pump(tester);
       fakes.pickedFile = ReportFile(name: 'laporan.xls', bytes: Uint8List(10));
-      await tester.tap(find.text('Pilih file laporan'));
+      await tester.tap(find.text('Pilih file'));
       await tester.pumpAndSettle();
       expect(find.textContaining('.xls lama'), findsOneWidget);
       expect(fakes.imports.calls, isEmpty);
@@ -103,12 +103,12 @@ void main() {
       final fakes = await pump(tester);
       fakes.pickedFile = csvFile;
       fakes.imports.nextPreview = previewWithMissingDate();
-      await tester.tap(find.text('Pilih file laporan'));
+      await tester.tap(find.text('Pilih file'));
       await tester.pumpAndSettle();
 
       expect(find.text('Periksa laporan'), findsOneWidget);
       expect(find.text('Belum dipilih: Tanggal pesanan.'), findsOneWidget);
-      expect(find.textContaining('tidak dibaca dan tidak disimpan: Nama Pembeli'), findsOneWidget);
+      expect(find.textContaining('Tidak disimpan: Nama Pembeli'), findsOneWidget);
       expect(find.text('Contoh: Selendang Tenun Sumba'), findsOneWidget);
       final importButton = find.widgetWithText(IkButton, 'Impor 4 baris');
       expect(tester.widget<IkButton>(importButton).onPressed, isNull);
@@ -150,7 +150,7 @@ void main() {
       final fakes = await pump(tester);
       fakes.pickedFile = csvFile;
       fakes.imports.nextPreview = previewWithMissingDate();
-      await tester.tap(find.text('Pilih file laporan'));
+      await tester.tap(find.text('Pilih file'));
       await tester.pumpAndSettle();
       // "Harga" dipindah ke Total → Harga satuan jadi kosong.
       await tester.tap(find.byKey(const ValueKey('field-total-null')));
@@ -177,7 +177,7 @@ void main() {
           'fields': fields,
         },
       });
-      await tester.tap(find.text('Pilih file laporan'));
+      await tester.tap(find.text('Pilih file'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Shopee'));
       await tester.enterText(find.byType(TextField), 'TenunMamaRia');
@@ -197,7 +197,7 @@ void main() {
       });
       addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, null));
       await pump(tester);
-      await tester.tap(find.text('Lihat format template'));
+      await tester.tap(find.text('Lihat contoh format'));
       await tester.pumpAndSettle();
       expect(find.textContaining('tanggal_pesanan,nomor_pesanan'), findsOneWidget);
       await tester.tap(find.text('Salin'));

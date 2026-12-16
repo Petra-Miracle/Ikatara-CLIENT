@@ -9,7 +9,7 @@ import 'helpers.dart';
 void main() {
   testWidgets('menampilkan pesanan + 3 tombol jawaban 48dp', (tester) async {
     await tester.pumpWidget(wrap(StockQuestionCard(data: DemoFixtures.stockQuestion, onAnswer: (_) {})));
-    expect(find.text('Pesanan 2 Selendang Tenun Sumba dari Shopee'), findsOneWidget);
+    expect(find.text('2× Selendang Tenun Sumba'), findsOneWidget);
     expect(find.textContaining('Stok tercatat 3'), findsOneWidget);
     for (final label in ['Ada', 'Habis', 'Ada sebagian']) {
       final button = find.ancestor(of: find.text(label), matching: find.byWidgetPredicate((w) => w is IkButton));
@@ -33,7 +33,7 @@ void main() {
       data: DemoFixtures.stockQuestion.answered(StockAnswer.available),
       onAnswer: (_) {},
     )));
-    expect(find.text('Kamu menjawab: Ada'), findsOneWidget);
+    expect(find.text('Jawabanmu: Ada'), findsOneWidget);
     expect(find.text('Habis'), findsNothing);
   });
 }

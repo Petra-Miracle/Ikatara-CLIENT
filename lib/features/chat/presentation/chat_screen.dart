@@ -166,6 +166,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       if (previous != next) _scrollToEnd();
     });
 
+    final lastQuestion = state.messages.where((m) => m.role == ChatRole.seller).lastOrNull?.text;
+    final lastId = state.messages.lastOrNull?.id;
     final items = <Widget>[
       if (state.isEmpty) _Greeting(name: user?.name, onSuggestion: _send),
       if (state.loadingHistory) const Padding(padding: EdgeInsets.all(24), child: Center(child: IkProgress())),
@@ -177,6 +179,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                 actions: _actions,
                 onFollowUp: _send,
                 onRetry: m.failed ? () => _chat.retry(m) : null,
+                showActions: m.id == lastId && !state.sending,
+                onRepeat: lastQuestion == null ? null : () => _send(lastQuestion),
               ),
       // Peringatan proaktif (Alur 5): agen menyapa duluan, tepat di atas kolom input.
       if (alerts.isNotEmpty)
@@ -184,7 +188,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
           message: ChatMessage(
             id: 'proactive-alerts',
             role: ChatRole.agent,
-            text: 'Ada yang perlu kamu cek:',
+            text: 'Perlu dicek',
             cards: [ProactiveAlertsCardData(alerts: alerts)],
             isProactive: true,
           ),
@@ -259,8 +263,8 @@ class WorkingStatus extends StatefulWidget {
   const WorkingStatus({super.key});
 
   static const slowAfter = Duration(seconds: 10);
-  static const workingText = 'Ikatera sedang bekerja...';
-  static const slowText = 'Masih memproses, tunggu sebentar...';
+  static const workingText = 'Sebentar...';
+  static const slowText = 'Masih diproses...';
 
   @override
   State<WorkingStatus> createState() => _WorkingStatusState();
@@ -348,34 +352,29 @@ class _Greeting extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.ikatera;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const SizedBox(height: 12),
+        const SizedBox(height: 24),
         GradientText(
           name == null ? 'Halo!' : 'Halo, $name',
           style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w700, height: 1.2),
         ),
-        const SizedBox(height: 4),
-        Text(
-          'Mau cek apa hari ini?',
-          style: TextStyle(fontSize: 18, color: c.textSecondary, height: 1.3),
-        ),
-        const SizedBox(height: 16),
-        // Chip saran satu baris yang bisa digeser, tetap ringkas walau teks diperbesar.
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          clipBehavior: Clip.none,
-          child: Row(
-            children: [
-              for (var i = 0; i < suggestions.length; i++) ...[
-                if (i > 0) const SizedBox(width: 8),
-                _SuggestionTile(entry: suggestions[i], onTap: onSuggestion),
+        const SizedBox(height: 20),
+        // 4 kartu saran dalam kisi 2×2: semuanya terlihat tanpa digeser.
+        for (var i = 0; i < suggestions.length; i += 2) ...[
+          if (i > 0) const SizedBox(height: 10),
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(child: _SuggestionTile(entry: suggestions[i], onTap: onSuggestion)),
+                const SizedBox(width: 10),
+                Expanded(child: _SuggestionTile(entry: suggestions[i + 1], onTap: onSuggestion)),
               ],
-            ],
+            ),
           ),
-        ),
+        ],
       ],
     );
   }
@@ -392,23 +391,23 @@ class _SuggestionTile extends StatelessWidget {
     final c = context.ikatera;
     final (icon, label, prompt) = entry;
     return Material(
-      color: c.surfaceMuted,
-      borderRadius: BorderRadius.circular(AppRadius.pill),
+      color: c.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppRadius.m),
+        side: BorderSide(color: c.border),
+      ),
+      clipBehavior: Clip.antiAlias,
       child: InkWell(
-        borderRadius: BorderRadius.circular(AppRadius.pill),
         onTap: () => onTap(prompt),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 48),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(icon, size: 18, color: c.primary),
-                const SizedBox(width: 8),
-                Text(label, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: c.textPrimary)),
-              ],
-            ),
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(icon, size: 22, color: c.primary),
+              const SizedBox(height: 14),
+              Text(label, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, height: 1.3, color: c.textPrimary)),
+            ],
           ),
         ),
       ),
@@ -435,7 +434,7 @@ class OfflineBanner extends StatelessWidget {
             const SizedBox(width: 8),
             Expanded(
               child: Text(
-                'Sedang offline. Pesanmu tetap tersimpan.',
+                'Sedang offline',
                 style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: c.riskMedium),
               ),
             ),

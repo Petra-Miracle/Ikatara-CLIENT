@@ -69,13 +69,14 @@ class ApprovalCard extends StatelessWidget {
     final secondary = TextStyle(fontSize: 14, color: c.textSecondary);
 
     return IkCard(
-      borderColor: decision == null ? riskFg : c.border,
+      borderColor: decision == null && riskLevel.needsDoubleConfirmation ? riskFg : null,
+      padding: const EdgeInsets.all(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           RiskBadge(level: riskLevel),
           const SizedBox(height: 10),
-          Text(title, style: Theme.of(context).textTheme.titleSmall),
+          Text(title, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, height: 1.3, color: c.textPrimary)),
           if (steps.isNotEmpty) ...[
             const SizedBox(height: 10),
             for (var i = 0; i < steps.length; i++)
@@ -90,13 +91,10 @@ class ApprovalCard extends StatelessWidget {
                 ),
               ),
           ],
-          const SizedBox(height: 8),
-          Text(impact, style: secondary),
+          if (impact.isNotEmpty) ...[const SizedBox(height: 6), Text(impact, style: secondary.copyWith(height: 1.5))],
           if (affectedMarketplaces.isNotEmpty) ...[
             const SizedBox(height: 10),
-            Text('Toko terdampak', style: secondary),
-            const SizedBox(height: 6),
-            MarketplaceChipList(marketplaces: affectedMarketplaces),
+            Semantics(label: 'Toko terdampak', child: MarketplaceChipList(marketplaces: affectedMarketplaces)),
           ],
           if (timeLabel != null || expiryLabel != null) ...[
             const SizedBox(height: 10),
@@ -105,12 +103,11 @@ class ApprovalCard extends StatelessWidget {
               runSpacing: 4,
               children: [
                 if (timeLabel != null) Text(timeLabel!, style: secondary),
-                if (expiryLabel != null)
-                  Text(expiryLabel!, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: c.riskHigh)),
+                if (expiryLabel != null) Text(expiryLabel!, style: secondary),
               ],
             ),
           ],
-          const SizedBox(height: 12),
+          const SizedBox(height: 14),
           if (decision != null)
             _DecisionRow(decision: decision!)
           else ...[

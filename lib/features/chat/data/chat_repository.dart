@@ -83,6 +83,9 @@ class ConversationSummary {
   final DateTime? updatedAt;
 }
 
+/// Judul lama dari server memuat id internal ("Pesanan cmx…"); cukup "Pesanan".
+String _cleanTitle(String title) => title.replaceFirst(RegExp(r' c[a-z0-9]{20,}$'), '');
+
 class ChatRepository {
   const ChatRepository(this._api);
 
@@ -137,7 +140,7 @@ class ChatRepository {
             if (c is Map)
               ConversationSummary(
                 id: readString(asJson(c), 'id') ?? '',
-                title: readString(asJson(c), 'title') ?? 'Percakapan',
+                title: _cleanTitle(readString(asJson(c), 'title') ?? 'Percakapan'),
                 updatedAt: readDate(asJson(c), 'updatedAt'),
               ),
         ],

@@ -18,7 +18,7 @@ Future<bool> showHighRiskConfirmDialog(
     barrierDismissible: false,
     icon: FLucideIcons.shieldAlert,
     iconColor: c.riskHigh,
-    title: 'Yakin ingin melanjutkan?',
+    title: 'Yakin lanjut?',
     body: Builder(
       builder: (context) {
         final c = context.ikatera;
@@ -32,10 +32,10 @@ Future<bool> showHighRiskConfirmDialog(
               width: double.infinity,
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(color: c.tint(c.riskHigh), borderRadius: BorderRadius.circular(AppRadius.s)),
-              child: Text(impact, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: c.riskHigh)),
+              child: Text(impact, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, height: 1.45, color: c.riskHigh)),
             ),
             const SizedBox(height: 12),
-            Text('Aksi ini tidak bisa dibatalkan otomatis.', style: TextStyle(fontSize: 14, color: c.textSecondary)),
+            Text('Tidak bisa dibatalkan otomatis.', style: TextStyle(fontSize: 14, color: c.textSecondary)),
           ],
         );
       },

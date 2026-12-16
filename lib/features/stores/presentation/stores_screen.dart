@@ -7,7 +7,7 @@ import '../../../app/routes.dart';
 import '../../../app/theme.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/widgets/data_badges.dart';
-import '../../../core/widgets/marketplace_chip.dart';
+import '../../../core/widgets/ik_layout.dart';
 import '../../../core/widgets/state_views.dart';
 import '../data/account_repository.dart';
 import '../../../core/widgets/ik_ui.dart';
@@ -30,26 +30,26 @@ class StoresScreen extends ConsumerWidget {
               AsyncData(:final value) when value == null || value.stores.isEmpty => const EmptyState(
                   icon: FLucideIcons.store,
                   title: 'Belum ada toko',
-                  subtitle: 'Tokomu muncul di sini.',
                 ),
               AsyncData(:final value?) => Column(
-                  children: [for (final s in value.stores) ...[_StoreTile(store: s), const SizedBox(height: 8)]],
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    IkGroup(children: [for (final s in value.stores) _StoreTile(store: s)]),
+                    // Cukup sekali per layar, bukan di tiap baris.
+                    if (value.stores.any((s) => s.mode == StoreMode.simulated))
+                      const Padding(padding: EdgeInsets.only(top: 12, left: 4), child: SimulationBadge()),
+                  ],
                 ),
               AsyncError(:final error) => ErrorState(
-                  title: 'Daftar toko belum bisa dimuat',
+                  title: 'Gagal memuat',
                   subtitle: error is ApiException ? error.message : 'Coba lagi sebentar lagi.',
                   onRetry: () => ref.invalidate(storesProvider),
                 ),
               _ => const Padding(padding: EdgeInsets.all(24), child: Center(child: IkProgress())),
             },
-            const SizedBox(height: 8),
-            Text(
-              'Toko simulasi untuk demo.',
-              style: TextStyle(fontSize: 14, color: context.ikatera.textSecondary),
-            ),
-            const SizedBox(height: 8),
-            Align(
-              alignment: Alignment.centerLeft,
+            const SizedBox(height: 20),
+            SizedBox(
+              width: double.infinity,
               child: IkButton(variant: IkButtonVariant.outline,
                 onPressed: () => context.push(AppRoutes.imports),
                 icon: FLucideIcons.fileSpreadsheet,
@@ -70,49 +70,19 @@ class _StoreTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.ikatera;
-    final (modeText, canAct) = switch (store.mode) {
-      StoreMode.simulated => ('Aksi lewat persetujuanmu.', true),
-      StoreMode.imported => ('Hanya data laporan.', false),
-      StoreMode.live => ('Belum aktif.', false),
-    };
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: c.surface,
-        borderRadius: BorderRadius.circular(AppRadius.m),
-        border: Border.all(color: c.border),
-      ),
-      child: Column(
+    return IkRow(
+      leading: IkIconDot(icon: FLucideIcons.store, color: store.marketplace.dotColor(context.ikatera)),
+      title: store.name,
+      subtitle: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(store.name, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: c.textPrimary)),
-              ),
-              MarketplaceChip(marketplace: store.marketplace),
-            ],
-          ),
-          const SizedBox(height: 6),
-          Wrap(spacing: 8, runSpacing: 6, children: [
-            if (store.mode == StoreMode.imported && store.lastImportedAt != null)
-              ImportedDataBadge(uploadedAt: store.lastImportedAt!)
-            else if (store.mode == StoreMode.simulated)
-              const SimulationBadge(),
-          ]),
-          const SizedBox(height: 6),
-          Text('${store.productCount} produk · ${store.orderCount} pesanan', style: TextStyle(fontSize: 14, color: c.textSecondary)),
-          const SizedBox(height: 4),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Icon(canAct ? FLucideIcons.circleCheckBig : FLucideIcons.info, size: 16, color: canAct ? c.riskLow : c.textSecondary),
-              const SizedBox(width: 6),
-              Expanded(child: Text(modeText, style: TextStyle(fontSize: 14, color: c.textSecondary))),
-            ],
-          ),
+          Text(store.marketplace.label),
+          Text('${store.productCount} produk · ${store.orderCount} pesanan'),
+          if (store.mode == StoreMode.imported && store.lastImportedAt != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: ImportedDataBadge(uploadedAt: store.lastImportedAt!),
+            ),
         ],
       ),
     );

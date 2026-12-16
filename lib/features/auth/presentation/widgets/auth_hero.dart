@@ -6,10 +6,9 @@ import '../../../../core/widgets/agent_avatar.dart';
 /// Hero gelap layar Masuk/Daftar: gradasi gelap + garis tenun bercahaya
 /// (CustomPainter, bukan gambar) + logo + judul yang berganti per tab.
 class AuthHero extends StatelessWidget {
-  const AuthHero({super.key, required this.title, required this.subtitle, this.compact = false});
+  const AuthHero({super.key, required this.title, this.compact = false});
 
   final String title;
-  final String subtitle;
 
   /// Saat keyboard muncul: sembunyikan subjudul supaya kartu punya ruang.
   final bool compact;
@@ -61,15 +60,6 @@ class AuthHero extends StatelessWidget {
                             color: AuthHeroColors.text,
                           ),
                         ),
-                        if (!compact) ...[
-                          const SizedBox(height: 8),
-                          Text(
-                            subtitle,
-                            textAlign: TextAlign.center,
-                            maxLines: 2,
-                            style: const TextStyle(fontSize: 15, color: AuthHeroColors.textMuted),
-                          ),
-                        ],
                       ],
                     ),
                   ),

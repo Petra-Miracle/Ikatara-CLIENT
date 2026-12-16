@@ -34,17 +34,21 @@ void main() {
 
   testWidgets('kartu prediksi: "Perkiraan", dasar hitungan, dan status terlambat', (tester) async {
     await tester.pumpWidget(wrap(AgentCardView(card: DemoFixtures.forecast)));
-    // Badge "Perkiraan" + legenda garis perkiraan di grafik.
-    expect(find.text('Perkiraan'), findsNWidgets(2));
-    expect(find.byType(IkForecastChart), findsOneWidget);
+    // Wajib terlihat tanpa membuka rincian: label perkiraan + dasar hitungan.
+    expect(find.text('Perkiraan'), findsOneWidget);
+    expect(find.text('Habis ±10 hari lagi'), findsOneWidget);
     expect(find.textContaining('Dasar: rata-rata 14 hari terakhir'), findsOneWidget);
     expect(find.textContaining('Terlambat 14 hari'), findsOneWidget);
+    expect(find.byType(IkForecastChart), findsNothing);
+    await tester.tap(find.text('Rincian'));
+    await tester.pumpAndSettle();
+    expect(find.byType(IkForecastChart), findsOneWidget);
     expect(find.textContaining('12 selendang'), findsOneWidget);
   });
 
   testWidgets('kartu tren menyebut sumber + tanggal', (tester) async {
     await tester.pumpWidget(wrap(AgentCardView(card: DemoFixtures.trends)));
-    expect(find.textContaining('Sumber: Observasi tim (sintetis) · Dicek: 8 Des 2026'), findsWidgets);
+    expect(find.textContaining('Sumber: Observasi tim (sintetis) · 8 Des 2026'), findsWidgets);
   });
 
   testWidgets('aksi otomatis berlabel + tombol Batalkan', (tester) async {

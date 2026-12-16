@@ -18,9 +18,3 @@ String? partialMonthNote(List<MonthlyRevenuePoint> monthly) {
   final partial = monthly.where((m) => m.partial).toList();
   return partial.isEmpty ? null : '${partial.last.label} dihitung sampai hari ini.';
 }
-
-/// Keterangan perubahan per marketplace untuk daftar porsi omzet.
-String marketplaceChangeDetail(MarketplaceRevenue row) {
-  final pct = formatPercentChange(row.changePct);
-  return pct == null ? 'Belum ada pembanding' : '$pct dari bulan lalu';
-}

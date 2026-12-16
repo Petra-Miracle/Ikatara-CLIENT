@@ -29,8 +29,8 @@ class ProductionScreen extends ConsumerWidget {
                 if (value.isEmpty)
                   const EmptyState(
                     icon: FLucideIcons.factory,
-                    title: 'Belum ada rencana produksi',
-                    subtitle: 'Simpan dari kartu prediksi di chat.',
+                    title: 'Belum ada rencana',
+                    subtitle: 'Simpan dari kartu prediksi di chat',
                   )
                 else
                   for (final plan in value) ...[
@@ -41,7 +41,7 @@ class ProductionScreen extends ConsumerWidget {
             ),
           ),
         AsyncError(:final error) => ErrorState(
-            title: 'Rencana produksi belum bisa dimuat',
+            title: 'Gagal memuat',
             subtitle: error is ApiException ? error.message : 'Coba lagi sebentar lagi.',
             onRetry: () => ref.invalidate(productionPlansProvider),
           ),
@@ -70,60 +70,81 @@ class _PlanCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.ikatera;
     final started = plan.status == PlanStatus.inProgress;
-    return Container(
+    return IkCard(
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: c.surface,
-        borderRadius: BorderRadius.circular(AppRadius.m),
-        border: Border.all(color: c.border),
-      ),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(FLucideIcons.factory, size: 20, color: c.primary),
-              const SizedBox(width: 8),
               Expanded(
                 child: Text(
                   '${plan.quantity} × ${plan.productName}',
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: c.textPrimary),
+                  style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, height: 1.3, color: c.textPrimary),
                 ),
               ),
+              const SizedBox(width: 8),
               _StatusChip(status: plan.status),
             ],
           ),
-          const SizedBox(height: 12),
-          if (plan.late)
-            Text(
-              'Terlambat · mulai ${formatDayMonth(plan.startBy)}',
-              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: c.riskHigh),
-            )
-          else
-            Text(
-              started ? 'Mulai dibuat · target ${formatDayMonth(plan.startBy)}' : 'Mulai paling lambat ${formatDayMonth(plan.startBy)}',
-              style: TextStyle(fontSize: 14, color: c.textPrimary),
-            ),
-          const SizedBox(height: 4),
-          Text('Perkiraan siap ${formatDayMonth(plan.readyAt)}', style: TextStyle(fontSize: 14, color: c.textPrimary)),
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              Expanded(
+                child: _DateStat(
+                  label: plan.late ? 'Terlambat' : 'Mulai',
+                  date: formatDayMonth(plan.startBy),
+                  color: plan.late ? c.riskHigh : null,
+                ),
+              ),
+              Icon(FLucideIcons.arrowRight, size: 18, color: c.textSecondary),
+              const SizedBox(width: 16),
+              Expanded(child: _DateStat(label: 'Perkiraan siap', date: formatDayMonth(plan.readyAt))),
+            ],
+          ),
           if (plan.basis case final basis?) ...[
-            const SizedBox(height: 4),
-            Text('Perkiraan $basis', style: TextStyle(fontSize: 14, color: c.textSecondary)),
+            const SizedBox(height: 10),
+            Text('Dasar: ${basis.replaceFirst('berdasarkan ', '')}', style: TextStyle(fontSize: 14, color: c.textSecondary)),
           ],
-          const SizedBox(height: 12),
+          const SizedBox(height: 14),
           Row(
             children: [
               Expanded(
                 child: started
-                    ? IkButton(onPressed: () => onStatus(PlanStatus.done), child: const Text('Tandai selesai'))
+                    ? IkButton(onPressed: () => onStatus(PlanStatus.done), child: const Text('Selesai'))
                     : IkButton(onPressed: () => onStatus(PlanStatus.inProgress), child: const Text('Mulai buat')),
               ),
               const SizedBox(width: 8),
-              Expanded(
-                child: IkButton(variant: IkButtonVariant.outline, onPressed: () => onStatus(PlanStatus.cancelled), child: const Text('Batalkan')),
-              ),
+              IkButton(variant: IkButtonVariant.ghost, onPressed: () => onStatus(PlanStatus.cancelled), child: const Text('Batalkan')),
             ],
           ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Tanggal tebal + label kecil (pola yang sama dengan angka di kartu chat).
+class _DateStat extends StatelessWidget {
+  const _DateStat({required this.label, required this.date, this.color});
+
+  final String label;
+  final String date;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.ikatera;
+    return Semantics(
+      label: '$label $date',
+      excludeSemantics: true,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(date, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: color ?? c.textPrimary)),
+          const SizedBox(height: 2),
+          Text(label, style: TextStyle(fontSize: 14, color: color ?? c.textSecondary)),
         ],
       ),
     );

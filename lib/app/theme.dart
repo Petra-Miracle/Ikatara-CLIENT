@@ -432,7 +432,10 @@ class AppTheme {
       ),
       chipTheme: ChipThemeData(
         backgroundColor: c.surface,
-        side: BorderSide(color: c.border),
+        selectedColor: c.tint(c.primary),
+        side: WidgetStateBorderSide.resolveWith(
+          (s) => BorderSide(color: s.contains(WidgetState.selected) ? c.primary : c.border, width: s.contains(WidgetState.selected) ? 1.5 : 1),
+        ),
         labelStyle: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: c.textPrimary, fontFamily: fontFamily),
         shape: pill,
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),

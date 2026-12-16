@@ -8,6 +8,7 @@ import '../../../core/marketplace.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/utils/format.dart';
 import '../../../core/widgets/data_badges.dart';
+import '../../../core/widgets/ik_layout.dart';
 import '../../../core/widgets/state_views.dart';
 import '../../chat/application/chat_controller.dart';
 import '../data/listing_drafts_repository.dart';
@@ -132,7 +133,7 @@ class _ListingDraftScreenState extends ConsumerState<ListingDraftScreen> {
     final ok = await showIkDialog<bool>(
       context: context,
       title: 'Buang draf ini?',
-      body: const Text('Marketplace tidak berubah.', style: TextStyle(fontSize: 14)),
+      body: Text(_title.text, style: const TextStyle(fontSize: 14)),
       actions: (dialogContext) => [
         IkButton(variant: IkButtonVariant.ghost, onPressed: () => Navigator.of(dialogContext).pop(false), child: const Text('Batal')),
         IkButton(variant: IkButtonVariant.destructive, onPressed: () => Navigator.of(dialogContext).pop(true), child: const Text('Buang')),
@@ -154,7 +155,7 @@ class _ListingDraftScreenState extends ConsumerState<ListingDraftScreen> {
       appBar: AppBar(title: const Text('Draf produk')),
       body: switch ((draft, _loadError)) {
         (_, final error?) => ErrorState(
-            title: 'Draf belum bisa dimuat',
+            title: 'Gagal memuat',
             subtitle: error is ApiException ? error.message : 'Coba lagi sebentar lagi.',
             onRetry: _load,
           ),
@@ -172,7 +173,7 @@ class _ListingDraftScreenState extends ConsumerState<ListingDraftScreen> {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
       children: [
-        Wrap(spacing: 8, runSpacing: 6, children: [
+        Wrap(spacing: 14, runSpacing: 4, children: [
           if (d.aiGenerated) const AiContentBadge(),
           if (d.isSimulated) const SimulationBadge(),
         ]),
@@ -189,19 +190,17 @@ class _ListingDraftScreenState extends ConsumerState<ListingDraftScreen> {
           control: .managed(controller: _title),
           readOnly: readOnly,
           maxLength: 120,
-          label: const Text('Judul produk'),
+          label: Text('Judul · ${d.category}'),
         ),
         const SizedBox(height: 12),
         FTextField(
           control: .managed(controller: _description),
           readOnly: readOnly,
-          minLines: 4,
-          maxLines: 10,
+          minLines: 3,
+          maxLines: 8,
           maxLength: 2000,
           label: const Text('Deskripsi'),
         ),
-        const SizedBox(height: 8),
-        Text('Kategori: ${d.category}', style: TextStyle(fontSize: 14, color: c.textSecondary)),
         const SizedBox(height: 16),
         FTextField(
           control: .managed(controller: _price),
@@ -210,7 +209,7 @@ class _ListingDraftScreenState extends ConsumerState<ListingDraftScreen> {
           inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(10)],
           label: const Text('Harga jual (Rp)'),
           description: Text(switch (range) {
-            (final min?, final max?) => 'Saran ${formatRupiah(min)}–${formatRupiah(max)}${d.trendSource == null ? '' : ' (${d.trendSource})'}',
+            (final min?, final max?) => 'Saran ${formatRupiah(min)}–${formatRupiah(max)}${d.trendSource == null ? '' : ' · ${d.trendSource}'}',
             _ => 'Belum ada saran harga.',
           }),
         ),
@@ -223,8 +222,7 @@ class _ListingDraftScreenState extends ConsumerState<ListingDraftScreen> {
           label: const Text('Stok awal'),
         ),
         const SizedBox(height: 20),
-        Text('Pasang di marketplace mana?', style: Theme.of(context).textTheme.titleMedium),
-        const SizedBox(height: 8),
+        const IkSectionHeader('Pasang di'),
         Wrap(
           spacing: 8,
           runSpacing: 8,
@@ -232,7 +230,8 @@ class _ListingDraftScreenState extends ConsumerState<ListingDraftScreen> {
             for (final m in Marketplace.values)
               FilterChip(
                 materialTapTargetSize: MaterialTapTargetSize.padded,
-                avatar: Container(width: 10, height: 10, decoration: BoxDecoration(color: m.dotColor(c), shape: BoxShape.circle)),
+                // Centang menggantikan titik warna saat dipilih.
+                avatar: _marketplaces.contains(m) ? null : Container(width: 10, height: 10, decoration: BoxDecoration(color: m.dotColor(c), shape: BoxShape.circle)),
                 label: Text(m.label, style: const TextStyle(fontSize: 14)),
                 selected: _marketplaces.contains(m),
                 onSelected: readOnly ? null : (on) => setState(() => on ? _marketplaces.add(m) : _marketplaces.remove(m)),
@@ -252,20 +251,15 @@ class _ListingDraftScreenState extends ConsumerState<ListingDraftScreen> {
             child: IkButton(
               onPressed: missing == null && !_busy ? _publish : null,
               icon: FLucideIcons.store,
-              child: Text(_busy ? 'Memproses...' : 'Pasang ke marketplace'),
+              child: Text(_busy ? 'Memproses...' : 'Pasang'),
             ),
           ),
-          const SizedBox(height: 4),
-          Text(
-            'Perlu persetujuanmu di chat.',
-            style: TextStyle(fontSize: 14, color: c.textSecondary),
-          ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 8),
           Row(
             children: [
-              Expanded(child: IkButton(variant: IkButtonVariant.outline, onPressed: _busy ? null : _save, child: const Text('Simpan draf'))),
+              Expanded(child: IkButton(variant: IkButtonVariant.outline, onPressed: _busy ? null : _save, child: const Text('Simpan'))),
               const SizedBox(width: 8),
-              Expanded(child: IkButton(variant: IkButtonVariant.ghost, onPressed: _busy ? null : _discard, child: const Text('Buang draf'))),
+              Expanded(child: IkButton(variant: IkButtonVariant.ghost, onPressed: _busy ? null : _discard, child: const Text('Buang'))),
             ],
           ),
         ],

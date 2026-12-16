@@ -7,6 +7,7 @@ import '../../../app/theme.dart';
 import '../../../core/marketplace.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/widgets/charts/charts.dart';
+import '../../../core/widgets/ik_layout.dart';
 import '../../../core/widgets/state_views.dart';
 import '../../chat/data/chat_models.dart';
 import '../../chat/presentation/widgets/cards/chart_adapters.dart';
@@ -43,6 +44,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                   ChoiceChip(
                     materialTapTargetSize: MaterialTapTargetSize.padded,
                     label: Text(m?.label ?? 'Semua', style: const TextStyle(fontSize: 14)),
+                    showCheckmark: false,
                     selected: m == _marketplace,
                     onSelected: (_) => setState(() => _marketplace = m),
                   ),
@@ -55,11 +57,10 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
               AsyncData(:final value) when value is SalesSummaryCardData => _DashboardBody(data: value, marketplace: _marketplace),
               AsyncData() => const EmptyState(
                   icon: FLucideIcons.chartColumn,
-                  title: 'Belum ada data omzet',
-                  subtitle: 'Unggah laporan atau hubungkan toko.',
+                  title: 'Belum ada omzet',
                 ),
               AsyncError(:final error) => ErrorState(
-                  title: 'Ringkasan belum bisa dimuat',
+                  title: 'Gagal memuat',
                   subtitle: error is ApiException ? error.message : 'Coba lagi sebentar lagi.',
                   onRetry: () => ref.invalidate(dashboardProvider(_marketplace)),
                 ),
@@ -72,95 +73,95 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
   }
 }
 
-/// Kartu omzet + grafik tambahan. Semua deret dari payload yang sama
-/// (GET /dashboard/summary → services/sales.ts); layar ini tidak menghitung.
-class _DashboardBody extends StatelessWidget {
+/// Kartu omzet, satu grafik (harian/bulanan), lalu produk terlaris. Semua deret
+/// dari payload yang sama (GET /dashboard/summary → services/sales.ts); layar
+/// ini tidak menghitung. Rincian per marketplace lewat chip di atas.
+class _DashboardBody extends StatefulWidget {
   const _DashboardBody({required this.data, required this.marketplace});
 
   final SalesSummaryCardData data;
   final Marketplace? marketplace;
 
   @override
-  Widget build(BuildContext context) {
-    // "Semua": rincian per marketplace (warna per marketplace); filter: satu deret.
-    final perMarketplace = marketplace == null && data.byMarketplace.length > 1;
-    final monthlySeries = perMarketplace
-        ? [
-            for (final m in data.byMarketplace)
-              IkChartSeries(label: m.marketplace.label, marketplace: m.marketplace, points: monthlyChartPoints(m.monthly)),
-          ]
-        : [
-            IkChartSeries(
-              label: marketplace?.label ?? 'Semua marketplace',
-              marketplace: marketplace,
-              points: monthlyChartPoints(data.monthly),
-            ),
-          ];
-    final note = partialMonthNote(data.monthly);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        SalesSummaryCard(data: data),
-        if (data.monthly.isNotEmpty)
-          _ChartSection(
-            title: 'Omzet per bulan',
-            note: note,
-            child: IkSalesBarChart(series: monthlySeries),
-          ),
-        if (perMarketplace && data.byMarketplace.any((m) => m.daily.length >= 2))
-          _ChartSection(
-            title: 'Omzet harian per marketplace · ${data.periodLabel}',
-            child: IkSalesLineChart(
-              title: 'Omzet harian per marketplace ${data.periodLabel}',
-              series: [
-                for (final m in data.byMarketplace)
-                  IkChartSeries(label: m.marketplace.label, marketplace: m.marketplace, points: dailyChartPoints(m.daily)),
-              ],
-            ),
-          ),
-        if (data.topProducts.isNotEmpty)
-          _ChartSection(
-            title: 'Produk terlaris · ${data.periodLabel}',
-            child: IkTopProductsBar(
-              marketplace: marketplace,
-              title: 'Produk terlaris ${data.periodLabel}',
-              items: [
-                for (final p in data.topProducts)
-                  IkBarItem(label: p.name, value: p.unitsSold, valueLabel: '${p.unitsSold} terjual'),
-              ],
-            ),
-          ),
-      ],
-    );
-  }
+  State<_DashboardBody> createState() => _DashboardBodyState();
 }
 
-class _ChartSection extends StatelessWidget {
-  const _ChartSection({required this.title, required this.child, this.note});
-
-  final String title;
-  final Widget child;
-  final String? note;
+class _DashboardBodyState extends State<_DashboardBody> {
+  bool _monthly = false;
 
   @override
   Widget build(BuildContext context) {
-    final c = context.ikatera;
-    return Padding(
-      padding: const EdgeInsets.only(top: 12),
-      child: IkCard(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Semantics(header: true, child: Text(title, style: Theme.of(context).textTheme.titleSmall)),
-            const SizedBox(height: 12),
-            child,
-            if (note != null) ...[
-              const SizedBox(height: 8),
-              Text(note!, style: TextStyle(fontSize: 14, color: c.textSecondary)),
-            ],
-          ],
-        ),
-      ),
+    final data = widget.data;
+    final marketplace = widget.marketplace;
+    final label = marketplace?.label ?? 'Semua marketplace';
+    final hasDaily = data.daily.length >= 2;
+    final hasMonthly = data.monthly.isNotEmpty;
+    final monthly = hasMonthly && (_monthly || !hasDaily);
+    final note = monthly ? partialMonthNote(data.monthly) : null;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SalesSummaryCard(data: data, showDaily: false),
+        if (hasDaily || hasMonthly) ...[
+          const SizedBox(height: 12),
+          IkCard(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (hasDaily && hasMonthly) ...[
+                  IkSegmented<bool>(
+                    options: const [(false, 'Harian'), (true, 'Bulanan')],
+                    selected: monthly,
+                    onSelect: (v) => setState(() => _monthly = v),
+                  ),
+                  const SizedBox(height: 16),
+                ],
+                if (monthly)
+                  IkSalesBarChart(
+                    series: [IkChartSeries(label: label, marketplace: marketplace, points: monthlyChartPoints(data.monthly))],
+                  )
+                else
+                  IkSalesLineChart(
+                    title: 'Omzet harian ${data.periodLabel}',
+                    series: [IkChartSeries(label: label, marketplace: marketplace, points: dailyChartPoints(data.daily))],
+                  ),
+                if (note != null) ...[
+                  const SizedBox(height: 8),
+                  Text(note, style: TextStyle(fontSize: 14, color: context.ikatera.textSecondary)),
+                ],
+              ],
+            ),
+          ),
+        ],
+        if (data.topProducts.isNotEmpty) ...[
+          const SizedBox(height: 12),
+          IkCard(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Semantics(
+                  header: true,
+                  child: Text(
+                    'Produk terlaris',
+                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: context.ikatera.textSecondary),
+                  ),
+                ),
+                const SizedBox(height: 14),
+                IkTopProductsBar(
+                  marketplace: marketplace,
+                  title: 'Produk terlaris ${data.periodLabel}',
+                  items: [
+                    for (final p in data.topProducts)
+                      IkBarItem(label: p.name, value: p.unitsSold, valueLabel: '${p.unitsSold} terjual'),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
+      ],
     );
   }
 }

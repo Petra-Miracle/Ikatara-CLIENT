@@ -38,9 +38,9 @@ void main() {
     for (final l in AutonomyLevel.values) {
       expect(find.text(l.label), findsOneWidget);
     }
-    expect(find.textContaining('selalu minta persetujuan + konfirmasi ganda'), findsOneWidget);
+    expect(find.textContaining('selalu konfirmasi ganda'), findsOneWidget);
     expect(find.text('Harga tenun minimal Rp200.000'), findsOneWidget);
-    expect(find.text('Usulan agen · aktifkan untuk menyetujui'), findsOneWidget);
+    expect(find.text('Usulan Ikatera'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -55,7 +55,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(fakes.rules.calls, ['autonomy:BALANCED']);
     expect(container.read(storeRulesProvider).value!.autonomy, AutonomyLevel.balanced);
-    expect(find.text('Tingkat otonomi: Seimbang'), findsOneWidget);
+    expect(find.text('Sekarang: Seimbang'), findsOneWidget);
   });
 
   testWidgets('server menolak → pilihan dikembalikan + pesan', (tester) async {
@@ -74,14 +74,14 @@ void main() {
     expect(fakes.rules.calls, ['active:r-auto:true']);
     final rule = container.read(storeRulesProvider).value!.rules.firstWhere((r) => r.id == 'r-auto');
     expect(rule.inEffect, isTrue);
-    expect(find.text('Usulan agen · aktifkan untuk menyetujui'), findsNothing);
+    expect(find.text('Usulan Ikatera'), findsNothing);
   });
 
   testWidgets('tambah harga minimum: Simpan nonaktif sampai harga diisi', (tester) async {
     final (_, fakes) = await pump(tester);
     await tester.tap(find.text('Tambah'));
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(FTile, 'Harga minimum'));
+    await tester.tap(find.text('Harga minimum'));
     await tester.pumpAndSettle();
 
     final save = find.widgetWithText(IkButton, 'Simpan');
@@ -92,17 +92,21 @@ void main() {
     await tester.tap(save);
     await tester.pumpAndSettle();
     expect(fakes.rules.calls, ['create:MIN_PRICE:{minPrice: 80000, category: Kopi}']);
-    expect(find.text('Aturan disimpan dan langsung berlaku.'), findsOneWidget);
+    expect(find.text('Aturan aktif.'), findsOneWidget);
   });
 
   testWidgets('hapus aturan perlu konfirmasi', (tester) async {
     final (_, fakes) = await pump(tester);
-    await tester.tap(find.byTooltip('Hapus aturan').first);
+    await tester.tap(find.byTooltip('Pilihan aturan').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Hapus aturan'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Batal'));
     await tester.pumpAndSettle();
     expect(fakes.rules.calls, isEmpty);
-    await tester.tap(find.byTooltip('Hapus aturan').first);
+    await tester.tap(find.byTooltip('Pilihan aturan').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Hapus aturan'));
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(IkButton, 'Hapus'));
     await tester.pumpAndSettle();

@@ -120,6 +120,7 @@ AgentCard _trends(Json p, String cardType) {
           reason: readString(t, 'reason') ?? '',
           sourceLabel: source,
           checkedAt: checkedAt,
+          growthPct: readDouble(t, 'growthPct'),
           history: [
             for (final h in asJsonList(t['history']))
               ?readInt(h, 'trendScore'),
@@ -356,14 +357,14 @@ String? stepsSummary(List<ApiStep> steps, {required bool waitingApproval}) {
   final done = steps.where((s) => s.status == 'SUCCESS').length;
   final blocked = steps.where((s) => s.status == 'BLOCKED_BY_RULE').length;
   if (blocked > 0) return 'Ditahan aturan tokomu';
-  if (failed > 0) return 'Selesai $done langkah, $failed gagal';
-  return 'Selesai $done langkah';
+  if (failed > 0) return '$done langkah, $failed gagal';
+  return '$done langkah selesai';
 }
 
 // ---------- Pesanan masuk (event order.created) ----------
 
-/// Payload `{ order, recordedStock }` → pesan proaktif berisi notifikasi
-/// pesanan + pertanyaan stok (AGENTS.md Alur 2). null bila payload rusak.
+/// Payload `{ order, recordedStock }` → pesan proaktif berisi satu kartu
+/// pertanyaan stok (AGENTS.md Alur 2). null bila payload rusak.
 ChatMessage? orderAlertMessage(Object? payload, {required String messageId}) {
   final p = asJson(payload);
   final order = asJson(p['order']);
@@ -382,13 +383,8 @@ ChatMessage? orderAlertMessage(Object? payload, {required String messageId}) {
     id: messageId,
     role: ChatRole.agent,
     isProactive: true,
-    text: 'Pesanan baru dari ${marketplace.label}. Stok tercatat $recordedStock. Barangnya ada?',
+    text: 'Pesanan baru dari ${marketplace.label}',
     cards: [
-      OrderAlertCardData(
-        marketplace: marketplace,
-        summary: 'Pesanan $number: $quantity $productName',
-        isSimulated: isSimulated,
-      ),
       StockQuestionCardData(
         orderId: id,
         orderNumber: number,

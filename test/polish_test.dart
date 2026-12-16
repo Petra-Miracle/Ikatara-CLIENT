@@ -116,11 +116,10 @@ void main() {
 
       expect(find.text('Otomatis sesuai aturanmu'), findsOneWidget);
       expect(find.text('Kamu setujui'), findsWidgets); // chip filter + label
-      expect(find.text('Tokopedia'), findsOneWidget);
 
       await tester.tap(find.text('Muat lagi'));
       await tester.pumpAndSettle();
-      expect(find.text('Ditolak aturan toko'), findsOneWidget);
+      expect(find.text('Ditahan aturan'), findsOneWidget);
       expect(find.text('Muat lagi'), findsNothing);
 
       await tester.tap(find.widgetWithText(ChoiceChip, 'Otomatis'));
@@ -149,7 +148,6 @@ void main() {
       expect(find.text('TenunMamaRia'), findsOneWidget);
       expect(find.text('Mode simulasi'), findsOneWidget);
       expect(find.textContaining('Data impor'), findsOneWidget);
-      expect(find.text('Hanya data laporan.'), findsOneWidget);
       expect(find.text('12 produk · 40 pesanan'), findsOneWidget);
     });
 
@@ -157,7 +155,7 @@ void main() {
       await pumpApp(tester, const ChatScreen());
       await tester.tap(find.byTooltip('Buka menu'));
       await tester.pumpAndSettle();
-      expect(find.text('Sisa 47/50 pertanyaan hari ini'), findsOneWidget);
+      expect(find.text('47 pertanyaan tersisa hari ini'), findsOneWidget);
     });
 
     testWidgets('ringkasan: kartu omzet dari backend + filter marketplace', (tester) async {

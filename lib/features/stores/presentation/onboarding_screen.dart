@@ -6,7 +6,7 @@ import 'package:forui/assets.dart';
 import '../../../app/routes.dart';
 import '../../../app/theme.dart';
 import '../../../core/widgets/data_badges.dart';
-import '../../../core/widgets/marketplace_chip.dart';
+import '../../../core/widgets/ik_layout.dart';
 import '../../auth/application/session_controller.dart';
 import '../data/account_repository.dart';
 import '../../../core/widgets/ik_ui.dart';
@@ -37,38 +37,23 @@ class OnboardingScreen extends ConsumerWidget {
                 'Halo, ${user?.name ?? 'Penjual'}!',
                 style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700),
               ),
-              const SizedBox(height: 8),
-              Text(
-                'Toko terhubung:',
-                style: TextStyle(fontSize: 15, color: c.textSecondary),
-              ),
-              const SizedBox(height: 16),
-              for (final s in stores)
-                Container(
-                  margin: const EdgeInsets.only(bottom: 8),
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: c.surface,
-                    borderRadius: BorderRadius.circular(AppRadius.m),
-                    border: Border.all(color: c.border),
-                  ),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Text(s.name, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: c.textPrimary)),
-                      ),
-                      MarketplaceChip(marketplace: s.marketplace),
-                    ],
-                  ),
-                ),
               const SizedBox(height: 4),
-              const Align(alignment: Alignment.centerLeft, child: SimulationBadge()),
-              const SizedBox(height: 8),
-              Text(
-                'Toko simulasi masih kosong. Unggah laporan untuk data asli.',
-                style: TextStyle(fontSize: 15, color: c.textPrimary),
-              ),
+              Text('Tokomu sudah siap.', style: TextStyle(fontSize: 16, color: c.textSecondary)),
               const SizedBox(height: 24),
+              if (stores.isNotEmpty)
+                IkGroup(
+                  children: [
+                    for (final s in stores)
+                      IkRow(
+                        leading: IkIconDot(icon: FLucideIcons.store, color: s.marketplace.dotColor(c)),
+                        title: s.name,
+                        subtitle: Text(s.marketplace.label),
+                      ),
+                  ],
+                ),
+              const SizedBox(height: 12),
+              const Align(alignment: Alignment.centerLeft, child: SimulationBadge()),
+              const SizedBox(height: 32),
               SizedBox(
                 width: double.infinity,
                 height: 52,
@@ -85,7 +70,7 @@ class OnboardingScreen extends ConsumerWidget {
                 child: IkButton(variant: IkButtonVariant.outline,
                   onPressed: () => finish(AppRoutes.imports),
                   icon: FLucideIcons.fileSpreadsheet,
-                  child: const Text('Unggah laporan penjualan'),
+                  child: const Text('Pakai data toko asli'),
                 ),
               ),
             ],

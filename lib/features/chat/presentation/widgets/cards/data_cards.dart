@@ -3,10 +3,14 @@ import 'package:forui/assets.dart';
 
 import '../../../../../app/theme.dart';
 import '../../../../../core/utils/format.dart';
+import '../../../../../core/widgets/ik_layout.dart';
 import '../../../../../core/widgets/marketplace_chip.dart';
 import '../../../data/chat_models.dart';
 import 'card_frame.dart';
 import '../../../../../core/widgets/ik_ui.dart';
+
+/// Baris di dalam kartu data (kartu sudah punya padding sendiri).
+const _rowPadding = EdgeInsets.symmetric(vertical: 8);
 
 /// Daftar pesanan (`order_list`).
 class OrderListCard extends StatelessWidget {
@@ -17,59 +21,25 @@ class OrderListCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.ikatera;
-    final secondary = TextStyle(fontSize: 14, color: c.textSecondary);
     return CardFrame(
       data: data,
       title: '${data.statusLabel} (${data.orders.length})',
-      icon: FLucideIcons.shoppingBag,
       child: data.orders.isEmpty
-          ? Text('Tidak ada pesanan.', style: secondary)
-          : Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
+          ? Text('Tidak ada pesanan.', style: TextStyle(fontSize: 14, color: c.textSecondary))
+          : IkLimitedList(
               children: [
-                for (var i = 0; i < data.orders.length; i++) ...[
-                  if (i > 0) Divider(height: 20, color: c.border),
-                  _OrderRowView(row: data.orders[i]),
-                ],
+                for (final o in data.orders)
+                  IkRow(
+                    padding: _rowPadding,
+                    title: o.itemsLabel,
+                    subtitle: MarketplaceLine(
+                      marketplace: o.marketplace,
+                      parts: [if (o.shipBy != null) 'Kirim ${formatDayMonth(o.shipBy!)}' else o.number],
+                    ),
+                    trailing: _Value(formatRupiah(o.totalAmount)),
+                  ),
               ],
             ),
-    );
-  }
-}
-
-class _OrderRowView extends StatelessWidget {
-  const _OrderRowView({required this.row});
-
-  final OrderRow row;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.ikatera;
-    final secondary = TextStyle(fontSize: 14, color: c.textSecondary);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            Expanded(child: Text(row.itemsLabel, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700))),
-            const SizedBox(width: 8),
-            Text(formatRupiah(row.totalAmount), style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
-          ],
-        ),
-        const SizedBox(height: 4),
-        Text(
-          [row.number, row.storeName, if (row.buyerCity != null) row.buyerCity!].join(' · '),
-          style: secondary,
-        ),
-        if (row.shipBy != null) ...[
-          const SizedBox(height: 2),
-          Text('Kirim paling lambat ${formatDayMonthTime(row.shipBy!)}', style: secondary),
-        ],
-        if (row.marketplace != null) ...[
-          const SizedBox(height: 6),
-          MarketplaceChip(marketplace: row.marketplace!),
-        ],
-      ],
     );
   }
 }
@@ -87,47 +57,20 @@ class StockListCard extends StatelessWidget {
     return CardFrame(
       data: data,
       title: 'Stok tercatat',
-      icon: FLucideIcons.package,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text('Stok fisik bisa beda, cek dulu.', style: secondary),
-          const SizedBox(height: 8),
-          if (data.listings.isEmpty) Text('Produk tidak ditemukan.', style: secondary),
-          for (final row in data.listings)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 6),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(row.title, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
-                        const SizedBox(height: 2),
-                        Text('${row.storeName} · ${formatRupiah(row.price)}', style: secondary),
-                        if (row.marketplace != null) ...[
-                          const SizedBox(height: 4),
-                          MarketplaceChip(marketplace: row.marketplace!),
-                        ],
-                      ],
-                    ),
+      child: data.listings.isEmpty
+          ? Text('Produk tidak ditemukan.', style: secondary)
+          : IkLimitedList(
+              limit: 5,
+              children: [
+                for (final l in data.listings)
+                  IkRow(
+                    padding: _rowPadding,
+                    title: l.title,
+                    subtitle: MarketplaceLine(marketplace: l.marketplace, parts: [formatRupiah(l.price)]),
+                    trailing: _Value(l.stock == 0 ? 'Habis' : '${l.stock}', color: l.stock == 0 ? c.riskHigh : null),
                   ),
-                  const SizedBox(width: 12),
-                  Text(
-                    '${row.stock}',
-                    style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w700,
-                      color: row.stock == 0 ? c.riskHigh : c.textPrimary,
-                    ),
-                  ),
-                ],
-              ),
+              ],
             ),
-        ],
-      ),
     );
   }
 }
@@ -139,43 +82,39 @@ class StoreListCard extends StatelessWidget {
   final StoreListCardData data;
 
   @override
-  Widget build(BuildContext context) {
-    final c = context.ikatera;
-    final secondary = TextStyle(fontSize: 14, color: c.textSecondary);
-    return CardFrame(
-      data: data,
-      title: 'Toko terhubung (${data.stores.length})',
-      icon: FLucideIcons.store,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          for (final s in data.stores)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 6),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(s.name, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
-                  const SizedBox(height: 2),
-                  Text(
-                    [
-                      s.modeLabel,
-                      '${s.productCount} produk',
-                      if (s.lastImportedAt != null) 'diunggah ${formatShortDate(s.lastImportedAt!)}',
-                    ].join(' · '),
-                    style: secondary,
-                  ),
-                  if (s.marketplace != null) ...[
-                    const SizedBox(height: 4),
-                    MarketplaceChip(marketplace: s.marketplace!),
-                  ],
-                ],
-              ),
+  Widget build(BuildContext context) => CardFrame(
+    data: data,
+    title: 'Toko terhubung (${data.stores.length})',
+    child: IkLimitedList(
+      limit: 5,
+      children: [
+        for (final s in data.stores)
+          IkRow(
+            padding: _rowPadding,
+            title: s.name,
+            subtitle: MarketplaceLine(
+              marketplace: s.marketplace,
+              parts: [
+                '${s.productCount} produk',
+                if (s.lastImportedAt != null) 'diunggah ${formatShortDate(s.lastImportedAt!)}',
+              ],
             ),
-        ],
-      ),
-    );
-  }
+          ),
+      ],
+    ),
+  );
+}
+
+/// Nilai utama di ujung kanan baris.
+class _Value extends StatelessWidget {
+  const _Value(this.text, {this.color});
+
+  final String text;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) =>
+      Text(text, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: color ?? context.ikatera.textPrimary));
 }
 
 /// Pilihan tombol (`choice`): ketuk = kirim perintah sebagai pesan.
@@ -190,7 +129,6 @@ class ChoiceCard extends StatelessWidget {
     return CardFrame(
       data: data,
       title: data.question,
-      icon: FLucideIcons.listChecks,
       child: Wrap(
         spacing: 8,
         runSpacing: 8,
@@ -217,12 +155,11 @@ class ManualActionCard extends StatelessWidget {
     final c = context.ikatera;
     return CardFrame(
       data: data,
-      title: 'Lakukan manual di Seller Centre',
-      icon: FLucideIcons.clipboardList,
+      title: 'Lakukan sendiri di Seller Centre',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(data.summary, style: TextStyle(fontSize: 14, color: c.textSecondary)),
+          Text(data.summary, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: c.textPrimary)),
           const SizedBox(height: 10),
           for (var i = 0; i < data.checklist.length; i++)
             Padding(
@@ -238,10 +175,6 @@ class ManualActionCard extends StatelessWidget {
                 ],
               ),
             ),
-          if (data.marketplaces.isNotEmpty) ...[
-            const SizedBox(height: 6),
-            MarketplaceChipList(marketplaces: data.marketplaces),
-          ],
         ],
       ),
     );

@@ -5,7 +5,7 @@ import 'package:forui/assets.dart';
 import '../../../app/theme.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/utils/format.dart';
-import '../../../core/widgets/marketplace_chip.dart';
+import '../../../core/widgets/ik_layout.dart';
 import '../../../core/widgets/state_views.dart';
 import '../application/activity_controller.dart';
 import '../data/activity_repository.dart';
@@ -37,6 +37,7 @@ class ActivityLogScreen extends ConsumerWidget {
                     ChoiceChip(
                       materialTapTargetSize: MaterialTapTargetSize.padded,
                       label: Text(f.label, style: const TextStyle(fontSize: 14)),
+                      showCheckmark: false,
                       selected: f == selected,
                       onSelected: (_) => controller.setFilter(f),
                     ),
@@ -50,11 +51,15 @@ class ActivityLogScreen extends ConsumerWidget {
               AsyncData(:final value) when value.items.isEmpty => const EmptyState(
                   icon: FLucideIcons.history,
                   title: 'Belum ada aktivitas',
-                  subtitle: 'Aksi Ikatera tercatat di sini.',
                 ),
               AsyncData(:final value) => Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    for (final item in value.items) ...[_ActivityTile(item: item), const SizedBox(height: 8)],
+                    for (final (day, items) in _byDay(value.items)) ...[
+                      IkSectionHeader(day),
+                      IkGroup(children: [for (final item in items) _ActivityTile(item: item)]),
+                      const SizedBox(height: 20),
+                    ],
                     if (value.hasMore)
                       SizedBox(
                         width: double.infinity,
@@ -74,7 +79,7 @@ class ActivityLogScreen extends ConsumerWidget {
                   ],
                 ),
               AsyncError(:final error) => ErrorState(
-                  title: 'Riwayat belum bisa dimuat',
+                  title: 'Gagal memuat',
                   subtitle: error is ApiException ? error.message : 'Coba lagi sebentar lagi.',
                   onRetry: () => ref.invalidate(activityProvider),
                 ),
@@ -92,60 +97,58 @@ class ActivityLogScreen extends ConsumerWidget {
       ActivityDecision.autoByRule => (FLucideIcons.circleCheckBig, c.riskLow, 'Otomatis sesuai aturanmu'),
       ActivityDecision.approvedBySeller => (FLucideIcons.thumbsUp, c.primary, 'Kamu setujui'),
       ActivityDecision.rejectedBySeller => (FLucideIcons.circleX, c.textSecondary, 'Kamu tolak'),
-      ActivityDecision.blockedByRule => (FLucideIcons.shieldAlert, c.riskHigh, 'Ditolak aturan toko'),
-      ActivityDecision.notRequired => (FLucideIcons.bot, c.secondary, 'Dikerjakan Ikatera'),
+      ActivityDecision.blockedByRule => (FLucideIcons.shieldAlert, c.riskHigh, 'Ditahan aturan'),
+      ActivityDecision.notRequired => (FLucideIcons.bot, c.secondary, 'Ikatera'),
       ActivityDecision.none => byAgent
-          ? (FLucideIcons.bot, c.secondary, 'Dikerjakan Ikatera')
+          ? (FLucideIcons.bot, c.secondary, 'Ikatera')
           : (FLucideIcons.user, c.textSecondary, 'Kamu'),
     };
 
-class _ActivityTile extends StatelessWidget {
+/// Kelompok per hari (urutan dari server dipertahankan).
+List<(String, List<ActivityItem>)> _byDay(List<ActivityItem> items) {
+  final groups = <(String, List<ActivityItem>)>[];
+  for (final item in items) {
+    final day = formatRelativeDay(item.createdAt.toLocal());
+    if (groups.isEmpty || groups.last.$1 != day) groups.add((day, []));
+    groups.last.$2.add(item);
+  }
+  return groups;
+}
+
+class _ActivityTile extends StatefulWidget {
   const _ActivityTile({required this.item});
 
   final ActivityItem item;
 
   @override
+  State<_ActivityTile> createState() => _ActivityTileState();
+}
+
+class _ActivityTileState extends State<_ActivityTile> {
+  /// Ringkas dulu; ketuk untuk membaca kalimat lengkap + toko terdampak.
+  bool _open = false;
+
+  @override
   Widget build(BuildContext context) {
     final c = context.ikatera;
+    final item = widget.item;
     final (icon, color, label) = decisionStyle(item.decision, c, byAgent: item.byAgent);
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: c.surface,
-        borderRadius: BorderRadius.circular(AppRadius.m),
-        border: Border.all(color: c.border),
-      ),
-      child: Row(
+    return IkRow(
+      onTap: () => setState(() => _open = !_open),
+      leading: IkIconDot(icon: icon, color: color),
+      title: item.summary,
+      titleMaxLines: _open ? 20 : 2,
+      subtitle: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            width: 36,
-            height: 36,
-            decoration: BoxDecoration(color: c.tint(color), shape: BoxShape.circle),
-            child: Icon(icon, size: 18, color: color),
+          Wrap(
+            spacing: 6,
+            children: [
+              Text(label, style: TextStyle(fontWeight: FontWeight.w600, color: color)),
+              Text(formatClock(item.createdAt.toLocal())),
+            ],
           ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(label, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: color)),
-                const SizedBox(height: 2),
-                Text(item.summary, style: TextStyle(fontSize: 15, color: c.textPrimary)),
-                const SizedBox(height: 6),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 6,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    Text(formatDayMonthTime(item.createdAt.toLocal()), style: TextStyle(fontSize: 14, color: c.textSecondary)),
-                    for (final m in item.marketplaces) MarketplaceChip(marketplace: m),
-                  ],
-                ),
-              ],
-            ),
-          ),
+          if (_open && item.marketplaces.isNotEmpty) Text(item.marketplaces.map((m) => m.label).join(', ')),
         ],
       ),
     );

@@ -20,13 +20,15 @@ String approvalImpactText(String toolName, Json impact) {
       final lines = <String>[
         [
           readString(impact, 'orderExternalId'),
-          if (readInt(impact, 'totalAmount') case final total?) 'total ${formatRupiah(total)}',
+          if (readInt(impact, 'totalAmount') case final total?) formatRupiah(total),
         ].whereType<String>().join(' · '),
-        for (final item in asJsonList(impact['items']))
-          [
-            '${readInt(item, 'quantity') ?? 1}× ${readString(item, 'productName') ?? 'Produk'}',
-            if (readInt(item, 'recordedStock') case final stock?) '(stok tercatat $stock)',
-          ].join(' '),
+        // Produk sudah ada di judul; cukup stok akhirnya bila ada penyamaan stok.
+        if (asJsonList(impact['stockChanges']).isEmpty)
+          for (final item in asJsonList(impact['items']))
+            [
+              '${readInt(item, 'quantity') ?? 1}× ${readString(item, 'productName') ?? 'Produk'}',
+              if (readInt(item, 'recordedStock') case final stock?) 'stok $stock',
+            ].join(' · '),
         ..._stockChangeLines(impact),
       ];
       return lines.where((l) => l.isNotEmpty).join('\n');
@@ -35,7 +37,7 @@ String approvalImpactText(String toolName, Json impact) {
         readString(impact, 'consequence'),
         [
           readString(impact, 'orderExternalId'),
-          if (readInt(impact, 'totalAmount') case final total?) 'total ${formatRupiah(total)}',
+          if (readInt(impact, 'totalAmount') case final total?) formatRupiah(total),
         ].whereType<String>().join(' · '),
         ..._stockChangeLines(impact),
       ].whereType<String>().where((l) => l.isNotEmpty).join('\n');
@@ -90,15 +92,24 @@ String approvalImpactText(String toolName, Json impact) {
 }
 
 /// `impact.stockChanges[]`: penyamaan stok di semua toko setelah disetujui.
+/// Satu baris per produk ("Stok jadi 1 di 3 toko"); toko impor disebut terpisah
+/// karena harus diubah sendiri.
 List<String> _stockChangeLines(Json impact) {
   final changes = asJsonList(impact['stockChanges']);
-  if (changes.isEmpty) return const [];
+  final groups = <(String, int?), int>{};
+  final manual = <String>[];
+  for (final c in changes) {
+    if (readBool(c, 'manual')) {
+      manual.add('${readString(c, 'storeName') ?? 'Toko impor'} jadi ${readInt(c, 'to') ?? '?'}');
+      continue;
+    }
+    groups.update((readString(c, 'title') ?? 'produk', readInt(c, 'to')), (n) => n + 1, ifAbsent: () => 1);
+  }
+  final oneProduct = groups.keys.map((k) => k.$1).toSet().length <= 1;
   return [
-    'Stok disamakan di semua toko:',
-    for (final c in changes)
-      '• ${[Marketplace.tryFromApi(c['marketplace'])?.label ?? 'Toko', readString(c, 'storeName')].whereType<String>().join(' · ')}'
-          ': ${readInt(c, 'from') ?? '?'} → ${readInt(c, 'to') ?? '?'}'
-          '${readBool(c, 'manual') == true ? ' (ubah sendiri, data impor)' : ''}',
+    for (final MapEntry(key: (title, to), value: stores) in groups.entries)
+      '${oneProduct ? 'Stok' : 'Stok $title'} jadi ${to ?? '?'} di $stores toko',
+    if (manual.isNotEmpty) 'Ubah sendiri (data impor): ${manual.join(', ')}',
   ];
 }
 

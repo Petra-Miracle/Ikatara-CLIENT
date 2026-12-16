@@ -95,6 +95,7 @@ Sudah selesai di frontend:
 - Migrasi komponen ke Forui + tema dari token `AGENTS.md`.
 - 6 widget grafik fl_chart, dipasang di kartu omzet, produk terlaris, tren, prediksi, dan layar Ringkasan.
 - Pemangkasan teks di seluruh aplikasi.
+- **Penyederhanaan UI semua halaman** (17 Des 2026). Polanya ada di `lib/core/widgets/ik_layout.dart`: `IkGroup` + `IkRow` (daftar dalam satu kartu), `IkSectionHeader`, `IkSegmented`, `IkExpander` (rincian tertutup), `IkLimitedList` ("Lihat N lainnya"). Pakai pola ini untuk layar baru: satu angka/aksi utama per kartu, keterangan maks. satu baris, rincian dibuka bila perlu, "Mode simulasi" cukup sekali per layar.
 - Daftar peringatan proaktif yang ringkas (maks. 3 baris + "Lihat N lainnya", kembar disembunyikan).
 - Chat menunggu jawaban agen sampai 90 detik; status "Masih memproses…" setelah 10 detik; pesan "Asisten sedang sibuk" saat habis waktu.
 

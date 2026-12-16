@@ -97,7 +97,7 @@ void main() {
 
     testWidgets('agen menyapa dengan peringatan; ketuk → kirim kalimat aksi + tandai ditindaklanjuti', (tester) async {
       final (container, fakes) = await pump(tester, alerts: [lowStockAlert, anomalyAlert]);
-      expect(find.text('Ada yang perlu kamu cek:'), findsOneWidget);
+      expect(find.text('Perlu dicek'), findsOneWidget);
       expect(find.text(lowStockAlert.title), findsOneWidget);
 
       await tester.tap(find.text(lowStockAlert.title));
@@ -114,13 +114,13 @@ void main() {
       await tester.tap(find.text('Bisukan 24 jam'));
       await tester.pumpAndSettle();
       expect(fakes.alerts.calls, ['mute:SALES_ANOMALY']);
-      expect(find.text('Ada yang perlu kamu cek:'), findsNothing);
+      expect(find.text('Perlu dicek'), findsNothing);
       expect(find.text('Dibisukan 24 jam.'), findsOneWidget);
     });
 
     testWidgets('event alert.created menambah peringatan tanpa duplikat', (tester) async {
       final (container, _) = await pump(tester);
-      expect(find.text('Ada yang perlu kamu cek:'), findsNothing);
+      expect(find.text('Perlu dicek'), findsNothing);
       container.read(alertsProvider.notifier)
         ..addFromEvent(lowStockAlert)
         ..addFromEvent(lowStockAlert);
@@ -227,15 +227,16 @@ void main() {
 
     testWidgets('kosong → arahan', (tester) async {
       await pump(tester, const []);
-      expect(find.text('Belum ada rencana produksi'), findsOneWidget);
+      expect(find.text('Belum ada rencana'), findsOneWidget);
     });
 
     testWidgets('terlambat ditandai; Mulai buat → Sedang dibuat; Tandai selesai → hilang', (tester) async {
       final fakes = await pump(tester, [latePlan]);
       expect(find.text('12 × Selendang Tenun Sumba'), findsOneWidget);
-      expect(find.text('Terlambat · mulai 8 Des'), findsOneWidget);
-      expect(find.text('Perkiraan siap 29 Des'), findsOneWidget);
-      expect(find.textContaining('Perkiraan berdasarkan rata-rata 14 hari'), findsOneWidget);
+      expect(find.text('8 Des'), findsOneWidget);
+      expect(find.text('Terlambat'), findsOneWidget);
+      expect(find.text('29 Des'), findsOneWidget);
+      expect(find.textContaining('Dasar: rata-rata 14 hari'), findsOneWidget);
 
       await tester.tap(find.text('Mulai buat'));
       await tester.pumpAndSettle();
@@ -243,9 +244,9 @@ void main() {
       expect(find.text('Sedang dibuat'), findsOneWidget);
       expect(find.textContaining('Terlambat'), findsNothing);
 
-      await tester.tap(find.text('Tandai selesai'));
+      await tester.tap(find.text('Selesai'));
       await tester.pumpAndSettle();
-      expect(find.text('Belum ada rencana produksi'), findsOneWidget);
+      expect(find.text('Belum ada rencana'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
 

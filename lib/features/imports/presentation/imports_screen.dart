@@ -5,8 +5,8 @@ import 'package:forui/assets.dart';
 
 import '../../../app/theme.dart';
 import '../../../core/network/api_exception.dart';
-import '../../../core/utils/format.dart';
 import '../../../core/widgets/data_badges.dart';
+import '../../../core/widgets/ik_layout.dart';
 import '../../../core/widgets/marketplace_chip.dart';
 import '../../../core/widgets/state_views.dart';
 import '../application/imports_controller.dart';
@@ -65,7 +65,7 @@ class _ImportsScreenState extends ConsumerState<ImportsScreen> {
     if (!mounted) return;
     await showIkDialog<void>(
       context: context,
-      title: 'Format template Ikatera',
+      title: 'Contoh format',
       body: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -100,39 +100,51 @@ class _ImportsScreenState extends ConsumerState<ImportsScreen> {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
           children: [
-            _InfoRow(icon: FLucideIcons.fileSpreadsheet, text: 'Laporan .csv / .xlsx dari Seller Centre.'),
-            _InfoRow(icon: FLucideIcons.shieldCheck, text: 'Nama, alamat, dan nomor HP pembeli tidak disimpan.'),
-            const SizedBox(height: 16),
-            SizedBox(
-              width: double.infinity,
-              child: IkButton(
-                onPressed: _pick,
-                loading: _busy,
-                icon: FLucideIcons.upload,
-                child: Text(_busy ? 'Membaca file...' : 'Pilih file laporan'),
+            IkCard(
+              padding: const EdgeInsets.fromLTRB(16, 24, 16, 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Center(
+                    child: IkIconDot(icon: FLucideIcons.fileSpreadsheet, color: context.ikatera.primary, size: 56),
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    'File .csv / .xlsx dari Seller Centre',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: context.ikatera.textPrimary),
+                  ),
+                  const SizedBox(height: 16),
+                  IkButton(
+                    onPressed: _pick,
+                    loading: _busy,
+                    icon: FLucideIcons.upload,
+                    child: Text(_busy ? 'Membaca file...' : 'Pilih file'),
+                  ),
+                  IkButton(variant: IkButtonVariant.ghost, onPressed: _showTemplate, child: const Text('Lihat contoh format')),
+                ],
               ),
             ),
-            const SizedBox(height: 8),
-            SizedBox(
-              width: double.infinity,
-              child: IkButton(variant: IkButtonVariant.outline, onPressed: _showTemplate, child: const Text('Lihat format template')),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Icon(FLucideIcons.shieldCheck, size: 16, color: context.ikatera.positive),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text('Data pembeli tidak disimpan', style: TextStyle(fontSize: 14, color: context.ikatera.textSecondary)),
+                ),
+              ],
             ),
             const SizedBox(height: 24),
-            Text('Riwayat impor', style: Theme.of(context).textTheme.titleMedium),
-            const SizedBox(height: 8),
+            const IkSectionHeader('Riwayat'),
             switch (history) {
               AsyncData(:final value) when value.isEmpty => const EmptyState(
                   icon: FLucideIcons.fileSpreadsheet,
                   title: 'Belum ada laporan',
-                  subtitle: 'Riwayat unggahan muncul di sini.',
                 ),
-              AsyncData(:final value) => Column(
-                  children: [
-                    for (final job in value) ...[_JobTile(job: job), const SizedBox(height: 8)],
-                  ],
-                ),
+              AsyncData(:final value) => IkGroup(children: [for (final job in value) _JobTile(job: job)]),
               AsyncError(:final error) => ErrorState(
-                  title: 'Riwayat belum bisa dimuat',
+                  title: 'Gagal memuat',
                   subtitle: error is ApiException ? error.message : 'Coba lagi sebentar lagi.',
                   onRetry: () => ref.invalidate(importHistoryProvider),
                 ),
@@ -145,72 +157,24 @@ class _ImportsScreenState extends ConsumerState<ImportsScreen> {
   }
 }
 
-class _InfoRow extends StatelessWidget {
-  const _InfoRow({required this.icon, required this.text});
-
-  final IconData icon;
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.ikatera;
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(icon, size: 18, color: c.textSecondary),
-          const SizedBox(width: 8),
-          Expanded(child: Text(text, style: TextStyle(fontSize: 14, color: c.textSecondary))),
-        ],
-      ),
-    );
-  }
-}
-
 class _JobTile extends StatelessWidget {
   const _JobTile({required this.job});
 
   final ImportJob job;
 
   @override
-  Widget build(BuildContext context) {
-    final c = context.ikatera;
-    final start = job.periodStart;
-    final end = job.periodEnd;
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: c.surface,
-        borderRadius: BorderRadius.circular(AppRadius.m),
-        border: Border.all(color: c.border),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(job.fileName, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: c.textPrimary)),
-          const SizedBox(height: 6),
-          Wrap(
-            spacing: 8,
-            runSpacing: 6,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              if (job.marketplace case final m?) MarketplaceChip(marketplace: m),
-              Text(job.storeName, style: TextStyle(fontSize: 14, color: c.textSecondary)),
-            ],
-          ),
-          const SizedBox(height: 6),
-          Text(
-            '${job.rowsImported} baris masuk'
-            '${job.rowsSkipped > 0 ? ', ${job.rowsSkipped} dilewati' : ''}'
-            '${start != null && end != null ? ' · ${formatShortDate(start)} – ${formatShortDate(end)}' : ''}',
-            style: TextStyle(fontSize: 14, color: c.textPrimary),
-          ),
-          const SizedBox(height: 6),
-          ImportedDataBadge(uploadedAt: job.createdAt),
-        ],
-      ),
-    );
-  }
+  Widget build(BuildContext context) => IkRow(
+    title: job.storeName,
+    subtitle: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        MarketplaceLine(
+          marketplace: job.marketplace,
+          parts: ['${job.rowsImported} baris', if (job.rowsSkipped > 0) '${job.rowsSkipped} dilewati'],
+        ),
+        const SizedBox(height: 4),
+        ImportedDataBadge(uploadedAt: job.createdAt),
+      ],
+    ),
+  );
 }

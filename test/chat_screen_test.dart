@@ -67,7 +67,7 @@ void main() {
     expect(find.text('Rp5.880.000'), findsOneWidget);
     expect(find.textContaining('+14%'), findsOneWidget);
     expect(find.text('Dibanding 1–10 November 2026'), findsOneWidget);
-    expect(find.text('Selesai 1 langkah'), findsOneWidget);
+    expect(find.text('1 langkah selesai'), findsOneWidget);
     expect(find.text('Halo, Mama Ria'), findsNothing);
   });
 
@@ -102,8 +102,7 @@ void main() {
 
     await tester.scrollUntilVisible(find.text('Setujui'), 200, scrollable: chatList);
     expect(find.text('Terima pesanan SHP-00412'), findsOneWidget);
-    expect(find.textContaining('stok tercatat 3'), findsOneWidget);
-    expect(find.textContaining('TikTok Shop · tenunmamaria: 2 → 1'), findsOneWidget);
+    expect(find.textContaining('Stok jadi 1 di 3 toko'), findsOneWidget);
     await tester.tap(find.text('Setujui'));
     await tester.pumpAndSettle();
 
@@ -237,7 +236,7 @@ void main() {
     final (container, _) = await pump(tester);
     container.read(offlineProvider.notifier).set(true);
     await tester.pump();
-    expect(find.text('Sedang offline. Pesanmu tetap tersimpan.'), findsOneWidget);
+    expect(find.text('Sedang offline'), findsOneWidget);
   });
 
   testWidgets('keluar → percakapan dikosongkan', (tester) async {

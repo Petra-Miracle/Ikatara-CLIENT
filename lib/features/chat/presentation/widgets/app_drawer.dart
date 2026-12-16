@@ -86,7 +86,7 @@ class AppDrawer extends ConsumerWidget {
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
                 child: Text(
-                  'Sisa ${quota.remaining}/${quota.limit} pertanyaan hari ini',
+                  '${quota.remaining} pertanyaan tersisa hari ini',
                   style: TextStyle(fontSize: 14, color: c.textSecondary),
                 ),
               ),
@@ -94,16 +94,14 @@ class AppDrawer extends ConsumerWidget {
               child: ListView(
                 padding: EdgeInsets.zero,
                 children: [
-                  section('Tokoku'),
                   item(FLucideIcons.chartColumn, 'Ringkasan', AppRoutes.dashboard),
                   item(FLucideIcons.hand, 'Persetujuan', AppRoutes.approvals, badge: pendingApprovals),
                   item(FLucideIcons.factory, 'Rencana produksi', AppRoutes.production),
                   item(FLucideIcons.shieldCheck, 'Aturan toko', AppRoutes.storeRules),
                   item(FLucideIcons.history, 'Riwayat aktivitas', AppRoutes.activityLog),
                   item(FLucideIcons.store, 'Toko terhubung', AppRoutes.stores),
-                  item(FLucideIcons.fileSpreadsheet, 'Unggah laporan', AppRoutes.imports),
-                  if (conversations.isNotEmpty) section('Percakapan terakhir'),
-                  for (final conv in conversations.take(10))
+                  if (conversations.isNotEmpty) section('Percakapan'),
+                  for (final conv in conversations.take(5))
                     FItem(
                       selected: conv.id == activeId,
                       prefix: Icon(FLucideIcons.messageSquare, size: 20, color: c.textSecondary),

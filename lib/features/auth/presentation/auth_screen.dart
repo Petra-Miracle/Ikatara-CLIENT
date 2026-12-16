@@ -24,8 +24,8 @@ class _AuthScreenState extends State<AuthScreen> {
   late var _tab = widget.initialTab;
 
   static const _titles = [
-    ('Selamat datang kembali.', 'Asistenmu sudah menunggu, ayo cek tokomu.'),
-    ('Mulai jualan lebih ringan.', 'Satu asisten untuk semua toko marketplace-mu.'),
+    'Selamat datang kembali.',
+    'Mulai jualan lebih ringan.',
   ];
 
   void _switch(int tab) {
@@ -38,7 +38,7 @@ class _AuthScreenState extends State<AuthScreen> {
   Widget build(BuildContext context) {
     final c = context.ikatera;
     final keyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 0;
-    final (title, subtitle) = _titles[_tab];
+    final title = _titles[_tab];
     return AnnotatedRegion<SystemUiOverlayStyle>(
       // Status bar transparan, ikon terang di atas hero gelap.
       value: SystemUiOverlayStyle.light.copyWith(statusBarColor: Colors.transparent),
@@ -55,7 +55,7 @@ class _AuthScreenState extends State<AuthScreen> {
                   left: 0,
                   right: 0,
                   height: heroHeight + AppRadius.xl,
-                  child: AuthHero(title: title, subtitle: subtitle, compact: keyboardOpen),
+                  child: AuthHero(title: title, compact: keyboardOpen),
                 ),
                 Positioned.fill(
                   top: heroHeight,
