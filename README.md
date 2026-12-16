@@ -36,6 +36,8 @@ Antarmuka: room chat layar penuh tanpa bottom navigation; menu lain di side draw
 | dio | 5.11.1 |
 | flutter_secure_storage | 11.2.0 |
 | file_picker | 13.6.1 |
+| speech_to_text | 7.5.0 |
+| google_sign_in | 7.2.0 |
 | lucide_icons_flutter | 4.0.5 |
 | intl | 0.20.2 |
 | flutter_lints | 6.0.0 |
@@ -56,6 +58,7 @@ Aplikasi **tidak menyimpan secret apa pun** (API key Gemini hanya ada di backend
 | Nama | Contoh | Keterangan |
 |---|---|---|
 | `API_BASE_URL` | `http://10.0.2.2:3000` | Alamat backend (`10.0.2.2` = localhost dari emulator Android) |
+| `GOOGLE_SERVER_CLIENT_ID` | `123-abc.apps.googleusercontent.com` | Opsional. Client ID Google tipe *Web application* (bukan secret). Kosong = tombol Google tidak tampil. Cara membuat: [docs/build-install-apk.md](docs/build-install-apk.md) |
 
 ## 6. Menjalankan secara lokal
 

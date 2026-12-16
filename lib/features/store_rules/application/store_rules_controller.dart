@@ -55,6 +55,13 @@ class StoreRulesController extends AsyncNotifier<RulesOverview> {
     if (current != null) state = AsyncData(current.copyWith(rules: [...current.rules, created]));
   }
 
+  /// Ganti isi aturan (angka, jam, pilihan). Kalimatnya disusun ulang server.
+  Future<void> edit(StoreRule rule, Json params) async {
+    final saved = await _repo.updateParams(rule.id, params);
+    final current = _current;
+    if (current != null) state = AsyncData(current.copyWith(rules: [for (final r in current.rules) r.id == saved.id ? saved : r]));
+  }
+
   Future<void> remove(StoreRule rule) async {
     final current = _current;
     if (current == null) return;

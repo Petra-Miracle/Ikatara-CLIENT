@@ -1,12 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:forui/assets.dart';
+import 'package:go_router/go_router.dart';
 
+import '../../../app/routes.dart';
 import '../../../app/theme.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/utils/format.dart';
 import '../../../core/widgets/ik_layout.dart';
 import '../../../core/widgets/state_views.dart';
+import '../../chat/application/chat_controller.dart';
 import '../application/activity_controller.dart';
 import '../data/activity_repository.dart';
 import '../../../core/widgets/ik_ui.dart';
@@ -57,7 +60,10 @@ class ActivityLogScreen extends ConsumerWidget {
                   children: [
                     for (final (day, items) in _byDay(value.items)) ...[
                       IkSectionHeader(day),
-                      IkGroup(children: [for (final item in items) _ActivityTile(item: item)]),
+                      IkGroup(children: [
+                        for (final item in items)
+                          _ActivityTile(item: item, onUndo: item.canUndo ? () => _undo(context, ref, item) : null),
+                      ]),
                       const SizedBox(height: 20),
                     ],
                     if (value.hasMore)
@@ -92,6 +98,13 @@ class ActivityLogScreen extends ConsumerWidget {
   }
 }
 
+/// Pembatalan diputuskan di chat: server mengirim kartu persetujuannya ke sana.
+void _undo(BuildContext context, WidgetRef ref, ActivityItem item) {
+  if (ref.read(chatControllerProvider).sending) return showIkToast(context, 'Tunggu jawaban di chat selesai dulu.');
+  ref.read(chatControllerProvider.notifier).undoAutoAction(item.id, item.summary).ignore();
+  context.go(AppRoutes.chat);
+}
+
 /// Ikon, warna, dan label per keputusan.
 (IconData, Color, String) decisionStyle(ActivityDecision d, IkateraColors c, {required bool byAgent}) => switch (d) {
       ActivityDecision.autoByRule => (FLucideIcons.circleCheckBig, c.riskLow, 'Otomatis sesuai aturanmu'),
@@ -116,9 +129,12 @@ List<(String, List<ActivityItem>)> _byDay(List<ActivityItem> items) {
 }
 
 class _ActivityTile extends StatefulWidget {
-  const _ActivityTile({required this.item});
+  const _ActivityTile({required this.item, this.onUndo});
 
   final ActivityItem item;
+
+  /// null = bukan aksi otomatis atau sudah lewat batas waktunya.
+  final VoidCallback? onUndo;
 
   @override
   State<_ActivityTile> createState() => _ActivityTileState();
@@ -149,6 +165,10 @@ class _ActivityTileState extends State<_ActivityTile> {
             ],
           ),
           if (_open && item.marketplaces.isNotEmpty) Text(item.marketplaces.map((m) => m.label).join(', ')),
+          if (widget.onUndo != null) ...[
+            const SizedBox(height: 8),
+            IkButton(variant: IkButtonVariant.outline, onPressed: widget.onUndo, child: const Text('Batalkan')),
+          ],
         ],
       ),
     );

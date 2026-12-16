@@ -107,6 +107,12 @@ class ListingDraftsRepository {
 
   final ApiClient _api;
 
+  /// Draf yang belum dipasang, terbaru dulu.
+  Future<List<ListingDraft>> list() => _api.get(
+        '/listing-drafts',
+        parse: (data) => [for (final d in asJsonList(data)) ListingDraft.fromJson(d)],
+      );
+
   Future<ListingDraft> get(String id) => _api.get(
         '/listing-drafts/${Uri.encodeComponent(id)}',
         parse: (data) => ListingDraft.fromJson(asJson(data)),
@@ -123,6 +129,11 @@ class ListingDraftsRepository {
         parse: (data) => ListingDraft.fromJson(asJson(data)),
       );
 }
+
+/// Daftar draf untuk layar "Draf produk".
+final listingDraftsProvider = FutureProvider.autoDispose<List<ListingDraft>>(
+  (ref) => ref.watch(listingDraftsRepositoryProvider).list(),
+);
 
 final listingDraftsRepositoryProvider =
     Provider<ListingDraftsRepository>((ref) => ListingDraftsRepository(ref.watch(apiClientProvider)));

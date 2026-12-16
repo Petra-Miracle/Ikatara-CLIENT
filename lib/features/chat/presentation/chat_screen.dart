@@ -11,6 +11,7 @@ import '../../../core/marketplace.dart';
 import '../../../core/widgets/agent_avatar.dart';
 import '../../../core/network/api_exception.dart';
 import '../../approvals/application/approvals_controller.dart';
+import '../../approvals/presentation/approval_edit_dialog.dart';
 import '../../auth/application/session_controller.dart';
 import '../../listing_drafts/presentation/listing_draft_screen.dart';
 import '../../production/application/production_controller.dart';
@@ -47,7 +48,13 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   void _scrollToEnd() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!_scroll.hasClients) return;
-      _scroll.animateTo(_scroll.position.maxScrollExtent, duration: const Duration(milliseconds: 250), curve: Curves.easeOut);
+      final target = _scroll.position.maxScrollExtent;
+      // Hormati pengaturan kurangi animasi: lompat langsung, bukan animasi.
+      if (MediaQuery.disableAnimationsOf(context)) {
+        _scroll.jumpTo(target);
+      } else {
+        _scroll.animateTo(target, duration: const Duration(milliseconds: 250), curve: Curves.easeOut);
+      }
     });
   }
 
@@ -105,6 +112,25 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     if (proposed == true && mounted) _toast('Menunggu persetujuanmu.');
   }
 
+  void _undo(AutoActionCardData card) {
+    final id = card.auditLogId;
+    if (id == null) return _toast('Data contoh tidak bisa dibatalkan.');
+    _chat.undoAutoAction(id, card.text).ignore();
+  }
+
+  Future<void> _editApproval(ApprovalCardData card) async {
+    final values = await showApprovalEditDialog(context, card);
+    if (values != null) await _chat.editApproval(card, values);
+  }
+
+  Future<void> _rate(ChatMessage message, MessageFeedback? value) async {
+    try {
+      await _chat.setFeedback(message, value);
+    } catch (e) {
+      if (mounted) _toast(_errorText(e));
+    }
+  }
+
   CardActions get _actions => CardActions(
         onStockAnswer: _answerStock,
         onApprovalDecision: (card, approved) => _chat.decideApproval(card, approved: approved),
@@ -115,7 +141,9 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
         onAlertMute: _muteAlert,
         onSavePlan: _savePlan,
         onPreorder: _chat.proposePreorder,
-        onUndo: () => _toast('Fitur ini segera hadir.'),
+        onUndo: _undo,
+        onEditApproval: _editApproval,
+        onProcessOrder: _chat.askStock,
         onEditRule: () => context.push(AppRoutes.storeRules),
         onEditDraft: _openDraft,
       );
@@ -179,7 +207,9 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                 actions: _actions,
                 onFollowUp: _send,
                 onRetry: m.failed ? () => _chat.retry(m) : null,
+                onFeedback: (value) => _rate(m, value),
                 showActions: m.id == lastId && !state.sending,
+                announce: m.id == lastId && !state.sending,
                 onRepeat: lastQuestion == null ? null : () => _send(lastQuestion),
               ),
       // Peringatan proaktif (Alur 5): agen menyapa duluan, tepat di atas kolom input.
@@ -226,9 +256,11 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
           if (user != null)
             Padding(
               padding: const EdgeInsets.only(right: 8),
-              child: Semantics(
-                label: 'Akun ${user.name}',
-                child: FAvatar.raw(
+              child: IconButton(
+                tooltip: 'Akun ${user.name}',
+                padding: EdgeInsets.zero,
+                onPressed: () => context.push(AppRoutes.settings),
+                icon: FAvatar.raw(
                   size: 36,
                   style: .delta(backgroundColor: c.userBubble),
                   child: Text(user.initials, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: c.textPrimary)),

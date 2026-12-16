@@ -9,6 +9,7 @@ class AppRoutes {
   static const storeRules = '/aturan-toko';
   static const activityLog = '/riwayat';
   static const stores = '/toko';
+  static const listingDrafts = '/draf-produk';
   static const imports = '/impor';
   static const settings = '/pengaturan';
   static const help = '/bantuan';

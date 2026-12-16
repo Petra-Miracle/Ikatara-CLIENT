@@ -8,6 +8,7 @@ import '../../../core/widgets/state_views.dart';
 import '../../chat/application/chat_controller.dart';
 import '../../chat/data/chat_models.dart';
 import '../application/approvals_controller.dart';
+import 'approval_edit_dialog.dart';
 import '../../../core/widgets/ik_ui.dart';
 
 /// Antrean persetujuan: semua usulan aksi yang masih menunggu keputusan.
@@ -46,6 +47,23 @@ class _ApprovalsScreenState extends ConsumerState<ApprovalsScreen> {
     }
   }
 
+  Future<void> _edit(ApprovalCardData card) async {
+    final values = await showApprovalEditDialog(context, card);
+    if (values == null || !mounted || !_busy.add(card.id)) return;
+    setState(() {});
+    try {
+      final updated = await ref.read(approvalDeciderProvider).edit(card, values);
+      ref.read(chatControllerProvider.notifier).replaceApproval(updated);
+      if (mounted) _toast('Usulan diubah.');
+    } on ApiException catch (e) {
+      if (mounted) _toast(e.message);
+      if (e.statusCode == 409) ref.invalidate(pendingApprovalsProvider);
+    } finally {
+      _busy.remove(card.id);
+      if (mounted) setState(() {});
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final approvals = ref.watch(pendingApprovalsProvider);
@@ -75,6 +93,7 @@ class _ApprovalsScreenState extends ConsumerState<ApprovalsScreen> {
                   busy: _busy.contains(card.id),
                   onApprove: () => _decide(card, approved: true),
                   onReject: () => _decide(card, approved: false),
+                  onEdit: card.editable.isEmpty ? null : () => _edit(card),
                 );
               },
             ),

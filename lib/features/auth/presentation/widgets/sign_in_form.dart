@@ -6,6 +6,7 @@ import '../../../../app/routes.dart';
 import '../../../../app/theme.dart';
 import '../../../../core/network/api_exception.dart';
 import '../../application/session_controller.dart';
+import '../../data/google_auth.dart';
 import 'auth_text_field.dart';
 import 'social_button.dart';
 import 'package:forui/forui.dart';
@@ -28,6 +29,19 @@ class AlternativeSignIn extends ConsumerStatefulWidget {
 
 class _AlternativeSignInState extends ConsumerState<AlternativeSignIn> {
   var _demoBusy = false;
+  var _googleBusy = false;
+
+  Future<void> _google() async {
+    setState(() => _googleBusy = true);
+    widget.onError?.call(null);
+    try {
+      await ref.read(sessionProvider.notifier).googleLogin(remember: widget.remember);
+    } catch (e) {
+      widget.onError?.call(authErrorMessage(e));
+    } finally {
+      if (mounted) setState(() => _googleBusy = false);
+    }
+  }
 
   Future<void> _demo() async {
     setState(() => _demoBusy = true);
@@ -48,14 +62,13 @@ class _AlternativeSignInState extends ConsumerState<AlternativeSignIn> {
       const SizedBox(height: 16),
       Row(
         children: [
-          Expanded(
-            child: SocialButton(
-              label: 'Google',
-              icon: FLucideIcons.circleUserRound,
-              onPressed: () => showIkToast(context, 'Masuk dengan Google segera hadir.'),
+          // Tanpa Client ID Google di build ini, tombolnya tidak ditampilkan.
+          if (ref.watch(googleAuthProvider).available) ...[
+            Expanded(
+              child: SocialButton(label: 'Google', icon: FLucideIcons.circleUserRound, busy: _googleBusy, onPressed: _google),
             ),
-          ),
-          const SizedBox(width: 12),
+            const SizedBox(width: 12),
+          ],
           Expanded(
             child: SocialButton(label: 'Akun Demo', icon: FLucideIcons.keyRound, busy: _demoBusy, onPressed: _demo),
           ),

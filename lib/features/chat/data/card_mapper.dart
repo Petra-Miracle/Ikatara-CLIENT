@@ -37,7 +37,9 @@ AgentCard? mapCard(String? cardType, Object? payload, {DateTime? now}) {
       'auto_action' => AutoActionCardData(
           text: readString(p, 'summary') ?? 'Aksi dijalankan otomatis.',
           ruleLabel: readString(p, 'ruleLabel') ?? 'aturan tokomu',
-          canUndo: readBool(p, 'canUndo'),
+          auditLogId: readString(p, 'auditLogId'),
+          canUndo: readBool(p, 'canUndo') && readString(p, 'auditLogId') != null,
+          undoableUntil: readDate(p, 'undoableUntil'),
         ),
       'rule_blocked' => RuleBlockedCardData(
           ruleText: readString(p, 'ruleText') ?? 'Diblokir aturan tokomu.',
@@ -227,6 +229,7 @@ String _itemsLabel(List<Json> items) => items.isEmpty
 
 OrderListCardData _orderList(Json p) {
   final orders = asJsonList(p['orders']);
+  final isNew = readString(p, 'status') == 'NEW';
   return OrderListCardData(
     statusLabel: _orderStatusLabel[readString(p, 'status')] ?? 'Pesanan',
     orders: [
@@ -239,6 +242,9 @@ OrderListCardData _orderList(Json p) {
           itemsLabel: _itemsLabel(asJsonList(o['items'])),
           buyerCity: readString(o, 'buyerCity'),
           shipBy: readDate(o, 'shipBy'),
+          question: isNew || readString(o, 'status') == 'NEW'
+              ? stockQuestionFromOrder(o, recordedStock: readInt(asJsonList(o['items']).firstOrNull ?? const {}, 'recordedStock'))
+              : null,
         ),
     ],
     isSimulated: orders.any((o) => readString(o, 'source') == 'SIMULATED'),
@@ -293,6 +299,7 @@ List<ChatMessage> toChatMessages(List<ApiMessage> messages, {DateTime? now}) {
         role: m.isSeller ? ChatRole.seller : ChatRole.agent,
         text: m.text,
         isProactive: m.isProactive,
+        feedback: m.feedback,
         cards: [?mapCard(m.cardType, m.cardPayload, now: now)],
       ),
   ];
@@ -363,11 +370,8 @@ String? stepsSummary(List<ApiStep> steps, {required bool waitingApproval}) {
 
 // ---------- Pesanan masuk (event order.created) ----------
 
-/// Payload `{ order, recordedStock }` → pesan proaktif berisi satu kartu
-/// pertanyaan stok (AGENTS.md Alur 2). null bila payload rusak.
-ChatMessage? orderAlertMessage(Object? payload, {required String messageId}) {
-  final p = asJson(payload);
-  final order = asJson(p['order']);
+/// Pesanan dari server → kartu pertanyaan stok. null bila datanya tidak lengkap.
+StockQuestionCardData? stockQuestionFromOrder(Json order, {required int? recordedStock}) {
   final id = readString(order, 'id');
   final number = readString(order, 'externalId');
   final marketplace = Marketplace.tryFromApi(order['marketplace']);
@@ -375,29 +379,35 @@ ChatMessage? orderAlertMessage(Object? payload, {required String messageId}) {
   if (id == null || number == null || marketplace == null || items.isEmpty) return null;
   final first = items.first;
   final productName = readString(first, 'productName') ?? 'Produk';
-  final quantity = readInt(first, 'quantity') ?? 1;
-  final recordedStock = readInt(p, 'recordedStock') ?? 0;
+  final others = items.length - 1;
   final buyer = [readString(order, 'buyerName'), readString(order, 'buyerCity')].whereType<String>().join(', ');
-  final isSimulated = readString(order, 'source') != 'LIVE';
-  return ChatMessage(
-    id: messageId,
-    role: ChatRole.agent,
-    isProactive: true,
-    text: 'Pesanan baru dari ${marketplace.label}',
-    cards: [
-      StockQuestionCardData(
-        orderId: id,
-        orderNumber: number,
-        marketplace: marketplace,
-        productName: productName,
-        quantity: quantity,
-        recordedStock: recordedStock,
-        buyerLabel: buyer.isEmpty ? 'Pembeli' : buyer,
-        isSimulated: isSimulated,
-      ),
-    ],
+  return StockQuestionCardData(
+    orderId: id,
+    orderNumber: number,
+    marketplace: marketplace,
+    productName: others > 0 ? '$productName + $others barang lain' : productName,
+    quantity: readInt(first, 'quantity') ?? 1,
+    recordedStock: recordedStock,
+    buyerLabel: buyer.isEmpty ? 'Pembeli' : buyer,
+    isSimulated: readString(order, 'source') != 'LIVE',
   );
 }
+
+/// Payload `{ order, recordedStock }` → pesan proaktif berisi satu kartu
+/// pertanyaan stok (AGENTS.md Alur 2). null bila payload rusak.
+ChatMessage? orderAlertMessage(Object? payload, {required String messageId}) {
+  final p = asJson(payload);
+  final question = stockQuestionFromOrder(asJson(p['order']), recordedStock: readInt(p, 'recordedStock'));
+  return question == null ? null : stockQuestionMessage(question, messageId: messageId);
+}
+
+ChatMessage stockQuestionMessage(StockQuestionCardData question, {required String messageId}) => ChatMessage(
+      id: messageId,
+      role: ChatRole.agent,
+      isProactive: true,
+      text: 'Pesanan baru dari ${question.marketplace.label}',
+      cards: [question],
+    );
 
 /// Id pesanan di payload `order.created` (untuk mencegah notifikasi ganda).
 /// Teks gelembung penjual untuk jawaban stok (sama dengan yang disimpan server).

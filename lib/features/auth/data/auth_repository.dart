@@ -63,6 +63,9 @@ class AuthRepository {
   /// `POST /auth/demo`: akun demo juri. Kredensial ada di server, bukan di APK.
   Future<Session> demoLogin() => _session('/auth/demo', const {});
 
+  /// `POST /auth/google`: token diperiksa server ke Google.
+  Future<Session> googleLogin(String idToken) => _session('/auth/google', {'idToken': idToken});
+
   /// `POST /auth/password/forgot` → pesan dari server (sama, ada akun atau tidak).
   Future<String> requestPasswordReset(String email) => _api.post(
         '/auth/password/forgot',

@@ -15,6 +15,7 @@ import '../features/chat/presentation/chat_screen.dart';
 import '../features/dashboard/presentation/dashboard_screen.dart';
 import '../features/help/presentation/help_screen.dart';
 import '../features/imports/presentation/imports_screen.dart';
+import '../features/listing_drafts/presentation/listing_drafts_screen.dart';
 import '../features/production/presentation/production_screen.dart';
 import '../features/settings/presentation/settings_screen.dart';
 import '../features/store_rules/presentation/store_rules_screen.dart';
@@ -69,6 +70,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: AppRoutes.storeRules, builder: (_, _) => const StoreRulesScreen()),
       GoRoute(path: AppRoutes.activityLog, builder: (_, _) => const ActivityLogScreen()),
       GoRoute(path: AppRoutes.stores, builder: (_, _) => const StoresScreen()),
+      GoRoute(path: AppRoutes.listingDrafts, builder: (_, _) => const ListingDraftsScreen()),
       GoRoute(path: AppRoutes.imports, builder: (_, _) => const ImportsScreen()),
       GoRoute(path: AppRoutes.settings, builder: (_, _) => const SettingsScreen()),
       GoRoute(path: AppRoutes.help, builder: (_, _) => const HelpScreen()),

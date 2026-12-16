@@ -57,6 +57,7 @@ class AlertsController extends AsyncNotifier<List<ProactiveAlertItem>> {
     _remove((a) => a.kind == alert.kind);
     try {
       await _repo.mute(alert.kind);
+      ref.invalidate(mutedAlertsProvider);
     } catch (_) {
       if (previous != null) state = AsyncData(previous);
       rethrow;
@@ -69,5 +70,32 @@ List<ProactiveAlertItem> dedupeAlerts(List<ProactiveAlertItem> alerts) {
   final seen = <String>{};
   return [for (final a in alerts) if (seen.add(a.sameAsKey)) a];
 }
+
+/// Jenis peringatan yang dimatikan (Pengaturan → Peringatan).
+class MutedAlertsController extends AsyncNotifier<Set<ProactiveAlertKind>> {
+  @override
+  Future<Set<ProactiveAlertKind>> build() async {
+    if (ref.watch(currentUserProvider) == null) return const {};
+    return ref.read(alertsRepositoryProvider).mutes();
+  }
+
+  /// Langsung tampil, dikembalikan bila server menolak (error dilempar).
+  Future<void> setEnabled(ProactiveAlertKind kind, bool enabled) async {
+    final previous = state.value;
+    if (previous == null) return;
+    state = AsyncData(enabled ? previous.difference({kind}) : {...previous, kind});
+    final repo = ref.read(alertsRepositoryProvider);
+    try {
+      await (enabled ? repo.unmute(kind) : repo.mute(kind, forever: true));
+      ref.invalidate(alertsProvider);
+    } catch (_) {
+      state = AsyncData(previous);
+      rethrow;
+    }
+  }
+}
+
+final mutedAlertsProvider =
+    AsyncNotifierProvider<MutedAlertsController, Set<ProactiveAlertKind>>(MutedAlertsController.new);
 
 final alertsProvider = AsyncNotifierProvider<AlertsController, List<ProactiveAlertItem>>(AlertsController.new);

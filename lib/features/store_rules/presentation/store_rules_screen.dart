@@ -66,6 +66,7 @@ class StoreRulesScreen extends ConsumerWidget {
                         _RuleTile(
                           rule: rule,
                           onToggle: (active) => _guard(context, () => controller.setActive(rule, active)),
+                          onEdit: () => _editRule(context, ref, rule),
                           onDelete: () => _confirmDelete(context, ref, rule),
                         ),
                     ],
@@ -112,6 +113,15 @@ class StoreRulesScreen extends ConsumerWidget {
     );
     if (params == null || !context.mounted) return;
     await _guard(context, () => ref.read(storeRulesProvider.notifier).add(type, params), done: 'Aturan aktif.');
+  }
+
+  Future<void> _editRule(BuildContext context, WidgetRef ref, StoreRule rule) async {
+    final params = await showIkDialogWith<Json>(
+      context: context,
+      builder: (_, animation) => RuleFormDialog(type: rule.type, initial: rule.params, animation: animation),
+    );
+    if (params == null || !context.mounted) return;
+    await _guard(context, () => ref.read(storeRulesProvider.notifier).edit(rule, params), done: 'Aturan diubah.');
   }
 
   Future<void> _confirmDelete(BuildContext context, WidgetRef ref, StoreRule rule) async {
@@ -187,10 +197,11 @@ class _AutonomySection extends StatelessWidget {
 }
 
 class _RuleTile extends StatelessWidget {
-  const _RuleTile({required this.rule, required this.onToggle, required this.onDelete});
+  const _RuleTile({required this.rule, required this.onToggle, required this.onEdit, required this.onDelete});
 
   final StoreRule rule;
   final ValueChanged<bool> onToggle;
+  final VoidCallback onEdit;
   final VoidCallback onDelete;
 
   @override
@@ -217,7 +228,10 @@ class _RuleTile extends StatelessWidget {
           PopupMenuButton<void>(
             tooltip: 'Pilihan aturan',
             icon: Icon(FLucideIcons.ellipsisVertical, size: 18, color: c.textSecondary),
-            itemBuilder: (_) => [PopupMenuItem(onTap: onDelete, child: const Text('Hapus aturan'))],
+            itemBuilder: (_) => [
+              PopupMenuItem(onTap: onEdit, child: const Text('Ubah aturan')),
+              PopupMenuItem(onTap: onDelete, child: const Text('Hapus aturan')),
+            ],
           ),
         ],
       ),
@@ -227,9 +241,12 @@ class _RuleTile extends StatelessWidget {
 
 /// Form per template aturan. Mengembalikan `params` sesuai docs/api.md, null = batal.
 class RuleFormDialog extends StatefulWidget {
-  const RuleFormDialog({super.key, required this.type, this.animation});
+  const RuleFormDialog({super.key, required this.type, this.initial, this.animation});
 
   final RuleType type;
+
+  /// Isi aturan yang sedang diubah; null = aturan baru.
+  final Json? initial;
 
   /// Animasi masuk/keluar dari `showIkDialogWith`.
   final Animation<double>? animation;
@@ -245,6 +262,30 @@ class _RuleFormDialogState extends State<RuleFormDialog> {
   TimeOfDay _start = const TimeOfDay(hour: 21, minute: 0);
   TimeOfDay _end = const TimeOfDay(hour: 6, minute: 0);
   final _tools = <String>{'accept_order'};
+
+  @override
+  void initState() {
+    super.initState();
+    final p = widget.initial;
+    if (p == null) return;
+    _category.text = readString(p, 'category') ?? '';
+    _number.text = '${readInt(p, 'minPrice') ?? readInt(p, 'maxPct') ?? ''}';
+    _qty = readInt(p, 'maxQty') ?? _qty;
+    _start = _parse(readString(p, 'start')) ?? _start;
+    _end = _parse(readString(p, 'end')) ?? _end;
+    if (widget.type == RuleType.neverAuto) {
+      _tools
+        ..clear()
+        ..addAll(readStrings(p, 'toolNames').where(neverAutoTools.containsKey));
+    }
+  }
+
+  static TimeOfDay? _parse(String? hhmm) {
+    final parts = hhmm?.split(':').map(int.tryParse).toList();
+    return parts != null && parts.length == 2 && parts[0] != null && parts[1] != null
+        ? TimeOfDay(hour: parts[0]!, minute: parts[1]!)
+        : null;
+  }
 
   @override
   void dispose() {

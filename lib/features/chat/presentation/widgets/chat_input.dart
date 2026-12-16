@@ -5,6 +5,7 @@ import 'package:forui/assets.dart';
 import '../../../../app/theme.dart';
 import '../../application/chat_controller.dart';
 import '../../application/slash_suggestions.dart';
+import '../../data/speech_input.dart';
 import '../../../stores/data/account_repository.dart';
 import '../../../../core/widgets/ik_ui.dart';
 
@@ -28,8 +29,39 @@ class _ChatInputState extends ConsumerState<ChatInput> {
   // Isi awal dari provider supaya teks yang diketik tidak hilang.
   late final TextEditingController _text = TextEditingController(text: ref.read(chatDraftProvider));
 
+  late final SpeechInput _speech = ref.read(speechInputProvider);
+  bool _listening = false;
+
+  /// Bertambah tiap sesi: hasil yang telat dari sesi lama diabaikan.
+  int _session = 0;
+
+  Future<void> _listen() async {
+    final session = ++_session;
+    final before = _text.text.trim();
+    setState(() => _listening = true);
+    await _speech.start(
+      onText: (words) {
+        if (mounted && session == _session) _set(before.isEmpty ? words : '$before $words');
+      },
+      onDone: (error) {
+        if (!mounted || session != _session) return;
+        final stopped = !_listening; // penjual sudah menekan berhenti: tidak perlu pesan gagal
+        setState(() => _listening = false);
+        if (error != null && !stopped) showIkToast(context, error, error: true);
+      },
+    );
+  }
+
+  /// Selesai bicara: teksnya tetap di kolom untuk dicek dulu sebelum dikirim.
+  void _stopListening() {
+    if (!_listening) return;
+    setState(() => _listening = false);
+    _speech.stop().ignore();
+  }
+
   @override
   void dispose() {
+    if (_listening) _speech.stop().ignore();
     _text.dispose();
     super.dispose();
   }
@@ -42,6 +74,8 @@ class _ChatInputState extends ConsumerState<ChatInput> {
   void _submit() {
     final value = _text.text.trim();
     if (value.isEmpty || !widget.enabled) return;
+    _stopListening();
+    _session++;
     widget.onSend(value);
     _set('');
   }
@@ -97,23 +131,37 @@ class _ChatInputState extends ConsumerState<ChatInput> {
                   Expanded(
                     child: TextField(
                       controller: _text,
-                      onChanged: (v) => ref.read(chatDraftProvider.notifier).set(v),
+                      onChanged: (v) {
+                        // Mengetik saat bicara: ketikan menang, hasil suara berikutnya diabaikan.
+                        if (_listening) {
+                          _stopListening();
+                          _session++;
+                        }
+                        ref.read(chatDraftProvider.notifier).set(v);
+                      },
                       onSubmitted: (_) => _submit(),
                       textInputAction: TextInputAction.send,
                       minLines: 1,
                       maxLines: 4,
                       style: TextStyle(fontSize: 16, color: c.textPrimary),
-                      decoration: const InputDecoration(
-                        hintText: 'Tanya Ikatera...',
+                      decoration: InputDecoration(
+                        hintText: _listening ? 'Mendengarkan...' : 'Tanya Ikatera...',
                         filled: false,
                         border: InputBorder.none,
                         enabledBorder: InputBorder.none,
                         focusedBorder: InputBorder.none,
-                        contentPadding: EdgeInsets.symmetric(vertical: 12),
+                        contentPadding: const EdgeInsets.symmetric(vertical: 12),
                       ),
                     ),
                   ),
-                  if (hasText)
+                  if (_listening)
+                    IconButton.filled(
+                      tooltip: 'Berhenti bicara',
+                      style: IconButton.styleFrom(backgroundColor: c.riskHigh, foregroundColor: c.surface),
+                      icon: const Icon(FLucideIcons.square),
+                      onPressed: _stopListening,
+                    )
+                  else if (hasText)
                     IconButton.filled(
                       tooltip: 'Kirim',
                       style: IconButton.styleFrom(backgroundColor: c.primary, foregroundColor: c.onPrimary),
@@ -122,9 +170,9 @@ class _ChatInputState extends ConsumerState<ChatInput> {
                     )
                   else
                     IconButton(
-                      tooltip: 'Bicara (segera hadir)',
+                      tooltip: 'Bicara',
                       icon: const Icon(FLucideIcons.mic),
-                      onPressed: () => showIkToast(context, 'Input suara segera hadir.'),
+                      onPressed: _listen,
                     ),
                 ],
               ),

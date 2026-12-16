@@ -49,7 +49,9 @@ class AgentMessageView extends StatelessWidget {
     this.onFollowUp,
     this.onRetry,
     this.onRepeat,
+    this.onFeedback,
     this.showActions = true,
+    this.announce = false,
   });
 
   final ChatMessage message;
@@ -60,8 +62,15 @@ class AgentMessageView extends StatelessWidget {
   /// "Ulangi jawaban": kirim ulang pertanyaan terakhir.
   final VoidCallback? onRepeat;
 
+  /// Jempol atas/bawah; null = dicabut.
+  final ValueChanged<MessageFeedback?>? onFeedback;
+
   /// Baris ikon (salin, suka, …) cukup di jawaban terakhir supaya chat bersih.
   final bool showActions;
+
+  /// Jawaban terbaru: teksnya diumumkan pembaca layar (live region) saat
+  /// muncul, supaya jawaban asinkron tidak lewat begitu saja.
+  final bool announce;
 
   @override
   Widget build(BuildContext context) {
@@ -75,7 +84,13 @@ class AgentMessageView extends StatelessWidget {
             children: [
               const Padding(padding: EdgeInsets.only(top: 2), child: AgentAvatar(size: 20)),
               const SizedBox(width: 10),
-              Expanded(child: SelectableText(message.text!, style: Theme.of(context).textTheme.bodyLarge)),
+              // Hanya jawaban terbaru yang live region; pesan lama dibaca biasa.
+              Expanded(
+                child: Semantics(
+                  liveRegion: announce,
+                  child: SelectableText(message.text!, style: Theme.of(context).textTheme.bodyLarge),
+                ),
+              ),
             ],
           ),
         for (final (i, card) in message.cards.indexed) ...[
@@ -87,7 +102,13 @@ class AgentMessageView extends StatelessWidget {
           IkButton(variant: IkButtonVariant.outline, onPressed: onRetry, icon: FLucideIcons.rotateCcw, child: const Text('Coba lagi')),
         ],
         if (message.stepsSummary != null) AgentStatusRow(summary: message.stepsSummary!, steps: message.steps),
-        if (showActions && !message.isProactive && !message.failed) _ActionRow(text: message.text, onRepeat: onRepeat),
+        if (showActions && !message.isProactive && !message.failed)
+          _ActionRow(
+            text: message.text,
+            feedback: message.feedback,
+            onFeedback: message.canRate ? onFeedback : null,
+            onRepeat: onRepeat,
+          ),
         if (message.followUps.isNotEmpty)
           Wrap(
             spacing: 8,
@@ -102,50 +123,45 @@ class AgentMessageView extends StatelessWidget {
   }
 }
 
-class _ActionRow extends StatefulWidget {
-  const _ActionRow({this.text, this.onRepeat});
+/// Hanya ikon yang benar-benar bisa dipakai untuk pesan ini yang tampil.
+class _ActionRow extends StatelessWidget {
+  const _ActionRow({this.text, this.feedback, this.onFeedback, this.onRepeat});
 
   final String? text;
+  final MessageFeedback? feedback;
+  final ValueChanged<MessageFeedback?>? onFeedback;
   final VoidCallback? onRepeat;
-
-  @override
-  State<_ActionRow> createState() => _ActionRowState();
-}
-
-class _ActionRowState extends State<_ActionRow> {
-  bool? _liked;
 
   @override
   Widget build(BuildContext context) {
     final c = context.ikatera;
-    Color tone(bool active) => active ? c.primary : c.textSecondary;
+    Widget thumb(MessageFeedback value, IconData icon, String tooltip) => IconButton(
+          tooltip: tooltip,
+          isSelected: feedback == value,
+          icon: Icon(icon, size: 18, color: feedback == value ? c.primary : c.textSecondary),
+          onPressed: () => onFeedback!(feedback == value ? null : value),
+        );
     return Row(
       children: [
-        IconButton(
-          tooltip: 'Salin',
-          icon: Icon(FLucideIcons.copy, size: 18, color: c.textSecondary),
-          onPressed: widget.text == null
-              ? null
-              : () {
-                  Clipboard.setData(ClipboardData(text: widget.text!));
-                  showIkToast(context, 'Teks disalin');
-                },
-        ),
-        IconButton(
-          tooltip: 'Jawaban bagus',
-          icon: Icon(FLucideIcons.thumbsUp, size: 18, color: tone(_liked == true)),
-          onPressed: () => setState(() => _liked = _liked == true ? null : true),
-        ),
-        IconButton(
-          tooltip: 'Jawaban kurang tepat',
-          icon: Icon(FLucideIcons.thumbsDown, size: 18, color: tone(_liked == false)),
-          onPressed: () => setState(() => _liked = _liked == false ? null : false),
-        ),
-        IconButton(
-          tooltip: 'Ulangi jawaban',
-          icon: Icon(FLucideIcons.rotateCcw, size: 18, color: c.textSecondary),
-          onPressed: widget.onRepeat,
-        ),
+        if (text != null)
+          IconButton(
+            tooltip: 'Salin',
+            icon: Icon(FLucideIcons.copy, size: 18, color: c.textSecondary),
+            onPressed: () {
+              Clipboard.setData(ClipboardData(text: text!));
+              showIkToast(context, 'Teks disalin');
+            },
+          ),
+        if (onFeedback != null) ...[
+          thumb(MessageFeedback.up, FLucideIcons.thumbsUp, 'Jawaban bagus'),
+          thumb(MessageFeedback.down, FLucideIcons.thumbsDown, 'Jawaban kurang tepat'),
+        ],
+        if (onRepeat != null)
+          IconButton(
+            tooltip: 'Ulangi jawaban',
+            icon: Icon(FLucideIcons.rotateCcw, size: 18, color: c.textSecondary),
+            onPressed: onRepeat,
+          ),
       ],
     );
   }
@@ -173,19 +189,25 @@ class _AgentStatusRowState extends State<AgentStatusRow> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        InkWell(
-          borderRadius: BorderRadius.circular(AppRadius.s),
-          onTap: canOpen ? () => setState(() => _open = !_open) : null,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 48),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (widget.working) const AgentAvatar(size: 16, working: true) else Icon(FLucideIcons.listChecks, size: 16, color: c.textSecondary),
-                const SizedBox(width: 8),
-                Flexible(child: Text(widget.summary, style: TextStyle(fontSize: 14, color: c.textSecondary))),
-                if (canOpen) Icon(_open ? FLucideIcons.chevronUp : FLucideIcons.chevronDown, size: 16, color: c.textSecondary),
-              ],
+        Semantics(
+          button: canOpen,
+          expanded: canOpen ? _open : null,
+          // Status "sedang bekerja" diumumkan pembaca layar saat berubah.
+          liveRegion: widget.working,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(AppRadius.s),
+            onTap: canOpen ? () => setState(() => _open = !_open) : null,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 48),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (widget.working) const AgentAvatar(size: 16, working: true) else Icon(FLucideIcons.listChecks, size: 16, color: c.textSecondary),
+                  const SizedBox(width: 8),
+                  Flexible(child: Text(widget.summary, style: TextStyle(fontSize: 14, color: c.textSecondary))),
+                  if (canOpen) Icon(_open ? FLucideIcons.chevronUp : FLucideIcons.chevronDown, size: 16, color: c.textSecondary),
+                ],
+              ),
             ),
           ),
         ),

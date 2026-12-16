@@ -125,7 +125,12 @@ class IkRow extends StatelessWidget {
                 ],
               ),
             ),
-            if (trailing != null) ...[const SizedBox(width: 8), trailing!],
+            if (trailing != null) ...[
+              const SizedBox(width: 8),
+              // Long trailing values (status text, badges) may shrink/wrap
+              // instead of overflowing the row at large text scales.
+              Flexible(child: trailing!),
+            ],
           ],
         ),
       ),
@@ -260,6 +265,7 @@ class IkSegmented<T> extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.ikatera;
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
     return Container(
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(color: c.surfaceMuted, borderRadius: BorderRadius.circular(AppRadius.m)),
@@ -271,25 +277,28 @@ class IkSegmented<T> extends StatelessWidget {
                 button: true,
                 inMutuallyExclusiveGroup: true,
                 selected: value == selected,
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: () => onSelect(value),
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 150),
-                    constraints: const BoxConstraints(minHeight: IkButton.minHeight),
-                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: value == selected ? c.surface : c.surfaceMuted,
-                      borderRadius: BorderRadius.circular(AppRadius.s),
-                    ),
-                    child: Text(
-                      label,
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: value == selected ? FontWeight.w700 : FontWeight.w500,
-                        color: value == selected ? c.textPrimary : c.textSecondary,
+                child: Material(
+                  type: MaterialType.transparency,
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(AppRadius.s),
+                    onTap: () => onSelect(value),
+                    child: AnimatedContainer(
+                      duration: reduceMotion ? Duration.zero : const Duration(milliseconds: 150),
+                      constraints: const BoxConstraints(minHeight: IkButton.minHeight),
+                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: value == selected ? c.surface : c.surfaceMuted,
+                        borderRadius: BorderRadius.circular(AppRadius.s),
+                      ),
+                      child: Text(
+                        label,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: value == selected ? FontWeight.w700 : FontWeight.w500,
+                          color: value == selected ? c.textPrimary : c.textSecondary,
+                        ),
                       ),
                     ),
                   ),

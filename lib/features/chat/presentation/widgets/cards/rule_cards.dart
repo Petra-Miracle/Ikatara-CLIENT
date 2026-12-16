@@ -28,7 +28,7 @@ class AutoActionCard extends StatelessWidget {
           Text(data.text, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
           const SizedBox(height: 4),
           Text(data.ruleLabel, style: TextStyle(fontSize: 14, color: c.textSecondary)),
-          if (data.canUndo) ...[
+          if (data.undoable) ...[
             const SizedBox(height: 12),
             IkButton(variant: IkButtonVariant.outline, onPressed: onUndo, child: const Text('Batalkan')),
           ],

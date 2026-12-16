@@ -41,6 +41,9 @@ class FakeAuthRepository implements AuthRepository {
       _answer('register:$name|$storeName|$email');
 
   @override
+  Future<Session> googleLogin(String idToken) => _answer('google:$idToken');
+
+  @override
   Future<Session> demoLogin() => _answer('demo', demo: true);
 
   @override
@@ -56,7 +59,7 @@ class FakeAuthRepository implements AuthRepository {
 }
 
 /// Belum masuk: penyimpanan sesi kosong.
-Future<(ProviderContainer, FakeAuthRepository, MemorySessionStorage)> pumpAuth(WidgetTester tester, Widget home, {bool dark = false}) async {
+Future<(ProviderContainer, FakeAuthRepository, MemorySessionStorage)> pumpAuth(WidgetTester tester, Widget home, {bool dark = false, FakeGoogleAuth? google}) async {
   tester.view.physicalSize = const Size(390 * 3, 1100 * 3);
   tester.view.devicePixelRatio = 3;
   addTearDown(tester.view.reset);
@@ -64,6 +67,7 @@ Future<(ProviderContainer, FakeAuthRepository, MemorySessionStorage)> pumpAuth(W
   tester.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(disableAnimations: true);
   addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
   final fakes = Fakes();
+  if (google != null) fakes.google = google;
   final storage = fakes.storage..session = null;
   final auth = FakeAuthRepository();
   final container = ProviderContainer(overrides: [...fakes.overrides, authRepositoryProvider.overrideWithValue(auth)]);
@@ -153,12 +157,26 @@ void main() {
       expect(storage.session, isNull);
     });
 
-    testWidgets('Akun Demo masuk tanpa mengetik; Google → "segera hadir"', (tester) async {
-      final (container, auth, storage) = await pumpAuth(tester, const AuthScreen());
+    testWidgets('Google: pemilih akun ditutup → tetap di layar; dipilih → masuk', (tester) async {
+      final google = FakeGoogleAuth(available: true)..token = null;
+      final (container, auth, _) = await pumpAuth(tester, const AuthScreen(), google: google);
       await tester.ensureVisible(find.text('Google'));
       await tester.tap(find.text('Google'));
-      await tester.pump();
-      expect(find.text('Masuk dengan Google segera hadir.'), findsOneWidget);
+      await tester.pumpAndSettle();
+      expect(auth.calls, isEmpty);
+      expect(container.read(sessionProvider).value, isNull);
+
+      google.token = 'tok-g';
+      await tester.tap(find.text('Google'));
+      await tester.pumpAndSettle();
+      expect(auth.calls, ['google:tok-g']);
+      expect(container.read(sessionProvider).value?.user.name, 'Ina Lewa');
+    });
+
+    testWidgets('Akun Demo masuk tanpa mengetik; Google disembunyikan bila belum dikonfigurasi', (tester) async {
+      final (container, auth, storage) = await pumpAuth(tester, const AuthScreen());
+      expect(find.text('Google'), findsNothing);
+      await tester.ensureVisible(find.text('Akun Demo'));
 
       await tester.tap(find.text('Akun Demo'));
       await tester.pumpAndSettle();

@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/network/api_client.dart';
 import '../data/auth_repository.dart';
+import '../data/google_auth.dart';
 import '../data/session.dart';
 
 /// Sesi login. `null` = belum masuk → router mengarahkan ke layar Masuk.
@@ -44,6 +45,14 @@ class SessionController extends AsyncNotifier<Session?> {
       _start(await _repo.register(name: name, storeName: storeName, email: email, password: password), remember: true);
 
   Future<void> demoLogin({bool remember = true}) async => _start(await _repo.demoLogin(), remember: remember);
+
+  /// false = penjual menutup pemilih akun Google (bukan kesalahan).
+  Future<bool> googleLogin({bool remember = true}) async {
+    final idToken = await ref.read(googleAuthProvider).idToken();
+    if (idToken == null) return false;
+    await _start(await _repo.googleLogin(idToken), remember: remember);
+    return true;
+  }
 
   Future<void> resetPassword({required String email, required String code, required String password}) async =>
       _start(await _repo.resetPassword(email: email, code: code, password: password), remember: true);

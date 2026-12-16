@@ -17,6 +17,7 @@ class ApiMessage {
     this.cardPayload,
     this.isProactive = false,
     this.createdAt,
+    this.feedback,
   });
 
   final String id;
@@ -26,6 +27,7 @@ class ApiMessage {
   final Object? cardPayload;
   final bool isProactive;
   final DateTime? createdAt;
+  final MessageFeedback? feedback;
 
   factory ApiMessage.fromJson(Json json) => ApiMessage(
         id: readString(json, 'id') ?? '',
@@ -35,6 +37,7 @@ class ApiMessage {
         cardPayload: json['cardPayload'],
         isProactive: readBool(json, 'isProactive'),
         createdAt: readDate(json, 'createdAt'),
+        feedback: MessageFeedback.tryFromApi(json['feedback']),
       );
 }
 
@@ -94,11 +97,14 @@ class ChatRepository {
   /// `POST /chat`. Kosongkan [conversationId] untuk percakapan baru.
   /// Ditunggu lebih lama (agen + model cadangan). Bila tetap habis waktu, yang
   /// lambat adalah asisten, bukan internet penjual, jadi pesannya dibedakan.
-  Future<ChatReply> send(String text, {String? conversationId}) async {
+  ///
+  /// [marketplace] = pemilih toko di top bar (null = semua). [retry] = "Coba lagi":
+  /// server memakai ulang pesan penjual yang belum dijawab, tidak menggandakannya.
+  Future<ChatReply> send(String text, {String? conversationId, Marketplace? marketplace, bool retry = false}) async {
     try {
       return await _api.post(
         '/chat',
-        body: {'text': text, 'conversationId': ?conversationId},
+        body: {'text': text, 'conversationId': ?conversationId, 'marketplace': ?marketplace?.apiValue, if (retry) 'retry': true},
         receiveTimeout: AppConfig.agentReceiveTimeout,
         parse: (data) => ChatReply.fromJson(asJson(data)),
       );
@@ -131,6 +137,21 @@ class ChatRepository {
         '/products/${Uri.encodeComponent(productId)}/preorder',
         body: {'enabled': enabled, 'conversationId': ?conversationId},
         parse: (data) => ChatReply.fromJson(asJson(data)),
+      );
+
+  /// Tombol "Batalkan" pada aksi otomatis: server menyusun aksi kebalikannya
+  /// lewat gerbang persetujuan yang sama.
+  Future<ChatReply> undoAutoAction(String auditLogId, {String? conversationId}) => _api.post(
+        '/activity/${Uri.encodeComponent(auditLogId)}/undo',
+        body: {'conversationId': ?conversationId},
+        parse: (data) => ChatReply.fromJson(asJson(data)),
+      );
+
+  /// Jempol atas/bawah; null = dicabut.
+  Future<void> setFeedback(String messageId, MessageFeedback? value) => _api.put(
+        '/messages/${Uri.encodeComponent(messageId)}/feedback',
+        body: {'value': value?.apiValue},
+        parse: (_) {},
       );
 
   Future<List<ConversationSummary>> conversations() => _api.get(

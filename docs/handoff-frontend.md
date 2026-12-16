@@ -49,6 +49,8 @@ flutter run --dart-define=API_BASE_URL=https://ikatara-backend.vercel.app
 | dio | 5.11.1 | HTTP |
 | forui | 0.25.0 | Komponen UI (tombol, dialog, sheet, tile, field, switch, badge, ikon `FLucideIcons`) |
 | fl_chart | 1.3.2 | Grafik |
+| speech_to_text | 7.5.0 | Tombol mikrofon di chat (ucapan jadi teks) |
+| google_sign_in | 7.2.0 | Masuk dengan Google |
 | intl | 0.20.2 | Format Rupiah, persen, tanggal (id_ID) |
 
 Jangan menaikkan versi tanpa alasan kuat; Forui 0.25 dipilih karena cocok dengan Flutter 3.44. Sebelum memakai API library yang belum ada di kode, **cek dokumentasi resmi versi tersebut**.
@@ -97,6 +99,8 @@ Sudah selesai di frontend:
 - Pemangkasan teks di seluruh aplikasi.
 - **Penyederhanaan UI semua halaman** (17 Des 2026). Polanya ada di `lib/core/widgets/ik_layout.dart`: `IkGroup` + `IkRow` (daftar dalam satu kartu), `IkSectionHeader`, `IkSegmented`, `IkExpander` (rincian tertutup), `IkLimitedList` ("Lihat N lainnya"). Pakai pola ini untuk layar baru: satu angka/aksi utama per kartu, keterangan maks. satu baris, rincian dibuka bila perlu, "Mode simulasi" cukup sekali per layar.
 - Daftar peringatan proaktif yang ringkas (maks. 3 baris + "Lihat N lainnya", kembar disembunyikan).
+- **Semua tombol dan isian berfungsi** (17 Des 2026): mikrofon, masuk dengan Google, "Batalkan" aksi otomatis (chat + riwayat), "Ubah" angka usulan, jempol jawaban, pemilih toko di top bar, "Proses" pesanan baru, draf produk, sakelar peringatan, ubah aturan. Semuanya butuh backend versi yang sama (`docs/api.md`). Test: `test/buttons_test.dart`.
+- Plugin native dibungkus provider supaya bisa dites: `speechInputProvider`, `googleAuthProvider`.
 - Chat menunggu jawaban agen sampai 90 detik; status "Masih memproses…" setelah 10 detik; pesan "Asisten sedang sibuk" saat habis waktu.
 
 **Penting:** beberapa perubahan backend yang dibutuhkan frontend **belum dideploy ke produksi** saat handoff ini ditulis (deret grafik harian/bulanan, garis prediksi, sparkline tren, jalur cepat chat, model cadangan). Sampai backend dideploy, grafik itu memang tidak muncul di APK. Itu bukan bug frontend; tanyakan status deploy ke pemilik backend sebelum mendebug.

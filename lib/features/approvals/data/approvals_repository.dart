@@ -136,6 +136,19 @@ ApprovalCardData approvalCardFromJson(Json json, {required String idKey, DateTim
     ],
     state: approvalStateFromApi(readString(json, 'status'), expiresAt, now: now),
     expiresAt: expiresAt,
+    editable: [
+      for (final f in asJsonList(json['editable']))
+        if ((readString(f, 'key'), readInt(f, 'value'), readInt(f, 'min'), readInt(f, 'max'))
+            case (final key?, final value?, final min?, final max?))
+          EditableField(
+            key: key,
+            label: readString(f, 'label') ?? 'Jumlah',
+            value: value,
+            min: min,
+            max: max,
+            isRupiah: readString(f, 'unit') == 'rupiah',
+          ),
+    ],
   );
 }
 
@@ -179,6 +192,13 @@ class ApprovalsRepository {
             summary: readString(execution, 'summary') ?? 'Aksi sudah diproses.',
           );
         },
+      );
+
+  /// Ganti angka usulan. Server menghitung ulang dampak dan mengecek aturan toko.
+  Future<ApprovalCardData> edit(String id, Map<String, int> values) => _api.patch(
+        '/approvals/$id',
+        body: values,
+        parse: (data) => approvalCardFromJson(asJson(data), idKey: 'id'),
       );
 
   Future<void> reject(String id) => _api.post('/approvals/$id/reject', body: const <String, dynamic>{}, parse: (_) {});

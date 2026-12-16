@@ -92,13 +92,18 @@ class ChatController extends Notifier<ChatState> {
     final text = failed.retryText;
     if (text == null || state.sending) return;
     state = state.copyWith(messages: [for (final m in state.messages) if (m.id != failed.id) m]);
-    await _ask(text);
+    await _ask(text, retry: true);
   }
 
-  Future<void> _ask(String text) async {
+  Future<void> _ask(String text, {bool retry = false}) async {
     state = state.copyWith(sending: true);
     try {
-      _applyReply(await _repo.send(text, conversationId: state.conversationId));
+      _applyReply(await _repo.send(
+        text,
+        conversationId: state.conversationId,
+        marketplace: ref.read(storeScopeProvider),
+        retry: retry,
+      ));
     } on ApiException catch (e) {
       if (e.isNetwork) _setOffline(true);
       // Gagal sementara → tombol "Coba lagi". Batas harian / input salah → cukup pesan.
@@ -142,6 +147,16 @@ class ChatController extends Notifier<ChatState> {
     if (orderId == null || !_seenOrders.add(orderId)) return;
     final message = orderAlertMessage(payload, messageId: _id('order'));
     if (message != null) _append(message);
+  }
+
+  /// Tombol "Proses" di daftar pesanan baru → pertanyaan stok yang sama dengan
+  /// pesanan masuk. Pertanyaan lama yang belum dijawab diganti, tidak digandakan.
+  void askStock(StockQuestionCardData question) {
+    bool stale(ChatMessage m) =>
+        m.cards.any((c) => c is StockQuestionCardData && c.orderId == question.orderId && c.answer == null);
+    state = state.copyWith(messages: [for (final m in state.messages) if (!stale(m)) m]);
+    _seenOrders.add(question.orderId);
+    _append(stockQuestionMessage(question, messageId: _id('order')));
   }
 
   Future<void> simulateIncomingOrder() async {
@@ -194,11 +209,26 @@ class ChatController extends Notifier<ChatState> {
   /// "Tandai pre-order" dari kartu prediksi → usulan di percakapan ini.
   Future<void> proposePreorder(ForecastCardData card) async {
     final productId = card.productId;
-    if (productId == null || state.sending) return;
-    _append(ChatMessage(id: _id('s'), role: ChatRole.seller, text: 'Tandai ${card.productName} sebagai pre-order.'));
+    if (productId == null) return;
+    await _direct(
+      'Tandai ${card.productName} sebagai pre-order.',
+      (conversationId) => _repo.proposePreorder(productId, conversationId: conversationId),
+    );
+  }
+
+  /// "Batalkan" aksi otomatis (kartu chat / riwayat aktivitas). [label] = kalimat aksinya.
+  Future<void> undoAutoAction(String auditLogId, String label) async {
+    await _direct('Batalkan: $label', (conversationId) => _repo.undoAutoAction(auditLogId, conversationId: conversationId));
+    ref.invalidate(activityProvider);
+  }
+
+  /// Aksi tombol tanpa LLM: gelembung penjual → jawaban server di percakapan ini.
+  Future<void> _direct(String sellerText, Future<ChatReply> Function(String? conversationId) call) async {
+    if (state.sending) return;
+    _append(ChatMessage(id: _id('s'), role: ChatRole.seller, text: sellerText));
     state = state.copyWith(sending: true);
     try {
-      _applyReply(await _repo.proposePreorder(productId, conversationId: state.conversationId));
+      _applyReply(await call(state.conversationId));
     } on ApiException catch (e) {
       if (e.isNetwork) _setOffline(true);
       state = state.copyWith(sending: false);
@@ -206,7 +236,41 @@ class ChatController extends Notifier<ChatState> {
     }
   }
 
+  // ---------- Penilaian jawaban ----------
+
+  /// Jempol langsung tampil, dikembalikan bila server menolak (error dilempar).
+  Future<void> setFeedback(ChatMessage message, MessageFeedback? value) async {
+    if (!message.canRate) return;
+    void apply(MessageFeedback? f) => state = state.copyWith(
+          messages: [for (final m in state.messages) m.id == message.id ? m.withFeedback(f) : m],
+        );
+    apply(value);
+    try {
+      await _repo.setFeedback(message.id, value);
+    } catch (_) {
+      apply(message.feedback);
+      rethrow;
+    }
+  }
+
   // ---------- Persetujuan ----------
+
+  /// Tombol "Ubah": angka usulan diganti di server, belum ada yang dijalankan.
+  Future<void> editApproval(ApprovalCardData card, Map<String, int> values) async {
+    if (card.busy || card.state != ApprovalState.pending) return;
+    _updateApproval(card.id, (c) => c.copyWith(busy: true));
+    try {
+      final updated = await ref.read(approvalDeciderProvider).edit(card, values);
+      _updateApproval(card.id, (_) => updated);
+    } on ApiException catch (e) {
+      if (e.isNetwork) _setOffline(true);
+      _updateApproval(card.id, (c) => c.copyWith(busy: false));
+      _append(_agentText(e.message));
+    }
+  }
+
+  /// Usulan diubah dari layar Persetujuan → kartu yang sama di chat ikut berubah.
+  void replaceApproval(ApprovalCardData updated) => _updateApproval(updated.id, (_) => updated);
 
   Future<void> decideApproval(ApprovalCardData card, {required bool approved}) async {
     if (card.busy || card.state != ApprovalState.pending) return;

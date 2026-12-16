@@ -14,9 +14,12 @@ const _rowPadding = EdgeInsets.symmetric(vertical: 8);
 
 /// Daftar pesanan (`order_list`).
 class OrderListCard extends StatelessWidget {
-  const OrderListCard({super.key, required this.data});
+  const OrderListCard({super.key, required this.data, this.onProcess});
 
   final OrderListCardData data;
+  final ValueChanged<StockQuestionCardData>? onProcess;
+
+  StockQuestionCardData? _question(OrderRow o) => onProcess == null ? null : o.question;
 
   @override
   Widget build(BuildContext context) {
@@ -34,9 +37,25 @@ class OrderListCard extends StatelessWidget {
                     title: o.itemsLabel,
                     subtitle: MarketplaceLine(
                       marketplace: o.marketplace,
-                      parts: [if (o.shipBy != null) 'Kirim ${formatDayMonth(o.shipBy!)}' else o.number],
+                      parts: [
+                        // Pesanan baru: nilai pindah ke sini, kanan dipakai tombol.
+                        if (_question(o) != null)
+                          formatRupiah(o.totalAmount)
+                        else if (o.shipBy != null)
+                          'Kirim ${formatDayMonth(o.shipBy!)}'
+                        else
+                          o.number,
+                      ],
                     ),
-                    trailing: _Value(formatRupiah(o.totalAmount)),
+                    trailing: switch (_question(o)) {
+                      final q? => IkButton(
+                          variant: IkButtonVariant.outline,
+                          onPressed: () => onProcess!(q),
+                          semanticsLabel: 'Proses ${o.itemsLabel}',
+                          child: const Text('Proses'),
+                        ),
+                      null => _Value(formatRupiah(o.totalAmount)),
+                    },
                   ),
               ],
             ),

@@ -134,7 +134,7 @@ class StockQuestionCard extends StatelessWidget {
             style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, height: 1.3, color: c.textPrimary),
           ),
           const SizedBox(height: 4),
-          MarketplaceLine(marketplace: data.marketplace, parts: ['Stok tercatat ${data.recordedStock}']),
+          MarketplaceLine(marketplace: data.marketplace, parts: [if (data.recordedStock != null) 'Stok tercatat ${data.recordedStock}']),
           const SizedBox(height: 14),
           if (answered)
             Row(

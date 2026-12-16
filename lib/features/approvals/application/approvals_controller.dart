@@ -38,6 +38,12 @@ class ApprovalDecider {
     return outcome;
   }
 
+  Future<ApprovalCardData> edit(ApprovalCardData card, Map<String, int> values) async {
+    final updated = await _ref.read(approvalsRepositoryProvider).edit(card.id, values);
+    _ref.invalidate(pendingApprovalsProvider);
+    return updated;
+  }
+
   Future<void> reject(ApprovalCardData card) async {
     await _ref.read(approvalsRepositoryProvider).reject(card.id);
     _ref.invalidate(pendingApprovalsProvider);

@@ -7,6 +7,7 @@ import 'package:forui/forui.dart';
 import '../../../../app/routes.dart';
 import '../../../../app/theme.dart';
 import '../../../../core/widgets/agent_avatar.dart';
+import '../../../../core/widgets/ik_layout.dart';
 import '../../../approvals/application/approvals_controller.dart';
 import '../../../auth/application/session_controller.dart';
 import '../../../stores/data/account_repository.dart';
@@ -97,25 +98,31 @@ class AppDrawer extends ConsumerWidget {
                   item(FLucideIcons.chartColumn, 'Ringkasan', AppRoutes.dashboard),
                   item(FLucideIcons.hand, 'Persetujuan', AppRoutes.approvals, badge: pendingApprovals),
                   item(FLucideIcons.factory, 'Rencana produksi', AppRoutes.production),
+                  item(FLucideIcons.package, 'Draf produk', AppRoutes.listingDrafts),
                   item(FLucideIcons.shieldCheck, 'Aturan toko', AppRoutes.storeRules),
                   item(FLucideIcons.history, 'Riwayat aktivitas', AppRoutes.activityLog),
                   item(FLucideIcons.store, 'Toko terhubung', AppRoutes.stores),
                   if (conversations.isNotEmpty) section('Percakapan'),
-                  for (final conv in conversations.take(5))
-                    FItem(
-                      selected: conv.id == activeId,
-                      prefix: Icon(FLucideIcons.messageSquare, size: 20, color: c.textSecondary),
-                      title: Text(
-                        conv.title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontSize: 14, color: c.textPrimary),
-                      ),
-                      onPress: () {
-                        ref.read(chatControllerProvider.notifier).openConversation(conv.id);
-                        Navigator.of(context).pop();
-                      },
-                    ),
+                  IkLimitedList(
+                    limit: 5,
+                    children: [
+                      for (final conv in conversations)
+                        FItem(
+                          selected: conv.id == activeId,
+                          prefix: Icon(FLucideIcons.messageSquare, size: 20, color: c.textSecondary),
+                          title: Text(
+                            conv.title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(fontSize: 14, color: c.textPrimary),
+                          ),
+                          onPress: () {
+                            ref.read(chatControllerProvider.notifier).openConversation(conv.id);
+                            Navigator.of(context).pop();
+                          },
+                        ),
+                    ],
+                  ),
                   if (kDebugMode) ...[
                     section('Pengembang'),
                     item(FLucideIcons.layoutDashboard, 'Galeri kartu', AppRoutes.cardGallery),

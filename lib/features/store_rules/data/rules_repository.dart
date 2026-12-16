@@ -136,6 +136,12 @@ class RulesRepository {
         parse: (d) => StoreRule.fromJson(asJson(d)) ?? (throw const FormatException('aturan')),
       );
 
+  Future<StoreRule> updateParams(String id, Json params) => _api.patch(
+        '/rules/${Uri.encodeComponent(id)}',
+        body: {'params': params},
+        parse: (d) => StoreRule.fromJson(asJson(d)) ?? (throw const FormatException('aturan')),
+      );
+
   Future<void> remove(String id) => _api.delete('/rules/${Uri.encodeComponent(id)}', parse: (_) {});
 
   Future<AutonomyLevel> setAutonomy(AutonomyLevel level) => _api.put(
