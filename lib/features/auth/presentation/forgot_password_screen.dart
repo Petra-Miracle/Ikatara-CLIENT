@@ -56,7 +56,7 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
   }
 
   Future<void> _sendCode() async {
-    if (!(_emailForm.currentState?.validate() ?? false)) return;
+    if (!validateAndReveal(_emailForm)) return;
     await _run(() async {
       final message = await ref.read(authRepositoryProvider).requestPasswordReset(_email.text);
       if (mounted) {
@@ -69,7 +69,7 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
   }
 
   Future<void> _reset() async {
-    if (!(_resetForm.currentState?.validate() ?? false)) return;
+    if (!validateAndReveal(_resetForm)) return;
     await _run(
       () => ref
           .read(sessionProvider.notifier)

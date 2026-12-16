@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:forui/assets.dart';
 
@@ -6,6 +8,22 @@ import 'ik_ui.dart';
 
 // Pola tata letak bersama supaya semua layar terlihat satu keluarga:
 // satu informasi utama per baris, rincian dibuka hanya bila perlu.
+
+/// Lebar isi maksimum: di tablet & HP mendatar baris teks tidak melar.
+const double ikContentMaxWidth = 720;
+
+/// Padding halaman: minimal 16 di sisi, isi di tengah pada layar lebar, dan
+/// tidak tertutup poni atau bilah gestur.
+EdgeInsets ikPagePadding(BuildContext context, {double top = 8, double bottom = 32, bool safeBottom = true}) {
+  final safe = MediaQuery.paddingOf(context);
+  final side = math.max(16.0, (MediaQuery.sizeOf(context).width - ikContentMaxWidth) / 2);
+  return EdgeInsets.fromLTRB(
+    math.max(side, safe.left + 16),
+    top,
+    math.max(side, safe.right + 16),
+    bottom + (safeBottom ? safe.bottom : 0),
+  );
+}
 
 /// Judul bagian + aksi kecil di kanan (mis. "Tambah").
 class IkSectionHeader extends StatelessWidget {
@@ -127,9 +145,12 @@ class IkRow extends StatelessWidget {
             ),
             if (trailing != null) ...[
               const SizedBox(width: 8),
-              // Long trailing values (status text, badges) may shrink/wrap
-              // instead of overflowing the row at large text scales.
-              Flexible(child: trailing!),
+              // Dibatasi (bukan Flexible, yang mengambil separuh baris) supaya
+              // judul tetap lega, nilai rata kanan, dan teks besar turun baris.
+              ConstrainedBox(
+                constraints: BoxConstraints(maxWidth: math.min(MediaQuery.sizeOf(context).width, ikContentMaxWidth) * 0.42),
+                child: trailing!,
+              ),
             ],
           ],
         ),
@@ -288,7 +309,8 @@ class IkSegmented<T> extends StatelessWidget {
                       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
                       alignment: Alignment.center,
                       decoration: BoxDecoration(
-                        color: value == selected ? c.surface : c.surfaceMuted,
+                        // Transparan supaya riak sentuhan di bawahnya terlihat.
+                        color: value == selected ? c.surface : c.surface.withValues(alpha: 0),
                         borderRadius: BorderRadius.circular(AppRadius.s),
                       ),
                       child: Text(
@@ -309,4 +331,83 @@ class IkSegmented<T> extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Kerangka daftar saat memuat: bentuknya sama dengan hasil akhirnya supaya
+/// isi tidak melompat. Denyutnya mati bila pengguna mengurangi animasi.
+class IkListSkeleton extends StatefulWidget {
+  const IkListSkeleton({super.key, this.rows = 4});
+
+  final int rows;
+
+  @override
+  State<IkListSkeleton> createState() => _IkListSkeletonState();
+}
+
+class _IkListSkeletonState extends State<IkListSkeleton> with SingleTickerProviderStateMixin {
+  late final AnimationController _pulse = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 900),
+    lowerBound: 0.5,
+    value: 1,
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _pulse.value = 1;
+    } else if (!_pulse.isAnimating) {
+      _pulse.repeat(reverse: true);
+    }
+  }
+
+  @override
+  void dispose() {
+    _pulse.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.ikatera;
+    Widget bar(double widthFactor, double height) => FractionallySizedBox(
+      alignment: Alignment.centerLeft,
+      widthFactor: widthFactor,
+      child: Container(
+        height: height,
+        decoration: BoxDecoration(color: c.surfaceMuted, borderRadius: BorderRadius.circular(AppRadius.s)),
+      ),
+    );
+    return Semantics(
+      label: 'Memuat',
+      child: IkGroup(
+        children: [
+          for (var i = 0; i < widget.rows; i++)
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: FadeTransition(
+                opacity: _pulse,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [bar(i.isEven ? 0.7 : 0.55, 14), const SizedBox(height: 10), bar(0.4, 12)],
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// [IkListSkeleton] sebagai isi satu halaman penuh.
+class IkPageSkeleton extends StatelessWidget {
+  const IkPageSkeleton({super.key});
+
+  @override
+  Widget build(BuildContext context) => ListView(
+    physics: const NeverScrollableScrollPhysics(),
+    padding: ikPagePadding(context),
+    children: const [IkListSkeleton()],
+  );
 }

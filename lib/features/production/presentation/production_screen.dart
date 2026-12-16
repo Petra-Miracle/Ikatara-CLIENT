@@ -5,6 +5,7 @@ import 'package:forui/assets.dart';
 import '../../../app/theme.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/utils/format.dart';
+import '../../../core/widgets/ik_layout.dart';
 import '../../../core/widgets/state_views.dart';
 import '../application/production_controller.dart';
 import '../data/production_repository.dart';
@@ -24,7 +25,7 @@ class ProductionScreen extends ConsumerWidget {
         AsyncData(:final value) => RefreshIndicator(
             onRefresh: () => ref.refresh(productionPlansProvider.future),
             child: ListView(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+              padding: ikPagePadding(context),
               children: [
                 if (value.isEmpty)
                   const EmptyState(
@@ -45,7 +46,7 @@ class ProductionScreen extends ConsumerWidget {
             subtitle: error is ApiException ? error.message : 'Coba lagi sebentar lagi.',
             onRetry: () => ref.invalidate(productionPlansProvider),
           ),
-        _ => const Center(child: IkProgress()),
+        _ => const IkPageSkeleton(),
       },
     );
   }

@@ -98,7 +98,7 @@ class _ImportReviewScreenState extends ConsumerState<ImportReviewScreen> {
     return Scaffold(
       appBar: AppBar(title: const Text('Periksa laporan')),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+        padding: ikPagePadding(context),
         children: [
           Text(p.fileName, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: c.textPrimary)),
           Text('${p.rowCount} baris', style: TextStyle(fontSize: 14, color: c.textSecondary)),

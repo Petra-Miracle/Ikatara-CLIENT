@@ -8,7 +8,6 @@ import '../../../app/theme.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/utils/format.dart';
 import '../../../core/widgets/ik_layout.dart';
-import '../../../core/widgets/ik_ui.dart';
 import '../../../core/widgets/state_views.dart';
 import '../data/listing_drafts_repository.dart';
 import 'listing_draft_screen.dart';
@@ -37,7 +36,7 @@ class ListingDraftsScreen extends ConsumerWidget {
         AsyncData(:final value) => RefreshIndicator(
             onRefresh: () => ref.refresh(listingDraftsProvider.future),
             child: ListView(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+              padding: ikPagePadding(context),
               children: [
                 if (value.isEmpty)
                   const EmptyState(
@@ -65,7 +64,7 @@ class ListingDraftsScreen extends ConsumerWidget {
             subtitle: error is ApiException ? error.message : 'Coba lagi sebentar lagi.',
             onRetry: () => ref.invalidate(listingDraftsProvider),
           ),
-        _ => const Center(child: IkProgress()),
+        _ => const IkPageSkeleton(),
       },
     );
   }

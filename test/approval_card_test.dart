@@ -106,7 +106,8 @@ void main() {
     await tester.pumpWidget(card(RiskLevel.medium, onApprove: () => approved++, onEdit: () => edited++, busy: true));
     await tester.tap(find.text('Setujui'));
     await tester.tap(find.text('Ubah'));
-    await tester.pumpAndSettle();
+    // Bukan pumpAndSettle: tombol menampilkan indikator putar selama diproses.
+    await tester.pump(const Duration(milliseconds: 300));
     expect(approved, 0);
     expect(edited, 0);
   });

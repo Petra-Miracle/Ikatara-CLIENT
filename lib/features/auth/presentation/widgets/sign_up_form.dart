@@ -46,7 +46,7 @@ class _SignUpFormState extends ConsumerState<SignUpForm> {
 
   Future<void> _submit() async {
     if (_busy) return;
-    final valid = _form.currentState?.validate() ?? false;
+    final valid = validateAndReveal(_form);
     setState(() {
       _error = null;
       _agreeError = !_agreed;

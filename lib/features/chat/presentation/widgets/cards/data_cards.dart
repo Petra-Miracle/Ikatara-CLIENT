@@ -133,7 +133,16 @@ class _Value extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) =>
-      Text(text, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: color ?? context.ikatera.textPrimary));
+      Text(
+        text,
+        textAlign: TextAlign.end,
+        style: TextStyle(
+          fontSize: 15,
+          fontWeight: FontWeight.w700,
+          color: color ?? context.ikatera.textPrimary,
+          fontFeatures: const [FontFeature.tabularFigures()],
+        ),
+      );
 }
 
 /// Pilihan tombol (`choice`): ketuk = kirim perintah sebagai pesan.

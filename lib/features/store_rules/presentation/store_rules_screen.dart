@@ -38,7 +38,7 @@ class StoreRulesScreen extends ConsumerWidget {
         AsyncData(:final value) => RefreshIndicator(
             onRefresh: () => ref.refresh(storeRulesProvider.future),
             child: ListView(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+              padding: ikPagePadding(context),
               children: [
                 _AutonomySection(
                   selected: value.autonomy,
@@ -79,7 +79,7 @@ class StoreRulesScreen extends ConsumerWidget {
             subtitle: error is ApiException ? error.message : 'Coba lagi sebentar lagi.',
             onRetry: () => ref.invalidate(storeRulesProvider),
           ),
-        _ => const Center(child: IkProgress()),
+        _ => const IkPageSkeleton(),
       },
     );
   }

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/utils/format.dart';
 import '../../../core/widgets/approval_card.dart';
+import '../../../core/widgets/ik_layout.dart';
 import '../../../core/widgets/state_views.dart';
 import '../../chat/application/chat_controller.dart';
 import '../../chat/data/chat_models.dart';
@@ -22,7 +23,7 @@ class ApprovalsScreen extends ConsumerStatefulWidget {
 class _ApprovalsScreenState extends ConsumerState<ApprovalsScreen> {
   final _busy = <String>{};
 
-  void _toast(String text) => showIkToast(context, text);
+  void _toast(String text, {bool error = false}) => showIkToast(context, text, error: error);
 
   Future<void> _decide(ApprovalCardData card, {required bool approved}) async {
     if (!_busy.add(card.id)) return;
@@ -39,7 +40,7 @@ class _ApprovalsScreenState extends ConsumerState<ApprovalsScreen> {
       // Kartu yang sama di room chat ikut diperbarui.
       ref.read(chatControllerProvider.notifier).applyApprovalStatus(card.id, approved ? 'APPROVED' : 'REJECTED');
     } on ApiException catch (e) {
-      _toast(e.message);
+      _toast(e.message, error: true);
       if (e.statusCode == 409) ref.invalidate(pendingApprovalsProvider);
     } finally {
       _busy.remove(card.id);
@@ -56,7 +57,7 @@ class _ApprovalsScreenState extends ConsumerState<ApprovalsScreen> {
       ref.read(chatControllerProvider.notifier).replaceApproval(updated);
       if (mounted) _toast('Usulan diubah.');
     } on ApiException catch (e) {
-      if (mounted) _toast(e.message);
+      if (mounted) _toast(e.message, error: true);
       if (e.statusCode == 409) ref.invalidate(pendingApprovalsProvider);
     } finally {
       _busy.remove(card.id);
@@ -79,7 +80,7 @@ class _ApprovalsScreenState extends ConsumerState<ApprovalsScreen> {
               ],
             ),
           AsyncData(value: final items) => ListView.separated(
-              padding: const EdgeInsets.all(16),
+              padding: ikPagePadding(context),
               itemCount: items.length,
               separatorBuilder: (_, _) => const SizedBox(height: 12),
               itemBuilder: (_, i) {
@@ -107,7 +108,7 @@ class _ApprovalsScreenState extends ConsumerState<ApprovalsScreen> {
                 ),
               ],
             ),
-          _ => const Center(child: IkProgress()),
+          _ => const IkPageSkeleton(),
         },
       ),
     );

@@ -159,7 +159,7 @@ class _ListingDraftScreenState extends ConsumerState<ListingDraftScreen> {
             subtitle: error is ApiException ? error.message : 'Coba lagi sebentar lagi.',
             onRetry: _load,
           ),
-        (null, _) => const Center(child: IkProgress()),
+        (null, _) => const IkPageSkeleton(),
         (final d?, _) => _form(d),
       },
     );
@@ -171,7 +171,7 @@ class _ListingDraftScreenState extends ConsumerState<ListingDraftScreen> {
     final readOnly = !d.editable || _busy;
     final range = (d.priceMin, d.priceMax);
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+      padding: ikPagePadding(context),
       children: [
         Wrap(spacing: 14, runSpacing: 4, children: [
           if (d.aiGenerated) const AiContentBadge(),

@@ -23,6 +23,7 @@ import 'widgets/cards/card_renderer.dart';
 import 'widgets/cards/order_cards.dart';
 import 'widgets/chat_input.dart';
 import 'widgets/message_views.dart';
+import '../../../core/widgets/ik_layout.dart';
 import '../../../core/widgets/ik_ui.dart';
 
 /// Layar utama: room chat layar penuh, tanpa bottom navigation
@@ -58,7 +59,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     });
   }
 
-  void _toast(String text) => showIkToast(context, text);
+  void _toast(String text, {bool error = false}) => showIkToast(context, text, error: error);
 
   ChatController get _chat => ref.read(chatControllerProvider.notifier);
 
@@ -90,7 +91,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       await ref.read(alertsProvider.notifier).mute(alert);
       if (mounted) _toast('Dibisukan 24 jam.');
     } catch (e) {
-      if (mounted) _toast(_errorText(e));
+      if (mounted) _toast(_errorText(e), error: true);
     }
   }
 
@@ -101,7 +102,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       final summary = await ref.read(productionPlansProvider.notifier).create(productId);
       if (mounted) _toast(summary);
     } catch (e) {
-      if (mounted) _toast(_errorText(e));
+      if (mounted) _toast(_errorText(e), error: true);
     }
   }
 
@@ -127,7 +128,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     try {
       await _chat.setFeedback(message, value);
     } catch (e) {
-      if (mounted) _toast(_errorText(e));
+      if (mounted) _toast(_errorText(e), error: true);
     }
   }
 
@@ -198,7 +199,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     final lastId = state.messages.lastOrNull?.id;
     final items = <Widget>[
       if (state.isEmpty) _Greeting(name: user?.name, onSuggestion: _send),
-      if (state.loadingHistory) const Padding(padding: EdgeInsets.all(24), child: Center(child: IkProgress())),
+      if (state.loadingHistory) const IkListSkeleton(rows: 3),
       for (final m in state.messages)
         m.role == ChatRole.seller
             ? SellerBubble(text: m.text ?? '')
@@ -276,7 +277,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
             child: ListView.separated(
               key: ChatScreen.listKey,
               controller: _scroll,
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+              padding: ikPagePadding(context, bottom: 16, safeBottom: false),
               itemCount: items.length,
               separatorBuilder: (_, _) => const SizedBox(height: 20),
               itemBuilder: (_, i) => items[i],
@@ -334,9 +335,20 @@ class _ScopeTitle extends ConsumerWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text('Ikatera', style: Theme.of(context).textTheme.titleMedium),
+        // HP kecil + teks besar: keduanya boleh menyempit, pemilih toko diutamakan.
+        Flexible(
+          flex: 2,
+          child: Text(
+            'Ikatera',
+            maxLines: 1,
+            softWrap: false,
+            overflow: TextOverflow.fade,
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+        ),
         const SizedBox(width: 4),
         Flexible(
+          flex: 3,
           child: PopupMenuButton<Marketplace?>(
             tooltip: 'Pilih toko',
             initialValue: scope,

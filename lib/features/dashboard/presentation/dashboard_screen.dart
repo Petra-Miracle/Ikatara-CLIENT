@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:forui/assets.dart';
+import 'package:go_router/go_router.dart';
 
+import '../../../app/routes.dart';
 import '../../../app/theme.dart';
 
 import '../../../core/marketplace.dart';
@@ -35,7 +37,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
       body: RefreshIndicator(
         onRefresh: () => ref.refresh(dashboardProvider(_marketplace).future),
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+          padding: ikPagePadding(context),
           children: [
             SingleChildScrollView(
               scrollDirection: Axis.horizontal,
@@ -55,16 +57,22 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
             const SizedBox(height: 12),
             switch (summary) {
               AsyncData(:final value) when value is SalesSummaryCardData => _DashboardBody(data: value, marketplace: _marketplace),
-              AsyncData() => const EmptyState(
+              AsyncData() => EmptyState(
                   icon: FLucideIcons.chartColumn,
                   title: 'Belum ada omzet',
+                  action: IkButton(
+                    variant: IkButtonVariant.outline,
+                    icon: FLucideIcons.fileSpreadsheet,
+                    onPressed: () => context.push(AppRoutes.imports),
+                    child: const Text('Unggah laporan'),
+                  ),
                 ),
               AsyncError(:final error) => ErrorState(
                   title: 'Gagal memuat',
                   subtitle: error is ApiException ? error.message : 'Coba lagi sebentar lagi.',
                   onRetry: () => ref.invalidate(dashboardProvider(_marketplace)),
                 ),
-              _ => const Padding(padding: EdgeInsets.all(24), child: Center(child: IkProgress())),
+              _ => const IkListSkeleton(),
             },
           ],
         ),

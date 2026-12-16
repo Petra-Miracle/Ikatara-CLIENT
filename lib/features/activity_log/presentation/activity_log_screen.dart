@@ -30,7 +30,7 @@ class ActivityLogScreen extends ConsumerWidget {
       body: RefreshIndicator(
         onRefresh: () => ref.refresh(activityProvider.future),
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+          padding: ikPagePadding(context),
           children: [
             SingleChildScrollView(
               scrollDirection: Axis.horizontal,
@@ -89,7 +89,7 @@ class ActivityLogScreen extends ConsumerWidget {
                   subtitle: error is ApiException ? error.message : 'Coba lagi sebentar lagi.',
                   onRetry: () => ref.invalidate(activityProvider),
                 ),
-              _ => const Padding(padding: EdgeInsets.all(24), child: Center(child: IkProgress())),
+              _ => const IkListSkeleton(),
             },
           ],
         ),

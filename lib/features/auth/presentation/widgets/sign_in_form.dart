@@ -139,7 +139,7 @@ class _SignInFormState extends ConsumerState<SignInForm> {
   Future<void> _submit() async {
     if (_busy) return;
     setState(() => _error = null);
-    if (!(_form.currentState?.validate() ?? false)) return;
+    if (!validateAndReveal(_form)) return;
     setState(() => _busy = true);
     try {
       await ref.read(sessionProvider.notifier).login(_email.text, _password.text, remember: _remember);

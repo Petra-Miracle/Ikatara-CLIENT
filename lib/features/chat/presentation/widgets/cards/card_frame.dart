@@ -83,12 +83,15 @@ class MetricStrip extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    m.value,
-                    maxLines: 1,
-                    softWrap: false,
-                    overflow: TextOverflow.visible,
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: m.color ?? c.textPrimary),
+                  // Teks besar: angka mengecil seperlunya, tidak menimpa kolom sebelah.
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      m.value,
+                      maxLines: 1,
+                      style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: m.color ?? c.textPrimary),
+                    ),
                   ),
                   const SizedBox(height: 2),
                   Text(m.label, style: TextStyle(fontSize: 14, color: c.textSecondary)),

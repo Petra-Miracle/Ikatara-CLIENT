@@ -25,7 +25,7 @@ class HelpScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(title: const Text('Bantuan')),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+        padding: ikPagePadding(context),
         children: [
           const IkSectionHeader('Coba tanya'),
           IkGroup(

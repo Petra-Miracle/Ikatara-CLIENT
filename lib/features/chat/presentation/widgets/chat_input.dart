@@ -7,6 +7,7 @@ import '../../application/chat_controller.dart';
 import '../../application/slash_suggestions.dart';
 import '../../data/speech_input.dart';
 import '../../../stores/data/account_repository.dart';
+import '../../../../core/widgets/ik_layout.dart';
 import '../../../../core/widgets/ik_ui.dart';
 
 /// Input pill mengambang: "+" · teks · mikrofon/kirim, plus autocomplete
@@ -96,94 +97,99 @@ class _ChatInputState extends ConsumerState<ChatInput> {
 
     return SafeArea(
       top: false,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (suggestions.isNotEmpty)
-              SizedBox(
-                height: 56,
-                child: ListView(
-                  scrollDirection: Axis.horizontal,
+      child: Align(
+        heightFactor: 1,
+        child: Container(
+          constraints: const BoxConstraints(maxWidth: ikContentMaxWidth),
+          padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (suggestions.isNotEmpty)
+                SizedBox(
+                  height: 56,
+                  child: ListView(
+                    scrollDirection: Axis.horizontal,
+                    children: [
+                      for (final s in suggestions)
+                        Padding(
+                          padding: const EdgeInsets.only(right: 6),
+                          child: ActionChip(label: Text(s), onPressed: () => _set(s)),
+                        ),
+                    ],
+                  ),
+                ),
+              Container(
+                decoration: BoxDecoration(
+                  color: c.surface,
+                  // Sama seperti pill pada satu baris, tetap rapi saat teksnya beberapa baris.
+                  borderRadius: BorderRadius.circular(AppRadius.l),
+                  border: Border.all(color: c.border),
+                  boxShadow: [BoxShadow(color: c.textPrimary.withValues(alpha: 0.06), blurRadius: 16, offset: const Offset(0, 4))],
+                ),
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+                // Input pill chat sengaja tetap TextField + IconButton Material: bentuk pill
+                // mengambang khusus (AGENTS.md §11.1) dan tooltip ikon tidak ada padanannya di FTextField.
+                child: Row(
                   children: [
-                    for (final s in suggestions)
-                      Padding(
-                        padding: const EdgeInsets.only(right: 6),
-                        child: ActionChip(label: Text(s), onPressed: () => _set(s)),
+                    IconButton(tooltip: 'Lainnya', icon: const Icon(FLucideIcons.plus), onPressed: widget.onPlus),
+                    Expanded(
+                      child: TextField(
+                        controller: _text,
+                        onChanged: (v) {
+                          // Mengetik saat bicara: ketikan menang, hasil suara berikutnya diabaikan.
+                          if (_listening) {
+                            _stopListening();
+                            _session++;
+                          }
+                          ref.read(chatDraftProvider.notifier).set(v);
+                        },
+                        onSubmitted: (_) => _submit(),
+                        textInputAction: TextInputAction.send,
+                        minLines: 1,
+                        maxLines: 4,
+                        style: TextStyle(fontSize: 16, color: c.textPrimary),
+                        decoration: InputDecoration(
+                          hintText: _listening ? 'Mendengarkan...' : 'Tanya Ikatera...',
+                          filled: false,
+                          border: InputBorder.none,
+                          enabledBorder: InputBorder.none,
+                          focusedBorder: InputBorder.none,
+                          contentPadding: const EdgeInsets.symmetric(vertical: 12),
+                        ),
+                      ),
+                    ),
+                    if (_listening)
+                      IconButton.filled(
+                        tooltip: 'Berhenti bicara',
+                        style: IconButton.styleFrom(backgroundColor: c.riskHigh, foregroundColor: c.surface),
+                        icon: const Icon(FLucideIcons.square),
+                        onPressed: _stopListening,
+                      )
+                    else if (hasText)
+                      IconButton.filled(
+                        tooltip: 'Kirim',
+                        style: IconButton.styleFrom(backgroundColor: c.primary, foregroundColor: c.onPrimary),
+                        icon: const Icon(FLucideIcons.arrowUp),
+                        onPressed: widget.enabled ? _submit : null,
+                      )
+                    else
+                      IconButton(
+                        tooltip: 'Bicara',
+                        icon: const Icon(FLucideIcons.mic),
+                        onPressed: _listen,
                       ),
                   ],
                 ),
               ),
-            Container(
-              decoration: BoxDecoration(
-                color: c.surface,
-                borderRadius: BorderRadius.circular(AppRadius.pill),
-                border: Border.all(color: c.border),
-                boxShadow: [BoxShadow(color: c.textPrimary.withValues(alpha: 0.06), blurRadius: 16, offset: const Offset(0, 4))],
+              const SizedBox(height: 6),
+              Text(
+                'Ikatera bisa keliru · aksi selalu minta izinmu',
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 14, color: c.textSecondary),
               ),
-              padding: const EdgeInsets.symmetric(horizontal: 4),
-              // Input pill chat sengaja tetap TextField + IconButton Material: bentuk pill
-              // mengambang khusus (AGENTS.md §11.1) dan tooltip ikon tidak ada padanannya di FTextField.
-              child: Row(
-                children: [
-                  IconButton(tooltip: 'Lainnya', icon: const Icon(FLucideIcons.plus), onPressed: widget.onPlus),
-                  Expanded(
-                    child: TextField(
-                      controller: _text,
-                      onChanged: (v) {
-                        // Mengetik saat bicara: ketikan menang, hasil suara berikutnya diabaikan.
-                        if (_listening) {
-                          _stopListening();
-                          _session++;
-                        }
-                        ref.read(chatDraftProvider.notifier).set(v);
-                      },
-                      onSubmitted: (_) => _submit(),
-                      textInputAction: TextInputAction.send,
-                      minLines: 1,
-                      maxLines: 4,
-                      style: TextStyle(fontSize: 16, color: c.textPrimary),
-                      decoration: InputDecoration(
-                        hintText: _listening ? 'Mendengarkan...' : 'Tanya Ikatera...',
-                        filled: false,
-                        border: InputBorder.none,
-                        enabledBorder: InputBorder.none,
-                        focusedBorder: InputBorder.none,
-                        contentPadding: const EdgeInsets.symmetric(vertical: 12),
-                      ),
-                    ),
-                  ),
-                  if (_listening)
-                    IconButton.filled(
-                      tooltip: 'Berhenti bicara',
-                      style: IconButton.styleFrom(backgroundColor: c.riskHigh, foregroundColor: c.surface),
-                      icon: const Icon(FLucideIcons.square),
-                      onPressed: _stopListening,
-                    )
-                  else if (hasText)
-                    IconButton.filled(
-                      tooltip: 'Kirim',
-                      style: IconButton.styleFrom(backgroundColor: c.primary, foregroundColor: c.onPrimary),
-                      icon: const Icon(FLucideIcons.arrowUp),
-                      onPressed: widget.enabled ? _submit : null,
-                    )
-                  else
-                    IconButton(
-                      tooltip: 'Bicara',
-                      icon: const Icon(FLucideIcons.mic),
-                      onPressed: _listen,
-                    ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              'Ikatera bisa keliru · aksi selalu minta izinmu',
-              textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 14, color: c.textSecondary),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

@@ -24,7 +24,7 @@ class StoresScreen extends ConsumerWidget {
       body: RefreshIndicator(
         onRefresh: () => ref.refresh(storesProvider.future),
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+          padding: ikPagePadding(context),
           children: [
             switch (stores) {
               AsyncData(:final value) when value == null || value.stores.isEmpty => const EmptyState(
@@ -45,7 +45,7 @@ class StoresScreen extends ConsumerWidget {
                   subtitle: error is ApiException ? error.message : 'Coba lagi sebentar lagi.',
                   onRetry: () => ref.invalidate(storesProvider),
                 ),
-              _ => const Padding(padding: EdgeInsets.all(24), child: Center(child: IkProgress())),
+              _ => const IkListSkeleton(),
             },
             const SizedBox(height: 20),
             SizedBox(

@@ -29,7 +29,7 @@ class SettingsScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(title: const Text('Pengaturan')),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+        padding: ikPagePadding(context),
         children: [
           if (user != null) ...[
             IkGroup(

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:forui/assets.dart';
 
 import '../../app/theme.dart';
@@ -59,6 +60,7 @@ class ApprovalCard extends StatelessWidget {
       final confirmed = await showHighRiskConfirmDialog(context, title: title, impact: impact);
       if (!confirmed) return;
     }
+    HapticFeedback.mediumImpact();
     onApprove();
   }
 
@@ -111,21 +113,25 @@ class ApprovalCard extends StatelessWidget {
           if (decision != null)
             _DecisionRow(decision: decision!)
           else ...[
+            // Satu aksi utama selebar kartu; pilihan lain di bawahnya. Tiga
+            // tombol sebaris terlalu sempit di HP kecil atau teks besar.
+            SizedBox(
+              width: double.infinity,
+              child: IkButton(
+                onPressed: busy ? null : () => _handleApprove(context),
+                loading: busy,
+                child: const Text('Setujui'),
+              ),
+            ),
+            const SizedBox(height: 8),
             Row(
               children: [
-                Expanded(
-                  child: IkButton(
-                    onPressed: busy ? null : () => _handleApprove(context),
-                    child: const Text('Setujui'),
-                  ),
-                ),
                 if (onEdit != null) ...[
-                  const SizedBox(width: 8),
                   Expanded(
                     child: IkButton(variant: IkButtonVariant.outline, onPressed: busy ? null : onEdit, child: const Text('Ubah')),
                   ),
+                  const SizedBox(width: 8),
                 ],
-                const SizedBox(width: 8),
                 Expanded(
                   child: IkButton(variant: IkButtonVariant.outline, onPressed: busy ? null : onReject, child: const Text('Tolak')),
                 ),
