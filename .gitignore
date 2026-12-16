@@ -53,3 +53,7 @@ android/key.properties
 # Env lokal
 .env
 .env.*
+
+# Alat & skill AI agent (lokal, bukan bagian aplikasi)
+/.claude/
+/.opencode/
