@@ -197,7 +197,7 @@ void main() {
   });
 
   group('layar rencana produksi', () {
-    Future<Fakes> pump(WidgetTester tester, List<ProductionPlan> plans) async {
+    Future<Fakes> pump(WidgetTester tester, List<ProductionPlan> plans, {bool dark = false}) async {
       tester.view.physicalSize = const Size(360 * 3, 900 * 3);
       tester.view.devicePixelRatio = 3;
       addTearDown(tester.view.reset);
@@ -208,7 +208,11 @@ void main() {
       await container.read(sessionProvider.future);
       await tester.pumpWidget(UncontrolledProviderScope(
         container: container,
-        child: MaterialApp(builder: ikateraAppBuilder, theme: AppTheme.light(), home: const ProductionScreen()),
+        child: MaterialApp(
+          builder: ikateraAppBuilder,
+          theme: dark ? AppTheme.dark() : AppTheme.light(),
+          home: const ProductionScreen(),
+        ),
       ));
       await tester.pumpAndSettle();
       return fakes;
@@ -248,6 +252,30 @@ void main() {
       expect(find.text('Belum ada rencana produksi'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
+
+    for (final dark in [false, true]) {
+      testWidgets('nama produk panjang + sedang dibuat tidak meluap di 360dp (${dark ? 'gelap' : 'terang'})', (tester) async {
+        const longName = 'Selendang Tenun Ikat Sumba Timur Motif Kuda dan Burung Warna Alam Premium';
+        await pump(tester, [
+          ProductionPlan(
+            id: 'plan2',
+            productName: longName,
+            quantity: 120,
+            startBy: DateTime(2026, 12, 20),
+            readyAt: DateTime(2027, 1, 10),
+            status: PlanStatus.inProgress,
+            basis: 'berdasarkan rata-rata 14 hari terakhir (4 terjual)',
+          ),
+        ], dark: dark);
+        expect(find.text('120 × $longName'), findsOneWidget);
+        expect(find.text('Sedang dibuat'), findsOneWidget);
+        expect(find.text('Mulai dibuat · target 20 Des'), findsOneWidget);
+        expect(find.text('Perkiraan siap 10 Jan'), findsOneWidget);
+        expect(find.text('Tandai selesai'), findsOneWidget);
+        expect(find.textContaining('Terlambat'), findsNothing);
+        expect(tester.takeException(), isNull);
+      });
+    }
 
     testWidgets('mode gelap tanpa error', (tester) async {
       tester.view.physicalSize = const Size(360 * 3, 900 * 3);
