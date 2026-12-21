@@ -11,7 +11,8 @@ class AuthHero extends StatelessWidget {
   final String title;
   final String subtitle;
 
-  /// Saat keyboard muncul: sembunyikan subjudul supaya kartu punya ruang.
+  /// Saat keyboard muncul: hanya logo (ruang hero tinggal ±80dp); tab
+  /// Masuk/Daftar di kartu sudah menunjukkan posisi.
   final bool compact;
 
   @override
@@ -26,54 +27,64 @@ class AuthHero extends StatelessWidget {
           SafeArea(
             bottom: false,
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(24, 12, 24, 40),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  const IkateraWordmark(),
-                  SizedBox(height: compact ? 8 : 16),
-                  AnimatedSwitcher(
-                    duration: reduceMotion ? Duration.zero : const Duration(milliseconds: 280),
-                    transitionBuilder: (child, animation) => FadeTransition(
-                      opacity: animation,
-                      child: SlideTransition(
-                        position: Tween(begin: const Offset(0, 0.15), end: Offset.zero)
-                            .chain(CurveTween(curve: Curves.easeOutCubic))
-                            .animate(animation),
-                        child: child,
-                      ),
-                    ),
+              padding: EdgeInsets.fromLTRB(24, compact ? 8 : 12, 24, compact ? AppRadius.xl + 4 : 40),
+              // Tinggi hero tetap: bila teks diperbesar, isi mengecil secukupnya
+              // (bukan meluap). Pada teks 1,5× pengecilannya ±15%.
+              child: Center(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: SizedBox(
+                    width: _contentWidth(context),
                     child: Column(
-                      key: ValueKey(title),
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Text(
-                          title,
-                          textAlign: TextAlign.center,
-                          maxLines: 2,
-                          style: const TextStyle(
-                            fontFamily: AppTheme.displayFontFamily,
-                            fontStyle: FontStyle.italic,
-                            fontVariations: [FontVariation('wght', 700)],
-                            fontWeight: FontWeight.w700,
-                            fontSize: 32,
-                            height: 1.15,
-                            color: AuthHeroColors.text,
-                          ),
-                        ),
+                        const IkateraWordmark(),
                         if (!compact) ...[
-                          const SizedBox(height: 8),
-                          Text(
-                            subtitle,
-                            textAlign: TextAlign.center,
-                            maxLines: 2,
-                            style: const TextStyle(fontSize: 15, color: AuthHeroColors.textMuted),
+                          const SizedBox(height: 16),
+                          AnimatedSwitcher(
+                            duration: reduceMotion ? Duration.zero : const Duration(milliseconds: 280),
+                            transitionBuilder: (child, animation) => FadeTransition(
+                              opacity: animation,
+                              child: SlideTransition(
+                                position: Tween(begin: const Offset(0, 0.15), end: Offset.zero)
+                                    .chain(CurveTween(curve: Curves.easeOutCubic))
+                                    .animate(animation),
+                                child: child,
+                              ),
+                            ),
+                            child: Column(
+                              key: ValueKey(title),
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  title,
+                                  textAlign: TextAlign.center,
+                                  maxLines: 2,
+                                  style: const TextStyle(
+                                    fontFamily: AppTheme.displayFontFamily,
+                                    fontStyle: FontStyle.italic,
+                                    fontVariations: [FontVariation('wght', 700)],
+                                    fontWeight: FontWeight.w700,
+                                    fontSize: 32,
+                                    height: 1.15,
+                                    color: AuthHeroColors.text,
+                                  ),
+                                ),
+                                const SizedBox(height: 8),
+                                Text(
+                                  subtitle,
+                                  textAlign: TextAlign.center,
+                                  maxLines: 2,
+                                  style: const TextStyle(fontSize: 15, color: AuthHeroColors.textMuted),
+                                ),
+                              ],
+                            ),
                           ),
                         ],
                       ],
                     ),
                   ),
-                ],
+                ),
               ),
             ),
           ),
@@ -82,6 +93,10 @@ class AuthHero extends StatelessWidget {
     );
   }
 }
+
+/// Lebar isi hero = lebar layar dikurangi padding samping, supaya judul tetap
+/// turun baris normal di dalam [FittedBox].
+double _contentWidth(BuildContext context) => MediaQuery.sizeOf(context).width - 48;
 
 /// Logo agen + "Ikatera": "Ika" putih, "tera" bergradasi brand (gradasi hanya
 /// untuk logo, AGENTS.md §11.2 butir 1).

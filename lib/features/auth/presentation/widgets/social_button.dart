@@ -14,8 +14,10 @@ class SocialButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      height: 52,
+    // Tinggi minimum (bukan tetap): saat teks diperbesar tombol boleh
+    // memanjang dan label turun baris, tidak terpotong "…".
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 52),
       child: FButton(
         variant: .outline,
         onPress: busy ? null : onPressed,
@@ -24,7 +26,7 @@ class SocialButton extends StatelessWidget {
         child: Flexible(
           child: Text(
             label,
-            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.center,
             style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
           ),
         ),
@@ -33,7 +35,7 @@ class SocialButton extends StatelessWidget {
   }
 }
 
-/// Tombol utama lebar penuh (tinggi 54, radius 16) dengan status memuat, berbasis [FButton].
+/// Tombol utama lebar penuh (tinggi minimal 54, radius 16) dengan status memuat, berbasis [FButton].
 class AuthPrimaryButton extends StatelessWidget {
   const AuthPrimaryButton({super.key, required this.label, required this.onPressed, this.busy = false});
 
@@ -43,9 +45,9 @@ class AuthPrimaryButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      width: double.infinity,
-      height: 54,
+    // Tinggi minimum (bukan tetap), supaya label tidak terpotong saat teks diperbesar.
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minWidth: double.infinity, minHeight: 54),
       child: FButton(
         onPress: busy ? null : onPressed,
         child: busy
@@ -74,11 +76,16 @@ class AuthDivider extends StatelessWidget {
     return Row(
       children: [
         Expanded(child: Divider(color: c.border)),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12),
-          child: Text(
-            label,
-            style: TextStyle(fontSize: 14, letterSpacing: 1.2, fontWeight: FontWeight.w600, color: c.textSecondary),
+        // Flexible: saat teks diperbesar label turun baris (garis memendek),
+        // tidak meluap ke kanan.
+        Flexible(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            child: Text(
+              label,
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 14, letterSpacing: 1.2, fontWeight: FontWeight.w600, color: c.textSecondary),
+            ),
           ),
         ),
         Expanded(child: Divider(color: c.border)),
