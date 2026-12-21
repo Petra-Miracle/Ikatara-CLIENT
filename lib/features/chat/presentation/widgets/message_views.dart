@@ -182,11 +182,8 @@ class _ActionRowState extends State<_ActionRow> {
           icon: Icon(FLucideIcons.thumbsDown, size: 18, color: tone(_liked == false)),
           onPressed: () => setState(() => _liked = _liked == false ? null : false),
         ),
-        IconButton(
-          tooltip: 'Ulangi jawaban',
-          icon: Icon(FLucideIcons.rotateCcw, size: 18, color: c.textSecondary),
-          onPressed: () {},
-        ),
+        // Tombol "Ulangi jawaban" sengaja tidak ditampilkan sampai benar-benar
+        // mengirim ulang pertanyaan terakhir (memakai kuota harian).
       ],
     );
   }

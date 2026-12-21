@@ -130,7 +130,7 @@ class AppDrawer extends ConsumerWidget {
                   for (final conv in conversations.take(10))
                     FItem(
                       selected: conv.id == activeId,
-                      prefix: Icon(FLucideIcons.messageSquare, size: 20, color: c.textSecondary),
+                      prefix: IkIconTile(icon: FLucideIcons.messageSquare, color: c.textSecondary),
                       title: Text(
                         conv.title,
                         maxLines: 1,
