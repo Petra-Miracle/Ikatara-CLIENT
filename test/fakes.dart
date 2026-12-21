@@ -78,9 +78,10 @@ class FakeApprovalsRepository implements ApprovalsRepository {
   final approveCalls = <({String id, String key, bool confirmed})>[];
   final rejectCalls = <String>[];
   final approveErrors = <ApiException>[];
+  List<ApprovalCardData> pendingValue = const [];
 
   @override
-  Future<List<ApprovalCardData>> pending() async => const [];
+  Future<List<ApprovalCardData>> pending() async => pendingValue;
 
   @override
   Future<ApprovalOutcome> approve(String id, {required String idempotencyKey, required bool confirmed}) async {

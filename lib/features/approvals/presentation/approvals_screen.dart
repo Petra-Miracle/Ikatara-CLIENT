@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:forui/assets.dart';
+
+import '../../../app/theme.dart';
 
 import '../../../core/network/api_exception.dart';
 import '../../../core/utils/format.dart';
@@ -56,16 +59,18 @@ class _ApprovalsScreenState extends ConsumerState<ApprovalsScreen> {
         child: switch (approvals) {
           AsyncData(value: final items) when items.isEmpty => ListView(
               children: const [
-                SizedBox(height: 80),
+                SizedBox(height: AppSpacing.xxl),
                 EmptyState(title: 'Tidak ada yang menunggu', subtitle: 'Usulan aksi muncul di sini.'),
               ],
             ),
           AsyncData(value: final items) => ListView.separated(
-              padding: const EdgeInsets.all(16),
-              itemCount: items.length,
-              separatorBuilder: (_, _) => const SizedBox(height: 12),
-              itemBuilder: (_, i) {
-                final card = items[i];
+              padding: const EdgeInsets.fromLTRB(AppSpacing.m, AppSpacing.xs, AppSpacing.m, AppSpacing.xxl),
+              // Baris pertama = kepala antrean, sisanya kartu persetujuan.
+              itemCount: items.length + 1,
+              separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.s),
+              itemBuilder: (_, index) {
+                if (index == 0) return _QueueHeader(count: items.length);
+                final card = items[index - 1];
                 return ApprovalCard(
                   riskLevel: card.riskLevel,
                   title: card.title,
@@ -80,7 +85,7 @@ class _ApprovalsScreenState extends ConsumerState<ApprovalsScreen> {
             ),
           AsyncError(:final error) => ListView(
               children: [
-                const SizedBox(height: 80),
+                const SizedBox(height: AppSpacing.xxl),
                 ErrorState(
                   title: 'Antrean belum bisa dimuat',
                   subtitle: error is ApiException ? error.message : 'Cek koneksi, lalu coba lagi.',
@@ -90,6 +95,44 @@ class _ApprovalsScreenState extends ConsumerState<ApprovalsScreen> {
             ),
           _ => const Center(child: IkProgress()),
         },
+      ),
+    );
+  }
+}
+
+/// Kepala antrean: jumlah usulan yang menunggu (hanya jumlah isi daftar,
+/// bukan angka bisnis). Ikon & warna sama dengan badge "Perlu persetujuan".
+class _QueueHeader extends StatelessWidget {
+  const _QueueHeader({required this.count});
+
+  final int count;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.ikatera;
+    return Semantics(
+      header: true,
+      label: '$count usulan menunggu keputusanmu',
+      excludeSemantics: true,
+      child: Row(
+        children: [
+          IkIconTile(icon: FLucideIcons.hand, color: c.riskMedium, size: 40),
+          const SizedBox(width: AppSpacing.s),
+          Text(
+            '$count',
+            style: TextStyle(
+              fontSize: 28,
+              fontWeight: FontWeight.w800,
+              height: 1.2,
+              letterSpacing: -0.6,
+              color: c.textPrimary,
+            ),
+          ),
+          const SizedBox(width: AppSpacing.xs),
+          Flexible(
+            child: Text('usulan menunggu keputusanmu', style: TextStyle(fontSize: 14, color: c.textSecondary)),
+          ),
+        ],
       ),
     );
   }
