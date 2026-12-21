@@ -23,7 +23,7 @@ class SellerBubble extends StatelessWidget {
       child: ConstrainedBox(
         constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * 0.8),
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
           decoration: BoxDecoration(
             color: c.userBubble,
             borderRadius: const BorderRadius.only(
@@ -33,7 +33,7 @@ class SellerBubble extends StatelessWidget {
               bottomRight: Radius.circular(6),
             ),
           ),
-          child: SelectableText(text, style: TextStyle(fontSize: 16, color: c.textPrimary)),
+          child: SelectableText(text, style: TextStyle(fontSize: 16, color: c.textPrimary, height: 1.45)),
         ),
       ),
     );
@@ -63,11 +63,11 @@ class AgentMessageView extends StatelessWidget {
       children: [
         Row(
           children: [
-            const AgentAvatar(size: 20),
-            const SizedBox(width: 8),
-            Text('Ikatera', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: c.textPrimary)),
+            const AgentAvatar(size: 22),
+            const SizedBox(width: AppSpacing.xs),
+            Text('Ikatera', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: c.textPrimary)),
             if (message.isProactive) ...[
-              const SizedBox(width: 8),
+              const SizedBox(width: AppSpacing.xs),
               Flexible(
                 child: Text('· pengingat', overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 14, color: c.textSecondary)),
               ),
@@ -79,28 +79,67 @@ class AgentMessageView extends StatelessWidget {
           AgentStatusRow(summary: message.stepsSummary!, steps: message.steps),
         ],
         if (message.text != null) ...[
-          const SizedBox(height: 8),
-          SelectableText(message.text!, style: Theme.of(context).textTheme.bodyLarge),
+          const SizedBox(height: AppSpacing.xs),
+          if (message.failed)
+            _ErrorNote(text: message.text!)
+          else
+            SelectableText(message.text!, style: Theme.of(context).textTheme.bodyLarge),
         ],
         for (final card in message.cards) ...[
-          const SizedBox(height: 10),
+          const SizedBox(height: AppSpacing.s),
           AgentCardView(card: card, actions: actions),
         ],
         if (message.failed && onRetry != null) ...[
-          const SizedBox(height: 8),
+          const SizedBox(height: AppSpacing.xs),
           IkButton(variant: IkButtonVariant.outline, onPressed: onRetry, icon: FLucideIcons.rotateCcw, child: const Text('Coba lagi')),
         ],
         if (!message.isProactive) _ActionRow(text: message.text),
         if (message.followUps.isNotEmpty)
           Wrap(
-            spacing: 8,
-            runSpacing: 4,
+            spacing: AppSpacing.xs,
+            runSpacing: AppSpacing.xs,
             children: [
               for (final f in message.followUps)
-                ActionChip(label: Text(f), onPressed: onFollowUp == null ? null : () => onFollowUp!(f)),
+                ActionChip(
+                  avatar: Icon(FLucideIcons.chevronRight, size: 16, color: c.primary),
+                  label: Text(f),
+                  onPressed: onFollowUp == null ? null : () => onFollowUp!(f),
+                ),
             ],
           ),
       ],
+    );
+  }
+}
+
+/// Pesan agen yang gagal: kotak bernuansa merah dengan ikon, supaya tidak
+/// terbaca seperti jawaban biasa.
+class _ErrorNote extends StatelessWidget {
+  const _ErrorNote({required this.text});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.ikatera;
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(AppSpacing.s),
+      decoration: BoxDecoration(
+        color: c.tint(c.riskHigh),
+        borderRadius: BorderRadius.circular(AppRadius.m),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(top: 2),
+            child: Icon(FLucideIcons.circleAlert, size: 18, color: c.riskHigh),
+          ),
+          const SizedBox(width: AppSpacing.xs),
+          Expanded(child: SelectableText(text, style: TextStyle(fontSize: 15, color: c.textPrimary, height: 1.45))),
+        ],
+      ),
     );
   }
 }

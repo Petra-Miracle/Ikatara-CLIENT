@@ -32,14 +32,15 @@ class AppDrawer extends ConsumerWidget {
     }
 
     Widget section(String label) => Padding(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+          padding: const EdgeInsets.fromLTRB(AppSpacing.m, AppSpacing.l, AppSpacing.m, AppSpacing.xxs),
           child: Text(label, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: c.textSecondary)),
         );
 
-    // Baris menu = FItem Forui (tinggi item 48dp dari tema).
+    // Baris menu = FItem Forui (tinggi item 48dp dari tema); ikon dalam kotak
+    // netral supaya daftar mudah dipindai.
     Widget item(IconData icon, String label, String route, {int badge = 0}) => FItem(
-          prefix: Icon(icon, size: 22, color: c.textPrimary),
-          title: Text(label, style: TextStyle(fontSize: 16, color: c.textPrimary)),
+          prefix: IkIconTile(icon: icon, color: c.textSecondary),
+          title: Text(label, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: c.textPrimary)),
           suffix: badge > 0
               ? FBadge(
                   style: .delta(
@@ -84,10 +85,25 @@ class AppDrawer extends ConsumerWidget {
             ),
             if (quota != null)
               Padding(
-                padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-                child: Text(
-                  'Sisa ${quota.remaining}/${quota.limit} pertanyaan hari ini',
-                  style: TextStyle(fontSize: 14, color: c.textSecondary),
+                padding: const EdgeInsets.fromLTRB(AppSpacing.m, AppSpacing.xxs, AppSpacing.m, AppSpacing.xs),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Sisa ${quota.remaining}/${quota.limit} pertanyaan hari ini',
+                      style: TextStyle(fontSize: 14, color: c.textSecondary),
+                    ),
+                    const SizedBox(height: 6),
+                    ExcludeSemantics(
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(AppRadius.pill),
+                        child: LinearProgressIndicator(
+                          value: quota.limit == 0 ? 0 : (quota.remaining / quota.limit).clamp(0.0, 1.0).toDouble(),
+                          minHeight: 6,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             Expanded(

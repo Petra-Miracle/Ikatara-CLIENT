@@ -33,24 +33,41 @@ class SalesSummaryCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(formatRupiah(data.revenue), style: Theme.of(context).textTheme.headlineSmall),
-          const SizedBox(height: 4),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Padding(padding: const EdgeInsets.only(top: 2), child: Icon(changeIcon, size: 16, color: changeColor)),
-              const SizedBox(width: 4),
-              Flexible(
-                child: Text(
-                  pctText == null ? 'Belum ada pembanding' : '$pctText vs bulan lalu',
-                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: changeColor),
-                ),
-              ),
-            ],
+          Text('Total omzet', style: TextStyle(fontSize: 14, color: c.textSecondary)),
+          const SizedBox(height: 2),
+          Text(
+            formatRupiah(data.revenue),
+            style: TextStyle(
+              fontSize: 28,
+              fontWeight: FontWeight.w800,
+              height: 1.2,
+              letterSpacing: -0.6,
+              color: c.textPrimary,
+            ),
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: AppSpacing.xs),
+          // Perubahan dalam badge tipis: warna + ikon panah + tanda +/− (tidak
+          // hanya warna).
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+            decoration: BoxDecoration(color: c.tint(changeColor), borderRadius: BorderRadius.circular(AppRadius.pill)),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(changeIcon, size: 16, color: changeColor),
+                const SizedBox(width: 6),
+                Flexible(
+                  child: Text(
+                    pctText == null ? 'Belum ada pembanding' : '$pctText vs bulan lalu',
+                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: changeColor),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: AppSpacing.xs),
           Text(data.basis, style: TextStyle(fontSize: 14, color: c.textSecondary)),
-          const SizedBox(height: 10),
+          const SizedBox(height: AppSpacing.s),
           MetricStrip(
             metrics: [
               Metric('Pesanan', '${data.orderCount}'),

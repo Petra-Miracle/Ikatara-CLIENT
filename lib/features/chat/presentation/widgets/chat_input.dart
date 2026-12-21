@@ -63,7 +63,7 @@ class _ChatInputState extends ConsumerState<ChatInput> {
     return SafeArea(
       top: false,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
+        padding: const EdgeInsets.fromLTRB(AppSpacing.s, AppSpacing.xxs, AppSpacing.s, AppSpacing.xs),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -84,11 +84,13 @@ class _ChatInputState extends ConsumerState<ChatInput> {
             Container(
               decoration: BoxDecoration(
                 color: c.surface,
-                borderRadius: BorderRadius.circular(AppRadius.pill),
+                // Radius 24 = kapsul saat satu baris, tetap rapi saat teks
+                // memanjang sampai 4 baris.
+                borderRadius: BorderRadius.circular(24),
                 border: Border.all(color: c.border),
-                boxShadow: [BoxShadow(color: c.textPrimary.withValues(alpha: 0.06), blurRadius: 16, offset: const Offset(0, 4))],
+                boxShadow: c.raisedShadow,
               ),
-              padding: const EdgeInsets.symmetric(horizontal: 4),
+              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
               // Input pill chat sengaja tetap TextField + IconButton Material: bentuk pill
               // mengambang khusus (AGENTS.md §11.1) dan tooltip ikon tidak ada padanannya di FTextField.
               child: Row(
@@ -115,8 +117,13 @@ class _ChatInputState extends ConsumerState<ChatInput> {
                   ),
                   if (hasText)
                     IconButton.filled(
-                      tooltip: 'Kirim',
-                      style: IconButton.styleFrom(backgroundColor: c.primary, foregroundColor: c.onPrimary),
+                      tooltip: widget.enabled ? 'Kirim' : 'Tunggu jawaban selesai',
+                      style: IconButton.styleFrom(
+                        backgroundColor: c.primary,
+                        foregroundColor: c.onPrimary,
+                        disabledBackgroundColor: c.surfaceMuted,
+                        disabledForegroundColor: c.textSecondary,
+                      ),
                       icon: const Icon(FLucideIcons.arrowUp),
                       onPressed: widget.enabled ? _submit : null,
                     )
