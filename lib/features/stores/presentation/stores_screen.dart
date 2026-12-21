@@ -7,11 +7,11 @@ import '../../../app/routes.dart';
 import '../../../app/theme.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/widgets/data_badges.dart';
-import '../../../core/widgets/marketplace_chip.dart';
 import '../../../core/widgets/state_views.dart';
 import '../data/account_repository.dart';
 import '../../../core/widgets/ik_ui.dart';
 import '../../chat/presentation/widgets/app_drawer.dart';
+import 'widgets/store_name_row.dart';
 
 /// Toko terhubung per marketplace + mode koneksinya (AGENTS.md §2.4).
 class StoresScreen extends ConsumerWidget {
@@ -26,7 +26,7 @@ class StoresScreen extends ConsumerWidget {
       body: RefreshIndicator(
         onRefresh: () => ref.refresh(storesProvider.future),
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+          padding: const EdgeInsets.fromLTRB(AppSpacing.m, AppSpacing.xs, AppSpacing.m, AppSpacing.xxl),
           children: [
             switch (stores) {
               AsyncData(:final value) when value == null || value.stores.isEmpty => const EmptyState(
@@ -35,27 +35,47 @@ class StoresScreen extends ConsumerWidget {
                   subtitle: 'Tokomu muncul di sini.',
                 ),
               AsyncData(:final value?) => Column(
-                  children: [for (final s in value.stores) ...[_StoreTile(store: s), const SizedBox(height: 8)]],
+                  children: [
+                    for (final s in value.stores) ...[_StoreTile(store: s), const SizedBox(height: AppSpacing.s)],
+                  ],
                 ),
               AsyncError(:final error) => ErrorState(
                   title: 'Daftar toko belum bisa dimuat',
                   subtitle: error is ApiException ? error.message : 'Coba lagi sebentar lagi.',
                   onRetry: () => ref.invalidate(storesProvider),
                 ),
-              _ => const Padding(padding: EdgeInsets.all(24), child: Center(child: IkProgress())),
+              // Jarak vertikal sama dengan EmptyState/ErrorState supaya layar tidak melompat.
+              _ => const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 40),
+                  child: Center(child: IkProgress()),
+                ),
             },
-            const SizedBox(height: 8),
-            Text(
-              'Toko simulasi untuk demo.',
-              style: TextStyle(fontSize: 14, color: context.ikatera.textSecondary),
-            ),
-            const SizedBox(height: 8),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: IkButton(variant: IkButtonVariant.outline,
-                onPressed: () => context.push(AppRoutes.imports),
-                icon: FLucideIcons.fileSpreadsheet,
-                child: const Text('Unggah laporan'),
+            const SizedBox(height: AppSpacing.xs),
+            // Keterangan + jalan ke data asli dalam satu kartu, tidak menggantung.
+            IkCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      const IkIconTile(icon: FLucideIcons.fileSpreadsheet),
+                      const SizedBox(width: AppSpacing.s),
+                      Expanded(
+                        child: Text(
+                          'Toko simulasi untuk demo.',
+                          style: TextStyle(fontSize: 14, color: context.ikatera.textSecondary),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: AppSpacing.s),
+                  IkButton(
+                    variant: IkButtonVariant.outline,
+                    onPressed: () => context.push(AppRoutes.imports),
+                    icon: FLucideIcons.upload,
+                    child: const Text('Unggah laporan'),
+                  ),
+                ],
               ),
             ),
           ],
@@ -78,45 +98,54 @@ class _StoreTile extends StatelessWidget {
       StoreMode.imported => ('Hanya data laporan.', false),
       StoreMode.live => ('Belum aktif.', false),
     };
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: c.surface,
-        borderRadius: BorderRadius.circular(AppRadius.m),
-        border: Border.all(color: c.border),
-      ),
+    return IkCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(store.name, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: c.textPrimary)),
-              ),
-              MarketplaceChip(marketplace: store.marketplace),
-            ],
-          ),
-          const SizedBox(height: 6),
-          Wrap(spacing: 8, runSpacing: 6, children: [
+          StoreNameRow(store: store),
+          const SizedBox(height: AppSpacing.s),
+          Wrap(spacing: AppSpacing.xs, runSpacing: 6, children: [
             if (store.mode == StoreMode.imported && store.lastImportedAt != null)
               ImportedDataBadge(uploadedAt: store.lastImportedAt!)
             else if (store.mode == StoreMode.simulated)
               const SimulationBadge(),
           ]),
-          const SizedBox(height: 6),
-          Text('${store.productCount} produk · ${store.orderCount} pesanan', style: TextStyle(fontSize: 14, color: c.textSecondary)),
-          const SizedBox(height: 4),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Icon(canAct ? FLucideIcons.circleCheckBig : FLucideIcons.info, size: 16, color: canAct ? c.riskLow : c.textSecondary),
-              const SizedBox(width: 6),
-              Expanded(child: Text(modeText, style: TextStyle(fontSize: 14, color: c.textSecondary))),
-            ],
+          const SizedBox(height: AppSpacing.xs),
+          _IconLine(
+            icon: FLucideIcons.package,
+            color: c.textSecondary,
+            text: '${store.productCount} produk · ${store.orderCount} pesanan',
+          ),
+          const SizedBox(height: AppSpacing.xxs),
+          _IconLine(
+            icon: canAct ? FLucideIcons.circleCheckBig : FLucideIcons.info,
+            color: canAct ? c.riskLow : c.textSecondary,
+            text: modeText,
           ),
         ],
       ),
     );
   }
+}
+
+/// Baris ikon kecil + teks abu-abu.
+class _IconLine extends StatelessWidget {
+  const _IconLine({required this.icon, required this.color, required this.text});
+
+  final IconData icon;
+  final Color color;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(top: 2),
+            child: Icon(icon, size: 16, color: color),
+          ),
+          const SizedBox(width: 6),
+          Expanded(child: Text(text, style: TextStyle(fontSize: 14, color: context.ikatera.textSecondary))),
+        ],
+      );
 }
