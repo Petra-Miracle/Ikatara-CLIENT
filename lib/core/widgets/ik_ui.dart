@@ -112,9 +112,10 @@ class IkBadge extends StatelessWidget {
 }
 
 /// Kartu berbasis [FCard] dengan padding Ikatera. [borderColor] dipakai untuk
-/// kartu bertema risiko (garis tepi 1,5).
+/// kartu bertema risiko (garis tepi 1,5). Kartu biasa diberi bayangan halus
+/// (`cardShadow`) supaya terpisah dari latar tanpa garis tepi yang tebal.
 class IkCard extends StatelessWidget {
-  const IkCard({super.key, required this.child, this.borderColor, this.padding = const EdgeInsets.all(14)});
+  const IkCard({super.key, required this.child, this.borderColor, this.padding = const EdgeInsets.all(AppSpacing.m)});
 
   final Widget child;
   final Color? borderColor;
@@ -130,11 +131,37 @@ class IkCard extends StatelessWidget {
             color: c.surface,
             borderRadius: BorderRadius.circular(AppRadius.m),
             border: Border.all(color: borderColor ?? c.border, width: borderColor == null ? 1 : 1.5),
+            boxShadow: c.cardShadow,
           ),
         ),
       ),
       // Kartu selalu selebar wadahnya (seperti kartu data di chat & daftar).
       child: SizedBox(width: double.infinity, child: Padding(padding: padding, child: child)),
+    );
+  }
+}
+
+/// Ikon kecil di dalam kotak berwarna tipis — penanda judul kartu & baris
+/// menu. [color] default = warna utama.
+class IkIconTile extends StatelessWidget {
+  const IkIconTile({super.key, required this.icon, this.color, this.size = 32});
+
+  final IconData icon;
+  final Color? color;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.ikatera;
+    final fg = color ?? c.primary;
+    return ExcludeSemantics(
+      child: Container(
+        width: size,
+        height: size,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(color: c.tint(fg), borderRadius: BorderRadius.circular(AppRadius.s)),
+        child: Icon(icon, size: size * 0.55, color: fg),
+      ),
     );
   }
 }
@@ -252,7 +279,22 @@ Future<T?> showIkSheet<T>({required BuildContext context, required WidgetBuilder
       ),
       child: SafeArea(
         top: false,
-        child: Padding(padding: const EdgeInsets.only(top: 16), child: builder(context)),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // Pegangan sheet (dekoratif; sheet ditutup dengan geser/ketuk luar).
+            Center(
+              child: Container(
+                margin: const EdgeInsets.only(top: 10, bottom: 10),
+                width: 36,
+                height: 4,
+                decoration: BoxDecoration(color: c.border, borderRadius: BorderRadius.circular(AppRadius.pill)),
+              ),
+            ),
+            Flexible(child: builder(context)),
+          ],
+        ),
       ),
     );
   },

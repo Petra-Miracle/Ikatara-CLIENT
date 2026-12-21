@@ -26,7 +26,6 @@ class CardFrame extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.ikatera;
     final badges = <Widget>[
       ...trailingBadges,
       if (data.importedAt != null)
@@ -43,11 +42,17 @@ class CardFrame extends StatelessWidget {
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                if (icon != null) ...[Icon(icon, size: 18, color: c.textSecondary), const SizedBox(width: 8)],
-                Expanded(child: Text(title!, style: Theme.of(context).textTheme.titleSmall)),
+                if (icon != null) ...[IkIconTile(icon: icon!, size: 28), const SizedBox(width: 10)],
+                Expanded(
+                  child: Padding(
+                    // Sejajarkan teks dengan tengah kotak ikon (28dp).
+                    padding: EdgeInsets.only(top: icon != null ? 4 : 0),
+                    child: Text(title!, style: Theme.of(context).textTheme.titleSmall),
+                  ),
+                ),
               ],
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: 12),
           ],
           child,
           if (badges.isNotEmpty) ...[const SizedBox(height: 12), Wrap(spacing: 6, runSpacing: 6, children: badges)],
