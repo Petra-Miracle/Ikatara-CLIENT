@@ -481,8 +481,8 @@ class AppTheme {
       canvasColor: c.bg,
       pageTransitionsTheme: const PageTransitionsTheme(
         builders: {
+          // Aplikasi hanya untuk Android (AGENTS.md); platform lain memakai bawaan.
           TargetPlatform.android: IkPageTransitionsBuilder(),
-          TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
         },
       ),
       textTheme: textTheme,
