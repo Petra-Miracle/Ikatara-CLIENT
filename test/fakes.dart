@@ -67,11 +67,18 @@ class FakeChatRepository implements ChatRepository {
     return next as ChatReply;
   }
 
-  @override
-  Future<List<ConversationSummary>> conversations() async => const [];
+  /// Daftar percakapan untuk drawer (default kosong).
+  List<ConversationSummary> conversationsValue = const [];
+  final openedConversations = <String>[];
 
   @override
-  Future<List<ApiMessage>> messages(String conversationId) async => const [];
+  Future<List<ConversationSummary>> conversations() async => conversationsValue;
+
+  @override
+  Future<List<ApiMessage>> messages(String conversationId) async {
+    openedConversations.add(conversationId);
+    return const [];
+  }
 }
 
 class FakeApprovalsRepository implements ApprovalsRepository {
