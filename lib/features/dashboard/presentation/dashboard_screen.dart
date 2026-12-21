@@ -34,7 +34,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
       body: RefreshIndicator(
         onRefresh: () => ref.refresh(dashboardProvider(_marketplace).future),
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+          padding: const EdgeInsets.fromLTRB(AppSpacing.m, AppSpacing.xs, AppSpacing.m, AppSpacing.xxl),
           children: [
             SingleChildScrollView(
               scrollDirection: Axis.horizontal,
@@ -42,15 +42,20 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                 for (final m in <Marketplace?>[null, ...Marketplace.values]) ...[
                   ChoiceChip(
                     materialTapTargetSize: MaterialTapTargetSize.padded,
+                    // Titik warna + nama (bukan logo marketplace); "Semua" ikon netral.
+                    avatar: m == null
+                        ? Icon(FLucideIcons.layers, size: 16, color: context.ikatera.textSecondary)
+                        :_MarketplaceDot(marketplace: m),
+                    showCheckmark: false,
                     label: Text(m?.label ?? 'Semua', style: const TextStyle(fontSize: 14)),
                     selected: m == _marketplace,
                     onSelected: (_) => setState(() => _marketplace = m),
                   ),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: AppSpacing.xs),
                 ],
               ]),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpacing.s),
             switch (summary) {
               AsyncData(:final value) when value is SalesSummaryCardData => _DashboardBody(data: value, marketplace: _marketplace),
               AsyncData() => const EmptyState(
@@ -63,7 +68,11 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                   subtitle: error is ApiException ? error.message : 'Coba lagi sebentar lagi.',
                   onRetry: () => ref.invalidate(dashboardProvider(_marketplace)),
                 ),
-              _ => const Padding(padding: EdgeInsets.all(24), child: Center(child: IkProgress())),
+              // Jarak vertikal sama dengan EmptyState/ErrorState supaya layar tidak melompat.
+              _ => const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 40),
+                  child: Center(child: IkProgress()),
+                ),
             },
           ],
         ),
@@ -104,12 +113,14 @@ class _DashboardBody extends StatelessWidget {
         if (data.monthly.isNotEmpty)
           _ChartSection(
             title: 'Omzet per bulan',
+            icon: FLucideIcons.chartColumn,
             note: note,
             child: IkSalesBarChart(series: monthlySeries),
           ),
         if (perMarketplace && data.byMarketplace.any((m) => m.daily.length >= 2))
           _ChartSection(
             title: 'Omzet harian per marketplace · ${data.periodLabel}',
+            icon: FLucideIcons.chartLine,
             child: IkSalesLineChart(
               title: 'Omzet harian per marketplace ${data.periodLabel}',
               series: [
@@ -121,6 +132,7 @@ class _DashboardBody extends StatelessWidget {
         if (data.topProducts.isNotEmpty)
           _ChartSection(
             title: 'Produk terlaris · ${data.periodLabel}',
+            icon: FLucideIcons.trophy,
             child: IkTopProductsBar(
               marketplace: marketplace,
               title: 'Produk terlaris ${data.periodLabel}',
@@ -135,10 +147,13 @@ class _DashboardBody extends StatelessWidget {
   }
 }
 
+/// Kartu grafik dengan kepala yang sama seperti `CardFrame` di chat:
+/// ikon dalam kotak 28dp + judul.
 class _ChartSection extends StatelessWidget {
-  const _ChartSection({required this.title, required this.child, this.note});
+  const _ChartSection({required this.title, required this.icon, required this.child, this.note});
 
   final String title;
+  final IconData icon;
   final Widget child;
   final String? note;
 
@@ -146,19 +161,57 @@ class _ChartSection extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.ikatera;
     return Padding(
-      padding: const EdgeInsets.only(top: 12),
+      padding: const EdgeInsets.only(top: AppSpacing.m),
       child: IkCard(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Semantics(header: true, child: Text(title, style: Theme.of(context).textTheme.titleSmall)),
-            const SizedBox(height: 12),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                IkIconTile(icon: icon, size: 28),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Padding(
+                    // Sejajarkan teks dengan tengah kotak ikon (28dp).
+                    padding: const EdgeInsets.only(top: 4),
+                    child: Semantics(
+                      header: true,
+                      child: Text(title, style: Theme.of(context).textTheme.titleSmall),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.s),
             child,
             if (note != null) ...[
-              const SizedBox(height: 8),
+              const SizedBox(height: AppSpacing.xs),
               Text(note!, style: TextStyle(fontSize: 14, color: c.textSecondary)),
             ],
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Titik warna marketplace untuk chip filter (pengganti logo resmi).
+class _MarketplaceDot extends StatelessWidget {
+  const _MarketplaceDot({required this.marketplace});
+
+  final Marketplace marketplace;
+
+  @override
+  Widget build(BuildContext context) {
+    return ExcludeSemantics(
+      child: Center(
+        widthFactor: 1,
+        heightFactor: 1,
+        child: Container(
+          width: 10,
+          height: 10,
+          decoration: BoxDecoration(color: marketplace.dotColor(context.ikatera), shape: BoxShape.circle),
         ),
       ),
     );
