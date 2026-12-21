@@ -11,6 +11,7 @@ import '../../../core/widgets/marketplace_chip.dart';
 import '../../../core/widgets/state_views.dart';
 import '../data/account_repository.dart';
 import '../../../core/widgets/ik_ui.dart';
+import '../../chat/presentation/widgets/app_drawer.dart';
 
 /// Toko terhubung per marketplace + mode koneksinya (AGENTS.md §2.4).
 class StoresScreen extends ConsumerWidget {
@@ -20,7 +21,8 @@ class StoresScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final stores = ref.watch(storesProvider);
     return Scaffold(
-      appBar: AppBar(title: const Text('Toko terhubung')),
+      drawer: const AppDrawer(current: AppRoutes.stores),
+      appBar: AppBar(leading: const IkMenuButton(), title: const Text('Toko terhubung')),
       body: RefreshIndicator(
         onRefresh: () => ref.refresh(storesProvider.future),
         child: ListView(

@@ -205,13 +205,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     return Scaffold(
       drawer: const AppDrawer(),
       appBar: AppBar(
-        leading: Builder(
-          builder: (context) => IconButton(
-            tooltip: 'Buka menu',
-            icon: const Icon(FLucideIcons.menu),
-            onPressed: () => Scaffold.of(context).openDrawer(),
-          ),
-        ),
+        leading: const IkMenuButton(),
         titleSpacing: 0,
         title: const _ScopeTitle(),
         bottom: PreferredSize(

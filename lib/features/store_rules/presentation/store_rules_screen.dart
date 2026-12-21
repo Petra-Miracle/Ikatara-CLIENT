@@ -10,6 +10,8 @@ import '../../../core/widgets/state_views.dart';
 import '../application/store_rules_controller.dart';
 import '../data/rules_repository.dart';
 import '../../../core/widgets/ik_ui.dart';
+import '../../../app/routes.dart';
+import '../../chat/presentation/widgets/app_drawer.dart';
 
 /// Aturan toko & tingkat otonomi (AGENTS.md Alur 7). Hanya penjual yang bisa
 /// mengubahnya; agen hanya mematuhi.
@@ -32,7 +34,8 @@ class StoreRulesScreen extends ConsumerWidget {
     final overview = ref.watch(storeRulesProvider);
     final controller = ref.read(storeRulesProvider.notifier);
     return Scaffold(
-      appBar: AppBar(title: const Text('Aturan toko')),
+      drawer: const AppDrawer(current: AppRoutes.storeRules),
+      appBar: AppBar(leading: const IkMenuButton(), title: const Text('Aturan toko')),
       body: switch (overview) {
         AsyncData(:final value) => RefreshIndicator(
             onRefresh: () => ref.refresh(storeRulesProvider.future),

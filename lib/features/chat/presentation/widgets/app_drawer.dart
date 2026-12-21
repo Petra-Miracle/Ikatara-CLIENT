@@ -14,8 +14,13 @@ import '../../application/chat_controller.dart';
 import '../../../../core/widgets/ik_ui.dart';
 
 /// Side drawer (menggantikan bottom navigation, AGENTS.md §11.1 butir 3).
+/// Dipasang di chat dan di setiap layar menu (dibuka dari ☰).
 class AppDrawer extends ConsumerWidget {
-  const AppDrawer({super.key});
+  const AppDrawer({super.key, this.current = AppRoutes.chat});
+
+  /// Rute layar yang sedang terbuka: menu itu disorot, dan menu "Chat"
+  /// muncul bila penjual sedang tidak di chat.
+  final String current;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -26,9 +31,21 @@ class AppDrawer extends ConsumerWidget {
     final conversations = ref.watch(conversationsProvider).value ?? const [];
     final activeId = ref.watch(chatControllerProvider.select((s) => s.conversationId));
 
+    final onChat = current == AppRoutes.chat;
+
+    // Layar menu adalah anak rute chat (lihat router.dart): go() selalu
+    // menghasilkan tumpukan chat → layar menu, jadi riwayat tidak menumpuk dan
+    // tombol kembali Android selalu kembali ke chat.
     void go(String route) {
       Navigator.of(context).pop();
-      context.push(route);
+      if (route != current) context.go(route);
+    }
+
+    /// Aksi percakapan (baru / buka) lalu tampilkan chat.
+    void toChat(VoidCallback action) {
+      action();
+      Navigator.of(context).pop();
+      if (!onChat) context.go(AppRoutes.chat);
     }
 
     Widget section(String label) => Padding(
@@ -39,6 +56,7 @@ class AppDrawer extends ConsumerWidget {
     // Baris menu = FItem Forui (tinggi item 48dp dari tema); ikon dalam kotak
     // netral supaya daftar mudah dipindai.
     Widget item(IconData icon, String label, String route, {int badge = 0}) => FItem(
+          selected: route == current,
           prefix: IkIconTile(icon: icon, color: c.textSecondary),
           title: Text(label, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: c.textPrimary)),
           suffix: badge > 0
@@ -74,10 +92,7 @@ class AppDrawer extends ConsumerWidget {
               child: SizedBox(
                 width: double.infinity,
                 child: IkButton(
-                  onPressed: () {
-                    ref.read(chatControllerProvider.notifier).newConversation();
-                    Navigator.of(context).pop();
-                  },
+                  onPressed: () => toChat(ref.read(chatControllerProvider.notifier).newConversation),
                   icon: FLucideIcons.plus,
                   child: const Text('Percakapan baru'),
                 ),
@@ -119,6 +134,7 @@ class AppDrawer extends ConsumerWidget {
                 padding: EdgeInsets.zero,
                 children: [
                   section('Tokoku'),
+                  if (!onChat) item(FLucideIcons.messageCircle, 'Chat', AppRoutes.chat),
                   item(FLucideIcons.chartColumn, 'Ringkasan', AppRoutes.dashboard),
                   item(FLucideIcons.hand, 'Persetujuan', AppRoutes.approvals, badge: pendingApprovals),
                   item(FLucideIcons.factory, 'Rencana produksi', AppRoutes.production),
@@ -129,7 +145,7 @@ class AppDrawer extends ConsumerWidget {
                   if (conversations.isNotEmpty) section('Percakapan terakhir'),
                   for (final conv in conversations.take(10))
                     FItem(
-                      selected: conv.id == activeId,
+                      selected: onChat && conv.id == activeId,
                       prefix: IkIconTile(icon: FLucideIcons.messageSquare, color: c.textSecondary),
                       title: Text(
                         conv.title,
@@ -137,10 +153,7 @@ class AppDrawer extends ConsumerWidget {
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(fontSize: 14, color: c.textPrimary),
                       ),
-                      onPress: () {
-                        ref.read(chatControllerProvider.notifier).openConversation(conv.id);
-                        Navigator.of(context).pop();
-                      },
+                      onPress: () => toChat(() => ref.read(chatControllerProvider.notifier).openConversation(conv.id)),
                     ),
                   if (kDebugMode) ...[
                     section('Pengembang'),

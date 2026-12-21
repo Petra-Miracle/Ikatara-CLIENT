@@ -13,6 +13,8 @@ import '../../chat/presentation/widgets/cards/chart_adapters.dart';
 import '../../chat/presentation/widgets/cards/sales_summary_card.dart';
 import '../../stores/data/account_repository.dart';
 import '../../../core/widgets/ik_ui.dart';
+import '../../../app/routes.dart';
+import '../../chat/presentation/widgets/app_drawer.dart';
 
 /// Ringkasan omzet di luar chat. Angka dari backend (services/sales.ts), sama
 /// dengan kartu omzet di chat.
@@ -30,7 +32,8 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
   Widget build(BuildContext context) {
     final summary = ref.watch(dashboardProvider(_marketplace));
     return Scaffold(
-      appBar: AppBar(title: const Text('Ringkasan')),
+      drawer: const AppDrawer(current: AppRoutes.dashboard),
+      appBar: AppBar(leading: const IkMenuButton(), title: const Text('Ringkasan')),
       body: RefreshIndicator(
         onRefresh: () => ref.refresh(dashboardProvider(_marketplace).future),
         child: ListView(

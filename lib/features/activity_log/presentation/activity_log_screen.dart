@@ -10,6 +10,8 @@ import '../../../core/widgets/state_views.dart';
 import '../application/activity_controller.dart';
 import '../data/activity_repository.dart';
 import '../../../core/widgets/ik_ui.dart';
+import '../../../app/routes.dart';
+import '../../chat/presentation/widgets/app_drawer.dart';
 
 /// Riwayat aktivitas (AGENTS.md §15 langkah 7): aksi otomatis vs disetujui vs
 /// ditolak, semuanya tercatat. Label selalu teks + ikon, bukan warna saja.
@@ -23,7 +25,8 @@ class ActivityLogScreen extends ConsumerWidget {
     final selected = activity.value?.filter ?? ActivityFilter.actions;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Riwayat aktivitas')),
+      drawer: const AppDrawer(current: AppRoutes.activityLog),
+      appBar: AppBar(leading: const IkMenuButton(), title: const Text('Riwayat aktivitas')),
       body: RefreshIndicator(
         onRefresh: () => ref.refresh(activityProvider.future),
         child: ListView(

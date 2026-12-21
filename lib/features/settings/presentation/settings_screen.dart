@@ -6,6 +6,8 @@ import '../../../app/theme_mode.dart';
 import '../../../core/network/health.dart';
 import '../../auth/application/session_controller.dart';
 import '../../../core/widgets/ik_ui.dart';
+import '../../../app/routes.dart';
+import '../../chat/presentation/widgets/app_drawer.dart';
 
 /// Pengaturan: tema, status server, dan akun.
 class SettingsScreen extends ConsumerWidget {
@@ -16,7 +18,8 @@ class SettingsScreen extends ConsumerWidget {
     final mode = ref.watch(themeModeProvider);
     final health = ref.watch(serverHealthProvider);
     return Scaffold(
-      appBar: AppBar(title: const Text('Pengaturan')),
+      drawer: const AppDrawer(current: AppRoutes.settings),
+      appBar: AppBar(leading: const IkMenuButton(), title: const Text('Pengaturan')),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [

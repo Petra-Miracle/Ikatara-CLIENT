@@ -13,6 +13,8 @@ import '../application/imports_controller.dart';
 import '../data/imports_repository.dart';
 import 'import_review_screen.dart';
 import '../../../core/widgets/ik_ui.dart';
+import '../../../app/routes.dart';
+import '../../chat/presentation/widgets/app_drawer.dart';
 
 /// Mode Impor Laporan (AGENTS.md §2.3): unggah laporan pesanan dari Seller Centre
 /// untuk analisis. Data pembeli tidak disimpan; aksi ke toko impor hanya saran manual.
@@ -94,7 +96,8 @@ class _ImportsScreenState extends ConsumerState<ImportsScreen> {
   Widget build(BuildContext context) {
     final history = ref.watch(importHistoryProvider);
     return Scaffold(
-      appBar: AppBar(title: const Text('Unggah laporan')),
+      drawer: const AppDrawer(current: AppRoutes.imports),
+      appBar: AppBar(leading: const IkMenuButton(), title: const Text('Unggah laporan')),
       body: RefreshIndicator(
         onRefresh: () => ref.refresh(importHistoryProvider.future),
         child: ListView(

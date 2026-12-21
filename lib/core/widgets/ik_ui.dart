@@ -166,6 +166,20 @@ class IkIconTile extends StatelessWidget {
   }
 }
 
+/// Tombol ☰ di kiri atas: membuka drawer milik [Scaffold] terdekat.
+/// Dipakai di chat dan semua layar menu (menggantikan panah kembali).
+/// Tetap IconButton Material (48dp) seperti AppBar lainnya.
+class IkMenuButton extends StatelessWidget {
+  const IkMenuButton({super.key});
+
+  @override
+  Widget build(BuildContext context) => IconButton(
+    tooltip: 'Buka menu',
+    icon: const Icon(FLucideIcons.menu),
+    onPressed: () => Scaffold.of(context).openDrawer(),
+  );
+}
+
 /// Indikator memuat berbasis [FCircularProgress].
 class IkProgress extends StatelessWidget {
   const IkProgress({super.key, this.semanticsLabel = 'Memuat'});

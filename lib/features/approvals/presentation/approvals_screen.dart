@@ -12,6 +12,8 @@ import '../../chat/application/chat_controller.dart';
 import '../../chat/data/chat_models.dart';
 import '../application/approvals_controller.dart';
 import '../../../core/widgets/ik_ui.dart';
+import '../../../app/routes.dart';
+import '../../chat/presentation/widgets/app_drawer.dart';
 
 /// Antrean persetujuan: semua usulan aksi yang masih menunggu keputusan.
 class ApprovalsScreen extends ConsumerStatefulWidget {
@@ -53,7 +55,8 @@ class _ApprovalsScreenState extends ConsumerState<ApprovalsScreen> {
   Widget build(BuildContext context) {
     final approvals = ref.watch(pendingApprovalsProvider);
     return Scaffold(
-      appBar: AppBar(title: const Text('Persetujuan')),
+      drawer: const AppDrawer(current: AppRoutes.approvals),
+      appBar: AppBar(leading: const IkMenuButton(), title: const Text('Persetujuan')),
       body: RefreshIndicator(
         onRefresh: () => ref.refresh(pendingApprovalsProvider.future),
         child: switch (approvals) {

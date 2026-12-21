@@ -9,6 +9,8 @@ import '../../../core/widgets/state_views.dart';
 import '../application/production_controller.dart';
 import '../data/production_repository.dart';
 import '../../../core/widgets/ik_ui.dart';
+import '../../../app/routes.dart';
+import '../../chat/presentation/widgets/app_drawer.dart';
 
 /// Rencana produksi yang disimpan dari kartu prediksi (AGENTS.md Alur 6).
 /// Tanggal adalah perkiraan dari backend; aplikasi hanya menampilkan.
@@ -19,7 +21,8 @@ class ProductionScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final plans = ref.watch(productionPlansProvider);
     return Scaffold(
-      appBar: AppBar(title: const Text('Rencana produksi')),
+      drawer: const AppDrawer(current: AppRoutes.production),
+      appBar: AppBar(leading: const IkMenuButton(), title: const Text('Rencana produksi')),
       body: switch (plans) {
         AsyncData(:final value) => RefreshIndicator(
             onRefresh: () => ref.refresh(productionPlansProvider.future),
