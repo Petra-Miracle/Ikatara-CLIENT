@@ -129,6 +129,36 @@ void main() {
       expect(find.text('Stok Selendang Tenun Sumba sekarang 1.'), findsNothing);
     });
 
+    test('judul kelompok hari', () {
+      final now = DateTime(2026, 12, 21, 10);
+      expect(activityDayLabel(DateTime(2026, 12, 21, 0, 5), now), 'Hari ini');
+      expect(activityDayLabel(DateTime(2026, 12, 20, 23, 59), now), 'Kemarin');
+      expect(activityDayLabel(DateTime(2026, 12, 10, 9, 30), now), '10 Des');
+      expect(activityDayLabel(DateTime(2025, 12, 10, 9, 30), now), '10 Des 2025');
+    });
+
+    testWidgets('dikelompokkan per hari; kartu menampilkan jam', (tester) async {
+      final fakes = Fakes();
+      final day1 = item('b1', ActivityDecision.autoByRule, 'Pesanan TKP-00031 diterima.');
+      final day2 = ActivityItem(
+        id: 'b2',
+        byAgent: false,
+        decision: ActivityDecision.approvedBySeller,
+        summary: 'Stok Selendang Tenun Sumba sekarang 1.',
+        marketplaces: const [],
+        createdAt: DateTime(2026, 12, 9, 14, 5),
+      );
+      fakes.activity.pages['actions'] = ActivityPage(items: [day1, day2], nextCursor: null);
+      await pumpApp(tester, const ActivityLogScreen(), fakes: fakes);
+
+      final now = DateTime.now();
+      expect(find.text(activityDayLabel(day1.createdAt, now)), findsOneWidget);
+      expect(find.text(activityDayLabel(day2.createdAt, now)), findsOneWidget);
+      expect(find.text('09.30'), findsOneWidget);
+      expect(find.text('14.05'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('kosong + mode gelap tanpa error', (tester) async {
       await pumpApp(tester, const ActivityLogScreen(), dark: true);
       expect(find.text('Belum ada aktivitas'), findsOneWidget);

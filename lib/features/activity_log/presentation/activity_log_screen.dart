@@ -30,7 +30,7 @@ class ActivityLogScreen extends ConsumerWidget {
       body: RefreshIndicator(
         onRefresh: () => ref.refresh(activityProvider.future),
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+          padding: const EdgeInsets.fromLTRB(AppSpacing.m, AppSpacing.xs, AppSpacing.m, AppSpacing.xxl),
           children: [
             SingleChildScrollView(
               scrollDirection: Axis.horizontal,
@@ -39,16 +39,20 @@ class ActivityLogScreen extends ConsumerWidget {
                   for (final f in ActivityFilter.values) ...[
                     ChoiceChip(
                       materialTapTargetSize: MaterialTapTargetSize.padded,
+                      // Ikon sama dengan ikon keputusan di kartu; centang bawaan
+                      // dihilangkan supaya tidak ada dua ikon.
+                      avatar: Icon(_filterIcon(f), size: 16, color: context.ikatera.textSecondary),
+                      showCheckmark: false,
                       label: Text(f.label, style: const TextStyle(fontSize: 14)),
                       selected: f == selected,
                       onSelected: (_) => controller.setFilter(f),
                     ),
-                    const SizedBox(width: 8),
+                    const SizedBox(width: AppSpacing.xs),
                   ],
                 ],
               ),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: AppSpacing.s),
             switch (activity) {
               AsyncData(:final value) when value.items.isEmpty => const EmptyState(
                   icon: FLucideIcons.history,
@@ -56,8 +60,13 @@ class ActivityLogScreen extends ConsumerWidget {
                   subtitle: 'Aksi Ikatera tercatat di sini.',
                 ),
               AsyncData(:final value) => Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    for (final item in value.items) ...[_ActivityTile(item: item), const SizedBox(height: 8)],
+                    // Dikelompokkan per hari (createdAt dari backend, jam lokal).
+                    for (final (day, items) in _groupByDay(value.items)) ...[
+                      _DayHeader(label: day),
+                      for (final item in items) ...[_ActivityTile(item: item), const SizedBox(height: AppSpacing.xs)],
+                    ],
                     if (value.hasMore)
                       SizedBox(
                         width: double.infinity,
@@ -81,13 +90,71 @@ class ActivityLogScreen extends ConsumerWidget {
                   subtitle: error is ApiException ? error.message : 'Coba lagi sebentar lagi.',
                   onRetry: () => ref.invalidate(activityProvider),
                 ),
-              _ => const Padding(padding: EdgeInsets.all(24), child: Center(child: IkProgress())),
+              // Jarak vertikal sama dengan EmptyState/ErrorState supaya layar tidak melompat.
+              _ => const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 40),
+                  child: Center(child: IkProgress()),
+                ),
             },
           ],
         ),
       ),
     );
   }
+}
+
+/// Ikon chip filter = ikon keputusan yang disaring.
+IconData _filterIcon(ActivityFilter f) => switch (f) {
+      ActivityFilter.actions => FLucideIcons.history,
+      ActivityFilter.auto => FLucideIcons.circleCheckBig,
+      ActivityFilter.approved => FLucideIcons.thumbsUp,
+      ActivityFilter.rejected => FLucideIcons.circleX,
+      ActivityFilter.blocked => FLucideIcons.shieldAlert,
+    };
+
+/// Judul kelompok hari: "Hari ini", "Kemarin", "10 Des", atau "10 Des 2025"
+/// bila bukan tahun ini. [local] = waktu lokal perangkat.
+String activityDayLabel(DateTime local, DateTime now) {
+  final day = DateTime(local.year, local.month, local.day);
+  final today = DateTime(now.year, now.month, now.day);
+  final diff = (today.difference(day).inHours / 24).round();
+  if (diff == 0) return 'Hari ini';
+  if (diff == 1) return 'Kemarin';
+  return local.year == now.year ? formatDayMonth(local) : formatShortDate(local);
+}
+
+/// Urutan dari backend dipertahankan; item berurutan di hari yang sama
+/// masuk satu kelompok.
+List<(String, List<ActivityItem>)> _groupByDay(List<ActivityItem> items) {
+  final now = DateTime.now();
+  final groups = <(String, List<ActivityItem>)>[];
+  for (final item in items) {
+    final label = activityDayLabel(item.createdAt.toLocal(), now);
+    if (groups.isNotEmpty && groups.last.$1 == label) {
+      groups.last.$2.add(item);
+    } else {
+      groups.add((label, [item]));
+    }
+  }
+  return groups;
+}
+
+class _DayHeader extends StatelessWidget {
+  const _DayHeader({required this.label});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.fromLTRB(AppSpacing.xxs, AppSpacing.xs, AppSpacing.xxs, AppSpacing.xs),
+        child: Semantics(
+          header: true,
+          child: Text(
+            label,
+            style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: context.ikatera.textSecondary),
+          ),
+        ),
+      );
 }
 
 /// Ikon, warna, dan label per keputusan.
@@ -111,24 +178,15 @@ class _ActivityTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.ikatera;
     final (icon, color, label) = decisionStyle(item.decision, c, byAgent: item.byAgent);
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: c.surface,
-        borderRadius: BorderRadius.circular(AppRadius.m),
-        border: Border.all(color: c.border),
-      ),
+    final local = item.createdAt.toLocal();
+    String two(int v) => v.toString().padLeft(2, '0');
+    return IkCard(
+      padding: const EdgeInsets.all(AppSpacing.s),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            width: 36,
-            height: 36,
-            decoration: BoxDecoration(color: c.tint(color), shape: BoxShape.circle),
-            child: Icon(icon, size: 18, color: color),
-          ),
-          const SizedBox(width: 12),
+          IkIconTile(icon: icon, color: color, size: 36),
+          const SizedBox(width: AppSpacing.s),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -138,11 +196,19 @@ class _ActivityTile extends StatelessWidget {
                 Text(item.summary, style: TextStyle(fontSize: 15, color: c.textPrimary)),
                 const SizedBox(height: 6),
                 Wrap(
-                  spacing: 8,
+                  spacing: AppSpacing.xs,
                   runSpacing: 6,
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    Text(formatDayMonthTime(item.createdAt.toLocal()), style: TextStyle(fontSize: 14, color: c.textSecondary)),
+                    // Tanggal sudah di judul kelompok; kartu cukup jam.
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(FLucideIcons.clock, size: 14, color: c.textSecondary),
+                        const SizedBox(width: AppSpacing.xxs),
+                        Text('${two(local.hour)}.${two(local.minute)}', style: TextStyle(fontSize: 14, color: c.textSecondary)),
+                      ],
+                    ),
                     for (final m in item.marketplaces) MarketplaceChip(marketplace: m),
                   ],
                 ),
