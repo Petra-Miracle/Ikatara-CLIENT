@@ -83,29 +83,37 @@ class AppDrawer extends ConsumerWidget {
                 ),
               ),
             ),
-            if (quota != null)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(AppSpacing.m, AppSpacing.xxs, AppSpacing.m, AppSpacing.xs),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Sisa ${quota.remaining}/${quota.limit} pertanyaan hari ini',
-                      style: TextStyle(fontSize: 14, color: c.textSecondary),
-                    ),
-                    const SizedBox(height: 6),
-                    ExcludeSemantics(
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(AppRadius.pill),
-                        child: LinearProgressIndicator(
-                          value: quota.limit == 0 ? 0 : (quota.remaining / quota.limit).clamp(0.0, 1.0).toDouble(),
-                          minHeight: 6,
+            // Kuota dimuat ulang tiap drawer dibuka; AnimatedSize membuat menu
+            // turun halus saat bar kuota muncul, bukan melompat.
+            AnimatedSize(
+              duration: const Duration(milliseconds: 220),
+              curve: Curves.easeOut,
+              alignment: Alignment.topCenter,
+              child: quota == null
+                  ? const SizedBox(width: double.infinity)
+                  : Padding(
+                    padding: const EdgeInsets.fromLTRB(AppSpacing.m, AppSpacing.xxs, AppSpacing.m, AppSpacing.xs),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Sisa ${quota.remaining}/${quota.limit} pertanyaan hari ini',
+                          style: TextStyle(fontSize: 14, color: c.textSecondary),
                         ),
-                      ),
+                        const SizedBox(height: 6),
+                        ExcludeSemantics(
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(AppRadius.pill),
+                            child: LinearProgressIndicator(
+                              value: quota.limit == 0 ? 0 : (quota.remaining / quota.limit).clamp(0.0, 1.0).toDouble(),
+                              minHeight: 6,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
-                  ],
-                ),
-              ),
+                  ),
+            ),
             Expanded(
               child: ListView(
                 padding: EdgeInsets.zero,

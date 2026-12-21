@@ -352,6 +352,44 @@ class AppSpacing {
   static const EdgeInsets screen = EdgeInsets.symmetric(horizontal: m);
 }
 
+/// Transisi antarhalaman Ikatera: halaman baru masuk sedikit dari kanan
+/// sambil memudar, halaman lama bergeser sedikit ke kiri; kembali = kebalikannya.
+///
+/// Dipakai menggantikan transisi bawaan Android Flutter (fade-forwards /
+/// predictive back) yang memotret halaman selama animasi: di beberapa HP
+/// (mis. Xiaomi) transisi itu tampil sebagai pergantian mendadak/berkedip.
+/// Transisi ini hanya memakai Slide + Fade biasa (tanpa snapshot).
+class IkPageTransitionsBuilder extends PageTransitionsBuilder {
+  const IkPageTransitionsBuilder();
+
+  static final _inSlide = Tween<Offset>(
+    begin: const Offset(0.08, 0),
+    end: Offset.zero,
+  ).chain(CurveTween(curve: Curves.easeOutCubic));
+  static final _inFade = CurveTween(curve: const Interval(0, 0.7, curve: Curves.easeOut));
+  static final _outSlide = Tween<Offset>(
+    begin: Offset.zero,
+    end: const Offset(-0.04, 0),
+  ).chain(CurveTween(curve: Curves.easeOutCubic));
+
+  @override
+  Widget buildTransitions<T>(
+    PageRoute<T> route,
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child,
+  ) {
+    return SlideTransition(
+      position: secondaryAnimation.drive(_outSlide),
+      child: SlideTransition(
+        position: animation.drive(_inSlide),
+        child: FadeTransition(opacity: animation.drive(_inFade), child: child),
+      ),
+    );
+  }
+}
+
 extension IkateraThemeX on BuildContext {
   IkateraColors get ikatera => Theme.of(this).extension<IkateraColors>()!;
 }
@@ -441,6 +479,12 @@ class AppTheme {
       fontFamily: fontFamily,
       scaffoldBackgroundColor: c.bg,
       canvasColor: c.bg,
+      pageTransitionsTheme: const PageTransitionsTheme(
+        builders: {
+          TargetPlatform.android: IkPageTransitionsBuilder(),
+          TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
+        },
+      ),
       textTheme: textTheme,
       extensions: [c],
       materialTapTargetSize: MaterialTapTargetSize.padded,
