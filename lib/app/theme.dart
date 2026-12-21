@@ -362,16 +362,6 @@ class AppSpacing {
 class IkPageTransitionsBuilder extends PageTransitionsBuilder {
   const IkPageTransitionsBuilder();
 
-  static final _inSlide = Tween<Offset>(
-    begin: const Offset(0.08, 0),
-    end: Offset.zero,
-  ).chain(CurveTween(curve: Curves.easeOutCubic));
-  static final _inFade = CurveTween(curve: const Interval(0, 0.7, curve: Curves.easeOut));
-  static final _outSlide = Tween<Offset>(
-    begin: Offset.zero,
-    end: const Offset(-0.04, 0),
-  ).chain(CurveTween(curve: Curves.easeOutCubic));
-
   @override
   Widget buildTransitions<T>(
     PageRoute<T> route,
@@ -379,12 +369,81 @@ class IkPageTransitionsBuilder extends PageTransitionsBuilder {
     Animation<double> animation,
     Animation<double> secondaryAnimation,
     Widget child,
-  ) {
+  ) => _IkPageTransition(animation: animation, secondaryAnimation: secondaryAnimation, child: child);
+}
+
+/// Kurva dibedakan per arah supaya keduanya mendarat halus:
+/// * masuk  (0→1): `easeOutCubic` — cepat lalu melambat di akhir;
+/// * keluar (1→0): `easeInCubic` — dibalik waktunya juga cepat di awal lalu
+///   melambat, jadi halaman tidak "berhenti mendadak" saat tombol kembali.
+/// Pudar saat keluar berjalan sepanjang animasi (bukan hanya 30% terakhir).
+class _IkPageTransition extends StatefulWidget {
+  const _IkPageTransition({required this.animation, required this.secondaryAnimation, required this.child});
+
+  final Animation<double> animation;
+  final Animation<double> secondaryAnimation;
+  final Widget child;
+
+  @override
+  State<_IkPageTransition> createState() => _IkPageTransitionState();
+}
+
+class _IkPageTransitionState extends State<_IkPageTransition> {
+  static final _inSlide = Tween<Offset>(begin: const Offset(0.08, 0), end: Offset.zero);
+  static final _outSlide = Tween<Offset>(begin: Offset.zero, end: const Offset(-0.04, 0));
+
+  late CurvedAnimation _move;
+  late CurvedAnimation _fade;
+  late CurvedAnimation _under;
+
+  void _init() {
+    _move = CurvedAnimation(parent: widget.animation, curve: Curves.easeOutCubic, reverseCurve: Curves.easeInCubic);
+    _fade = CurvedAnimation(
+      parent: widget.animation,
+      curve: const Interval(0, 0.7, curve: Curves.easeOut),
+      reverseCurve: Curves.easeIn,
+    );
+    _under = CurvedAnimation(
+      parent: widget.secondaryAnimation,
+      curve: Curves.easeOutCubic,
+      reverseCurve: Curves.easeInCubic,
+    );
+  }
+
+  void _disposeCurves() {
+    _move.dispose();
+    _fade.dispose();
+    _under.dispose();
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _init();
+  }
+
+  @override
+  void didUpdateWidget(_IkPageTransition old) {
+    super.didUpdateWidget(old);
+    if (old.animation != widget.animation || old.secondaryAnimation != widget.secondaryAnimation) {
+      _disposeCurves();
+      _init();
+    }
+  }
+
+  @override
+  void dispose() {
+    _disposeCurves();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     return SlideTransition(
-      position: secondaryAnimation.drive(_outSlide),
+      position: _under.drive(_outSlide),
       child: SlideTransition(
-        position: animation.drive(_inSlide),
-        child: FadeTransition(opacity: animation.drive(_inFade), child: child),
+        position: _move.drive(_inSlide),
+        child: FadeTransition(opacity: _fade, child: widget.child),
       ),
     );
   }
