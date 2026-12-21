@@ -77,6 +77,23 @@ void main() {
     expect(find.text('Usulan agen · aktifkan untuk menyetujui'), findsNothing);
   });
 
+  for (final dark in [false, true]) {
+    testWidgets('sheet jenis aturan: 5 pilihan berikon tanpa error di 360dp (${dark ? 'gelap' : 'terang'})', (tester) async {
+      await pump(tester, dark: dark);
+      await tester.tap(find.text('Tambah'));
+      await tester.pumpAndSettle();
+      expect(find.text('Pilih jenis aturan'), findsOneWidget);
+      for (final t in RuleType.values) {
+        expect(find.widgetWithText(FTile, t.label), findsOneWidget);
+        expect(
+          find.descendant(of: find.widgetWithText(FTile, t.label), matching: find.byType(IkIconTile)),
+          findsOneWidget,
+        );
+      }
+      expect(tester.takeException(), isNull);
+    });
+  }
+
   testWidgets('tambah harga minimum: Simpan nonaktif sampai harga diisi', (tester) async {
     final (_, fakes) = await pump(tester);
     await tester.tap(find.text('Tambah'));

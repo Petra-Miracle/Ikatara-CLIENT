@@ -40,15 +40,15 @@ class StoreRulesScreen extends ConsumerWidget {
         AsyncData(:final value) => RefreshIndicator(
             onRefresh: () => ref.refresh(storeRulesProvider.future),
             child: ListView(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+              padding: const EdgeInsets.fromLTRB(AppSpacing.m, AppSpacing.xs, AppSpacing.m, AppSpacing.xxl),
               children: [
                 _AutonomySection(
                   selected: value.autonomy,
                   onSelect: (level) => _guard(context, () => controller.setAutonomy(level), done: 'Tingkat otonomi: ${level.label}'),
                 ),
-                const SizedBox(height: 24),
+                const SizedBox(height: AppSpacing.xl),
                 _RulesHeader(onAdd: () => _addRule(context, ref)),
-                const SizedBox(height: 8),
+                const SizedBox(height: AppSpacing.s),
                 if (value.rules.isEmpty)
                   const EmptyState(
                     icon: FLucideIcons.shieldCheck,
@@ -80,14 +80,15 @@ class StoreRulesScreen extends ConsumerWidget {
       context: context,
       builder: (context) => ListView(
         shrinkWrap: true,
-        padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+        padding: const EdgeInsets.fromLTRB(AppSpacing.m, 0, AppSpacing.m, AppSpacing.m),
         children: [
           Text('Pilih jenis aturan', style: Theme.of(context).textTheme.titleMedium),
-          const SizedBox(height: 8),
+          const SizedBox(height: AppSpacing.xs),
           for (final t in RuleType.values)
             Padding(
-              padding: const EdgeInsets.only(bottom: 8),
+              padding: const EdgeInsets.only(bottom: AppSpacing.xs),
               child: FTile(
+                prefix: IkIconTile(icon: t.icon),
                 title: Text(t.label),
                 subtitle: Text(t.hint),
                 suffix: const Icon(FLucideIcons.chevronRight),
@@ -133,12 +134,12 @@ class _AutonomySection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Tingkat otonomi', style: Theme.of(context).textTheme.titleMedium),
-        const SizedBox(height: 8),
+        const _SectionTitle(icon: FLucideIcons.gauge, title: 'Tingkat otonomi'),
+        const SizedBox(height: AppSpacing.s),
         // Pilihan berbentuk kartu: FRadio di dalam kartu yang seluruhnya bisa diketuk.
         for (final level in AutonomyLevel.values)
           Padding(
-            padding: const EdgeInsets.only(bottom: 8),
+            padding: const EdgeInsets.only(bottom: AppSpacing.xs),
             child: Semantics(
               inMutuallyExclusiveGroup: true,
               selected: level == selected,
@@ -157,19 +158,29 @@ class _AutonomySection extends StatelessWidget {
               ),
             ),
           ),
-        const SizedBox(height: 4),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Icon(FLucideIcons.shieldAlert, size: 18, color: c.riskHigh),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                'Aksi berisiko tinggi selalu minta persetujuan + konfirmasi ganda.',
-                style: TextStyle(fontSize: 14, color: c.textPrimary),
+        const SizedBox(height: AppSpacing.xxs),
+        // Kotak bertint merah + ikon (tidak hanya warna), sama gayanya dengan
+        // catatan "Terlambat" di Rencana produksi.
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s, vertical: AppSpacing.xs),
+          decoration: BoxDecoration(color: c.tint(c.riskHigh), borderRadius: BorderRadius.circular(AppRadius.s)),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
+                padding: const EdgeInsets.only(top: 2),
+                child: Icon(FLucideIcons.shieldAlert, size: 18, color: c.riskHigh),
               ),
-            ),
-          ],
+              const SizedBox(width: AppSpacing.xs),
+              Expanded(
+                child: Text(
+                  'Aksi berisiko tinggi selalu minta persetujuan + konfirmasi ganda.',
+                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: c.textPrimary),
+                ),
+              ),
+            ],
+          ),
         ),
       ],
     );
@@ -184,7 +195,8 @@ class _RulesHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Row(
         children: [
-          Expanded(child: Text('Aturan yang wajib dipatuhi', style: Theme.of(context).textTheme.titleMedium)),
+          const Expanded(child: _SectionTitle(icon: FLucideIcons.shieldCheck, title: 'Aturan yang wajib dipatuhi')),
+          const SizedBox(width: AppSpacing.xs),
           IkButton(variant: IkButtonVariant.secondary, onPressed: onAdd, icon: FLucideIcons.plus, child: const Text('Tambah')),
         ],
       );
@@ -202,11 +214,14 @@ class _RuleTile extends StatelessWidget {
     final c = context.ikatera;
     final pendingProposal = rule.proposedByAgent && !rule.approved;
     return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.only(bottom: AppSpacing.xs),
       child: IkCard(
-        padding: const EdgeInsets.fromLTRB(16, 8, 4, 8),
+        padding: const EdgeInsets.fromLTRB(AppSpacing.s, AppSpacing.xs, AppSpacing.xxs, AppSpacing.xs),
         child: Row(
           children: [
+            // Ikon jenis aturan; abu-abu bila aturan tidak berlaku.
+            IkIconTile(icon: rule.type.icon, color: rule.active ? c.primary : c.textSecondary, size: 36),
+            const SizedBox(width: AppSpacing.s),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -238,6 +253,36 @@ class _RuleTile extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Judul bagian: ikon dalam kotak + judul (sama dengan kepala kartu lain).
+class _SectionTitle extends StatelessWidget {
+  const _SectionTitle({required this.icon, required this.title});
+
+  final IconData icon;
+  final String title;
+
+  @override
+  Widget build(BuildContext context) => Row(
+        children: [
+          IkIconTile(icon: icon),
+          const SizedBox(width: AppSpacing.s),
+          Flexible(
+            child: Semantics(header: true, child: Text(title, style: Theme.of(context).textTheme.titleMedium)),
+          ),
+        ],
+      );
+}
+
+/// Ikon per jenis aturan (kartu aturan & sheet "Pilih jenis aturan").
+extension RuleTypeIcon on RuleType {
+  IconData get icon => switch (this) {
+        RuleType.minPrice => FLucideIcons.tag,
+        RuleType.maxPriceChangePct => FLucideIcons.percent,
+        RuleType.autoAcceptOrderMaxQty => FLucideIcons.packageCheck,
+        RuleType.quietHours => FLucideIcons.moon,
+        RuleType.neverAuto => FLucideIcons.hand,
+      };
 }
 
 /// Form per template aturan. Mengembalikan `params` sesuai docs/api.md, null = batal.
