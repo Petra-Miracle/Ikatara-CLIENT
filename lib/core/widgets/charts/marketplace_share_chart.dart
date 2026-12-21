@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 
@@ -30,8 +32,10 @@ class IkMarketplaceShareChart extends StatelessWidget {
     final data = slices.take(3).toList();
     final isEmpty = data.every((s) => s.value <= 0);
     // Tinggi cukup untuk donat dan daftar (2–3 baris teks per marketplace).
-    final rowHeight = data.any((s) => s.detail != null) ? 68.0 : 48.0;
-    final height = size > data.length * rowHeight ? size : data.length * rowHeight;
+    // Ikut ukuran huruf HP: teks diperbesar → baris lebih tinggi, tidak terpotong.
+    final lines = data.any((s) => s.detail != null) ? 3 : 2;
+    final rowHeight = math.max(lines == 3 ? 68.0 : 48.0, 4 + lines * _lineHeight(context, IkChartStyle.label(c)));
+    final height = math.max(size, data.length * rowHeight);
     return IkChartFrame(
       height: height,
       loading: loading,
@@ -114,5 +118,18 @@ class IkMarketplaceShareChart extends StatelessWidget {
         ],
       ),
     );
+  }
+
+  /// Tinggi satu baris teks [style] dengan font dan skala teks yang sedang dipakai.
+  static double _lineHeight(BuildContext context, TextStyle style) {
+    final painter = TextPainter(
+      text: TextSpan(text: 'Ag', style: DefaultTextStyle.of(context).style.merge(style)),
+      textScaler: MediaQuery.textScalerOf(context),
+      textDirection: TextDirection.ltr,
+      maxLines: 1,
+    )..layout();
+    final height = painter.height;
+    painter.dispose();
+    return height;
   }
 }
