@@ -83,6 +83,44 @@ void main() {
       return fakes;
     }
 
+    for (final dark in [false, true]) {
+      testWidgets('riwayat impor: kartu file, toko, jumlah baris, badge data impor (360dp ${dark ? 'gelap' : 'terang'})', (tester) async {
+        tester.view.physicalSize = const Size(360 * 3, 1700 * 3);
+        tester.view.devicePixelRatio = 3;
+        addTearDown(tester.view.reset);
+        final fakes = Fakes();
+        fakes.imports.listValue = [
+          ImportJob.fromJson({
+            'id': 'j1',
+            'fileName': 'Laporan_Pesanan_Shopee_Desember_2026_TenunMamaRia.xlsx',
+            'storeName': 'Tenun Mama Ria',
+            'marketplace': 'SHOPEE',
+            'rowsImported': 120,
+            'rowsSkipped': 3,
+            'createdAt': '2026-12-10T02:00:00.000Z',
+            'periodStart': '2026-11-01T00:00:00.000Z',
+            'periodEnd': '2026-11-30T00:00:00.000Z',
+          })!,
+        ];
+        final container = ProviderContainer(overrides: fakes.overrides);
+        addTearDown(container.dispose);
+        await container.read(sessionProvider.future);
+        await tester.pumpWidget(UncontrolledProviderScope(
+          container: container,
+          child: MaterialApp(builder: ikateraAppBuilder, theme: dark ? AppTheme.dark() : AppTheme.light(), home: const ImportsScreen()),
+        ));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Laporan_Pesanan_Shopee_Desember_2026_TenunMamaRia.xlsx'), findsOneWidget);
+        expect(find.text('Tenun Mama Ria'), findsOneWidget);
+        expect(find.text('Shopee'), findsOneWidget);
+        expect(find.textContaining('120 baris masuk, 3 dilewati'), findsOneWidget);
+        expect(find.textContaining('Data impor'), findsOneWidget);
+        expect(find.text('Belum ada laporan'), findsNothing);
+        expect(tester.takeException(), isNull);
+      });
+    }
+
     testWidgets('awal: penjelasan privasi + riwayat kosong; mode gelap aman', (tester) async {
       await pump(tester, dark: true);
       expect(find.text('Nama, alamat, dan nomor HP pembeli tidak disimpan.'), findsOneWidget);

@@ -101,28 +101,57 @@ class _ImportsScreenState extends ConsumerState<ImportsScreen> {
       body: RefreshIndicator(
         onRefresh: () => ref.refresh(importHistoryProvider.future),
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+          padding: const EdgeInsets.fromLTRB(AppSpacing.m, AppSpacing.xs, AppSpacing.m, AppSpacing.xxl),
           children: [
-            _InfoRow(icon: FLucideIcons.fileSpreadsheet, text: 'Laporan .csv / .xlsx dari Seller Centre.'),
-            _InfoRow(icon: FLucideIcons.shieldCheck, text: 'Nama, alamat, dan nomor HP pembeli tidak disimpan.'),
-            const SizedBox(height: 16),
-            SizedBox(
-              width: double.infinity,
-              child: IkButton(
-                onPressed: _pick,
-                loading: _busy,
-                icon: FLucideIcons.upload,
-                child: Text(_busy ? 'Membaca file...' : 'Pilih file laporan'),
+            // Kartu pembuka: jenis file, jaminan privasi, dan kedua tombol.
+            IkCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    children: [
+                      const IkIconTile(icon: FLucideIcons.fileSpreadsheet, size: 40),
+                      const SizedBox(width: AppSpacing.s),
+                      Expanded(
+                        child: Text(
+                          'Laporan .csv / .xlsx dari Seller Centre.',
+                          style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: context.ikatera.textPrimary),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: AppSpacing.s),
+                  _InfoRow(
+                    icon: FLucideIcons.shieldCheck,
+                    color: context.ikatera.riskLow,
+                    text: 'Nama, alamat, dan nomor HP pembeli tidak disimpan.',
+                  ),
+                  const SizedBox(height: AppSpacing.m),
+                  IkButton(
+                    onPressed: _pick,
+                    loading: _busy,
+                    icon: FLucideIcons.upload,
+                    child: Text(_busy ? 'Membaca file...' : 'Pilih file laporan'),
+                  ),
+                  const SizedBox(height: AppSpacing.xs),
+                  IkButton(variant: IkButtonVariant.outline, onPressed: _showTemplate, child: const Text('Lihat format template')),
+                ],
               ),
             ),
-            const SizedBox(height: 8),
-            SizedBox(
-              width: double.infinity,
-              child: IkButton(variant: IkButtonVariant.outline, onPressed: _showTemplate, child: const Text('Lihat format template')),
+            const SizedBox(height: AppSpacing.xl),
+            Row(
+              children: [
+                const IkIconTile(icon: FLucideIcons.history),
+                const SizedBox(width: AppSpacing.s),
+                Flexible(
+                  child: Semantics(
+                    header: true,
+                    child: Text('Riwayat impor', style: Theme.of(context).textTheme.titleMedium),
+                  ),
+                ),
+              ],
             ),
-            const SizedBox(height: 24),
-            Text('Riwayat impor', style: Theme.of(context).textTheme.titleMedium),
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpacing.s),
             switch (history) {
               AsyncData(:final value) when value.isEmpty => const EmptyState(
                   icon: FLucideIcons.fileSpreadsheet,
@@ -131,7 +160,7 @@ class _ImportsScreenState extends ConsumerState<ImportsScreen> {
                 ),
               AsyncData(:final value) => Column(
                   children: [
-                    for (final job in value) ...[_JobTile(job: job), const SizedBox(height: 8)],
+                    for (final job in value) ...[_JobTile(job: job), const SizedBox(height: AppSpacing.s)],
                   ],
                 ),
               AsyncError(:final error) => ErrorState(
@@ -139,7 +168,11 @@ class _ImportsScreenState extends ConsumerState<ImportsScreen> {
                   subtitle: error is ApiException ? error.message : 'Coba lagi sebentar lagi.',
                   onRetry: () => ref.invalidate(importHistoryProvider),
                 ),
-              _ => const Padding(padding: EdgeInsets.all(24), child: Center(child: IkProgress())),
+              // Jarak vertikal sama dengan EmptyState/ErrorState supaya layar tidak melompat.
+              _ => const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 40),
+                  child: Center(child: IkProgress()),
+                ),
             },
           ],
         ),
@@ -148,25 +181,27 @@ class _ImportsScreenState extends ConsumerState<ImportsScreen> {
   }
 }
 
+/// Baris ikon kecil + teks. [color] = warna ikon (default abu-abu).
 class _InfoRow extends StatelessWidget {
-  const _InfoRow({required this.icon, required this.text});
+  const _InfoRow({required this.icon, required this.text, this.color});
 
   final IconData icon;
   final String text;
+  final Color? color;
 
   @override
   Widget build(BuildContext context) {
     final c = context.ikatera;
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(icon, size: 18, color: c.textSecondary),
-          const SizedBox(width: 8),
-          Expanded(child: Text(text, style: TextStyle(fontSize: 14, color: c.textSecondary))),
-        ],
-      ),
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(top: 1),
+          child: Icon(icon, size: 18, color: color ?? c.textSecondary),
+        ),
+        const SizedBox(width: AppSpacing.xs),
+        Expanded(child: Text(text, style: TextStyle(fontSize: 14, color: c.textSecondary))),
+      ],
     );
   }
 }
@@ -181,21 +216,22 @@ class _JobTile extends StatelessWidget {
     final c = context.ikatera;
     final start = job.periodStart;
     final end = job.periodEnd;
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: c.surface,
-        borderRadius: BorderRadius.circular(AppRadius.m),
-        border: Border.all(color: c.border),
-      ),
+    return IkCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(job.fileName, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: c.textPrimary)),
-          const SizedBox(height: 6),
+          Row(
+            children: [
+              const IkIconTile(icon: FLucideIcons.fileSpreadsheet, size: 36),
+              const SizedBox(width: AppSpacing.s),
+              Expanded(
+                child: Text(job.fileName, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: c.textPrimary)),
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.s),
           Wrap(
-            spacing: 8,
+            spacing: AppSpacing.xs,
             runSpacing: 6,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
@@ -203,14 +239,26 @@ class _JobTile extends StatelessWidget {
               Text(job.storeName, style: TextStyle(fontSize: 14, color: c.textSecondary)),
             ],
           ),
-          const SizedBox(height: 6),
-          Text(
-            '${job.rowsImported} baris masuk'
-            '${job.rowsSkipped > 0 ? ', ${job.rowsSkipped} dilewati' : ''}'
-            '${start != null && end != null ? ' · ${formatShortDate(start)} – ${formatShortDate(end)}' : ''}',
-            style: TextStyle(fontSize: 14, color: c.textPrimary),
+          const SizedBox(height: AppSpacing.xs),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
+                padding: const EdgeInsets.only(top: 1),
+                child: Icon(FLucideIcons.rows3, size: 18, color: c.textSecondary),
+              ),
+              const SizedBox(width: AppSpacing.xs),
+              Expanded(
+                child: Text(
+                  '${job.rowsImported} baris masuk'
+                  '${job.rowsSkipped > 0 ? ', ${job.rowsSkipped} dilewati' : ''}'
+                  '${start != null && end != null ? ' · ${formatShortDate(start)} – ${formatShortDate(end)}' : ''}',
+                  style: TextStyle(fontSize: 14, color: c.textPrimary),
+                ),
+              ),
+            ],
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: AppSpacing.xs),
           ImportedDataBadge(uploadedAt: job.createdAt),
         ],
       ),

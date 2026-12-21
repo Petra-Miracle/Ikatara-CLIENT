@@ -363,8 +363,11 @@ class FakeImportsRepository implements ImportsRepository {
     });
   }
 
+  /// Riwayat impor (default kosong).
+  List<ImportJob> listValue = const [];
+
   @override
-  Future<List<ImportJob>> list() async => const [];
+  Future<List<ImportJob>> list() async => listValue;
 
   @override
   Future<String> template() async => 'tanggal_pesanan,nomor_pesanan,nama_produk,jumlah,harga_satuan,total,status';
