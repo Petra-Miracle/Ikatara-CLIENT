@@ -49,7 +49,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                     materialTapTargetSize: MaterialTapTargetSize.padded,
                     // Titik warna + nama (bukan logo marketplace); "Semua" ikon netral.
                     avatar: m == null
-                        ? Icon(FLucideIcons.layers, size: 16, color: context.ikatera.textSecondary)
+                        ? Icon(FLucideIcons.layers, size: 16, color: context.ikatara.textSecondary)
                         : _MarketplaceDot(marketplace: m),
                     showCheckmark: false,
                     label: Text(m?.label ?? 'Semua', style: const TextStyle(fontSize: 14)),
@@ -166,7 +166,7 @@ class _ChartSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.ikatera;
+    final c = context.ikatara;
     return Padding(
       padding: const EdgeInsets.only(top: AppSpacing.m),
       child: IkCard(
@@ -218,7 +218,7 @@ class _MarketplaceDot extends StatelessWidget {
         child: Container(
           width: 10,
           height: 10,
-          decoration: BoxDecoration(color: marketplace.dotColor(context.ikatera), shape: BoxShape.circle),
+          decoration: BoxDecoration(color: marketplace.dotColor(context.ikatara), shape: BoxShape.circle),
         ),
       ),
     );

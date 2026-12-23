@@ -66,7 +66,7 @@ class ApprovalCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.ikatera;
+    final c = context.ikatara;
     final riskFg = RiskBadge.fgFor(c, riskLevel);
     final secondary = TextStyle(fontSize: 14, color: c.textSecondary);
 
@@ -173,7 +173,7 @@ class _DecisionRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.ikatera;
+    final c = context.ikatara;
     final fg = decision.approved ? c.riskLow : c.textSecondary;
     final (IconData icon, String label) = decision.expired
         ? (FLucideIcons.clock, 'Kedaluwarsa')

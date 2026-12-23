@@ -1,4 +1,4 @@
-# Handoff Frontend Ikatera
+# Handoff Frontend Ikatara
 
 > Salin seluruh isi file ini sebagai prompt pertama ke AI coding agent kamu (Claude Code, Cursor, Gemini CLI, dll.), atau baca sendiri sebelum mulai.
 
@@ -6,7 +6,7 @@
 
 ## Peranmu
 
-Kamu sekarang memegang **frontend Flutter** Ikatera di `D:\Ikatara-CLIENT` (atau lokasi clone kamu). Backend (`Ikatara-BACKEND`) tetap dipegang pemilik backend. **Jangan mengubah kode backend.** Kalau butuh endpoint atau field baru, minta ke pemilik backend (lihat bagian "Kerja sama dengan backend").
+Kamu sekarang memegang **frontend Flutter** Ikatara di `D:\Ikatara-CLIENT` (atau lokasi clone kamu). Backend (`Ikatara-BACKEND`) tetap dipegang pemilik backend. **Jangan mengubah kode backend.** Kalau butuh endpoint atau field baru, minta ke pemilik backend (lihat bagian "Kerja sama dengan backend").
 
 Sebelum menulis kode apa pun, **baca `AGENTS.md` di root repo sampai habis.** Itu aturan wajib proyek. Kalau permintaan bertentangan dengan `AGENTS.md`, berhenti dan tanyakan dulu.
 
@@ -14,7 +14,7 @@ Sebelum menulis kode apa pun, **baca `AGENTS.md` di root repo sampai habis.** It
 
 ## Gambaran singkat aplikasi
 
-Ikatera adalah asisten agen AI berbasis chat untuk penjual UMKM di Shopee, Tokopedia, dan TikTok Shop. Layar utama adalah room chat layar penuh; jawaban agen berupa teks singkat + **kartu** (omzet, produk terlaris, pesanan, pertanyaan stok, tren, draf produk, persetujuan, prediksi stok, dll.). Menu lain ada di side drawer (☰).
+Ikatara adalah asisten agen AI berbasis chat untuk penjual UMKM di Shopee, Tokopedia, dan TikTok Shop. Layar utama adalah room chat layar penuh; jawaban agen berupa teks singkat + **kartu** (omzet, produk terlaris, pesanan, pertanyaan stok, tren, draf produk, persetujuan, prediksi stok, dll.). Menu lain ada di side drawer (☰).
 
 Data marketplace memakai **simulator** di backend. Semua data demo sintetis.
 
@@ -87,7 +87,7 @@ lib/
 4. Badge risiko selalu **warna + ikon + label**. Chip marketplace: titik warna + teks, **tanpa logo marketplace**.
 5. **Jangan menambah bentuk sparkle/bintang baru** di UI.
 6. Pakai komponen Forui lewat pembungkus `ik_ui.dart`. Beberapa bagian sengaja tetap Material (input pill chat, toggle Masuk/Daftar, badge lonceng, AppBar, Drawer); alasannya ada di komentar kode, jangan diganti tanpa diskusi.
-7. Label wajib tidak boleh dihapus walau sedang memangkas teks: "Mode simulasi", "Data impor · <tanggal>", "Perkiraan" + dasar hitungan, sumber + tanggal tren, "Dibuat dengan bantuan AI", "Otomatis sesuai aturanmu", konfirmasi ganda untuk aksi HIGH, dan teks "Ikatera bisa keliru…" di bawah input chat.
+7. Label wajib tidak boleh dihapus walau sedang memangkas teks: "Mode simulasi", "Data impor · <tanggal>", "Perkiraan" + dasar hitungan, sumber + tanggal tren, "Dibuat dengan bantuan AI", "Otomatis sesuai aturanmu", konfirmasi ganda untuk aksi HIGH, dan teks "Ikatara bisa keliru…" di bawah input chat.
 
 ---
 

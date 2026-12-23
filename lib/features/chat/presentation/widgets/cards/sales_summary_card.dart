@@ -21,7 +21,7 @@ class SalesSummaryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.ikatera;
+    final c = context.ikatara;
     final pct = data.revenueChangePct;
     final pctText = formatPercentChange(pct);
     final Color changeColor = pct == null || pct == 0 ? c.textSecondary : (pct > 0 ? c.positive : c.negative);

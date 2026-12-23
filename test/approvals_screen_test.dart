@@ -23,7 +23,7 @@ Future<void> pumpApprovals(WidgetTester tester, Fakes fakes, {bool dark = false}
   await tester.pumpWidget(UncontrolledProviderScope(
     container: container,
     child: MaterialApp(
-      builder: ikateraAppBuilder,
+      builder: ikataraAppBuilder,
       theme: dark ? AppTheme.dark() : AppTheme.light(),
       home: const ApprovalsScreen(),
     ),

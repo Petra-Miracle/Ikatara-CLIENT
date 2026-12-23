@@ -32,7 +32,7 @@ class RiskBadge extends StatelessWidget {
       };
 
   /// Warna depan risiko dari tema aktif (terang/gelap).
-  static Color fgFor(IkateraColors c, RiskLevel level) => switch (level) {
+  static Color fgFor(IkataraColors c, RiskLevel level) => switch (level) {
         RiskLevel.low => c.riskLow,
         RiskLevel.medium => c.riskMedium,
         RiskLevel.high => c.riskHigh,
@@ -43,7 +43,7 @@ class RiskBadge extends StatelessWidget {
     return IkBadge(
       icon: iconFor(level),
       label: labelFor(level),
-      fg: fgFor(context.ikatera, level),
+      fg: fgFor(context.ikatara, level),
       semantics: semanticsFor(level),
       bold: true,
     );

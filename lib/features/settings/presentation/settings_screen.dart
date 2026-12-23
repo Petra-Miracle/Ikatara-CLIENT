@@ -14,13 +14,13 @@ import '../../chat/application/alerts_controller.dart';
 import '../../chat/data/chat_models.dart';
 import '../../chat/presentation/widgets/app_drawer.dart';
 
-/// Pengaturan: akun, tema, jenis peringatan, dan status koneksi ke Ikatera.
+/// Pengaturan: akun, tema, jenis peringatan, dan status koneksi ke Ikatara.
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final c = context.ikatera;
+    final c = context.ikatara;
     final mode = ref.watch(themeModeProvider);
     final health = ref.watch(serverHealthProvider);
     final user = ref.watch(currentUserProvider);
@@ -161,7 +161,7 @@ class _AlertSettings extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final c = context.ikatera;
+    final c = context.ikatara;
     // Gagal dimuat (mis. offline) → bagian ini disembunyikan, bukan sakelar yang salah.
     final muted = ref.watch(mutedAlertsProvider).value;
     if (muted == null) return const SizedBox.shrink();

@@ -21,7 +21,7 @@ class IkMarketplaceShareChart extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.ikatera;
+    final c = context.ikatara;
     final data = slices.take(3).toList();
     final visible = data.where((s) => s.value > 0).toList();
     if (visible.isEmpty) return Text('Belum ada omzet.', style: IkChartStyle.axis(c));

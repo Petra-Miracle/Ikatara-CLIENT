@@ -1,6 +1,6 @@
-# Build & Install APK Ikatera ke HP Android
+# Build & Install APK Ikatara ke HP Android
 
-Panduan memasang versi terbaru aplikasi Ikatera ke HP Android yang tersambung lewat kabel USB.
+Panduan memasang versi terbaru aplikasi Ikatara ke HP Android yang tersambung lewat kabel USB.
 Semua perintah dijalankan di **PowerShell**, dari folder `D:\Ikatara-CLIENT`.
 
 > Ringkas (kalau semua sudah siap):
@@ -95,7 +95,7 @@ adb install -r build\app\outputs\flutter-apk\app-release.apk
 
 ## 7. Buka aplikasi
 
-Ketuk ikon **Ikatera** di HP, atau dari komputer:
+Ketuk ikon **Ikatara** di HP, atau dari komputer:
 
 ```powershell
 adb shell monkey -p com.ikatara.ikatara -c android.intent.category.LAUNCHER 1
@@ -106,7 +106,7 @@ Login dengan akun demo (lihat README bagian *Demo credentials*).
 ## 8. Cek cepat setelah update
 
 1. Layar chat terbuka, sapaan + kartu saran tampil.
-2. Ketik `/ikatera` → kartu omzet tampil dengan grafik omzet harian dan porsi per marketplace.
+2. Ketik `/ikatara` → kartu omzet tampil dengan grafik omzet harian dan porsi per marketplace.
 3. Buka ☰ → **Ringkasan** → grafik omzet per bulan & produk terlaris.
 4. Tanya "Lagi tren apa?" → kartu tren dengan sumber + tanggal cek.
 5. Buka ☰ → **Pengaturan** → ganti tema Terang/Gelap, tampilan tetap rapi.

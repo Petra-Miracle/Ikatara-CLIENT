@@ -1,4 +1,4 @@
-# Ikatera
+# Ikatara
 
 **Asisten toko berbasis chat untuk pengrajin & UMKM NTT yang berjualan di beberapa marketplace sekaligus** (Shopee, Tokopedia, TikTok Shop). Dari satu percakapan, penjual bisa melihat omzet, produk terlaris, menerima pesanan masuk, mendapat saran produk yang sedang tren, dan menyuruh agen bertindak, dengan **keputusan tetap di tangan penjual**.
 
@@ -8,7 +8,7 @@
 >
 > ⚠️ **Semua data di aplikasi ini sintetis.** Tidak ada nama, nomor HP, atau alamat asli.
 
-Dibuat untuk Tech League 2026 (GDGoC IPB), cabang Software Development. Nama repositori tetap `Ikatara-CLIENT`; nama produk **Ikatera**.
+Dibuat untuk Tech League 2026 (GDGoC IPB), cabang Software Development. Nama repositori tetap `Ikatara-CLIENT`; nama produk **Ikatara**.
 
 ## 1. Header
 
@@ -17,7 +17,7 @@ Dibuat untuk Tech League 2026 (GDGoC IPB), cabang Software Development. Nama rep
 
 ## 2. Fitur utama
 
-1. **Ringkasan omzet & produk terlaris** per marketplace atau gabungan, lewat chat atau perintah `/ikatera@shopee/TenunMamaRia`.
+1. **Ringkasan omzet & produk terlaris** per marketplace atau gabungan, lewat chat atau perintah `/ikatara@shopee/TenunMamaRia`.
 2. **Pesanan masuk real-time:** agen bertanya "Barangnya ada?" (Ada / Habis / Ada sebagian), lalu menyusun rencana yang menunggu persetujuan.
 3. **Tren pasar & draf produk baru**, selalu dengan sumber + tanggal data.
 4. **Agen proaktif:** peringatan batas kirim, penjualan turun/naik, stok menipis.
@@ -49,7 +49,7 @@ Tech stack backend ada di README [Ikatara-BACKEND](https://github.com/Petra-Mira
 
 - Windows 10/11 (PowerShell), Flutter 3.44.0 (stable), Android SDK
 - HP Android atau emulator
-- Backend Ikatera berjalan (lokal atau produksi); wajib untuk login dan chat
+- Backend Ikatara berjalan (lokal atau produksi); wajib untuk login dan chat
 
 ## 5. Environment variables
 
@@ -78,7 +78,7 @@ flutter build apk --release --dart-define=API_BASE_URL=https://ikatara-backend.v
 ## 7. Contoh penggunaan
 
 1. Masuk dengan akun demo (lihat bagian 8).
-2. Ketuk **"Omzet bulan ini"** atau ketik `/ikatera@shopee/TenunMamaRia` → kartu omzet dari backend.
+2. Ketuk **"Omzet bulan ini"** atau ketik `/ikatara@shopee/TenunMamaRia` → kartu omzet dari backend.
 3. Ketuk **"+" → Picu pesanan simulasi** (atau tunggu pesanan otomatis saat server `DEMO_MODE=true`) → jawab **Ada** → agen menyiapkan usulan → kartu persetujuan → **Setujui**.
 4. Drawer → **Persetujuan** untuk antrean usulan yang belum diputuskan; **Percakapan terakhir** untuk membuka riwayat.
 5. Mode debug: drawer → **Galeri kartu** untuk melihat semua kartu (terang/gelap, offline).

@@ -141,7 +141,7 @@ class _AutonomySection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.ikatera;
+    final c = context.ikatara;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -223,7 +223,7 @@ class _RuleTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.ikatera;
+    final c = context.ikatara;
     final pendingProposal = rule.proposedByAgent && !rule.approved;
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSpacing.xs),
@@ -381,7 +381,7 @@ class _RuleFormDialogState extends State<RuleFormDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.ikatera;
+    final c = context.ikatara;
     final params = _params;
     return IkDialog(
       animation: widget.animation,
@@ -435,7 +435,7 @@ class _RuleFormDialogState extends State<RuleFormDialog> {
         ];
       case RuleType.autoAcceptOrderMaxQty:
         return [
-          Text('Pesanan sampai berapa barang?', style: TextStyle(fontSize: 14, color: context.ikatera.textPrimary)),
+          Text('Pesanan sampai berapa barang?', style: TextStyle(fontSize: 14, color: context.ikatara.textPrimary)),
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
@@ -454,7 +454,7 @@ class _RuleFormDialogState extends State<RuleFormDialog> {
           const SizedBox(height: 8),
           Text(
             'Aktif di mode Seimbang / Percaya penuh.',
-            style: TextStyle(fontSize: 14, color: context.ikatera.textSecondary),
+            style: TextStyle(fontSize: 14, color: context.ikatara.textSecondary),
           ),
         ];
       case RuleType.quietHours:
@@ -471,7 +471,7 @@ class _RuleFormDialogState extends State<RuleFormDialog> {
             onPress: () => _pickTime(false),
           ),
           const SizedBox(height: 8),
-          Text('Waktu Indonesia Tengah (WITA).', style: TextStyle(fontSize: 14, color: context.ikatera.textSecondary)),
+          Text('Waktu Indonesia Tengah (WITA).', style: TextStyle(fontSize: 14, color: context.ikatara.textSecondary)),
         ];
       case RuleType.neverAuto:
         return [

@@ -37,7 +37,7 @@ Future<Fakes> pumpApp(WidgetTester tester, Widget home, {Fakes? fakes, bool dark
   await container.read(sessionProvider.future);
   await tester.pumpWidget(UncontrolledProviderScope(
     container: container,
-    child: MaterialApp(builder: ikateraAppBuilder, theme: dark ? AppTheme.dark() : AppTheme.light(), home: home),
+    child: MaterialApp(builder: ikataraAppBuilder, theme: dark ? AppTheme.dark() : AppTheme.light(), home: home),
   ));
   await tester.pumpAndSettle();
   return f;
@@ -169,9 +169,9 @@ void main() {
   group('akun & toko', () {
     test('katalog autocomplete dari GET /stores', () {
       final catalog = Fakes().account.storesValue.catalog;
-      expect(slashSuggestions('/ikatera@tokopedia', catalog: catalog), contains('/ikatera@tokopedia/Tenun Mama Ria'));
-      expect(slashSuggestions('/ikatera@shopee/TenunMamaRia/kopi', catalog: catalog), ['/ikatera@shopee/TenunMamaRia/Kopi Flores Bajawa 250 g']);
-      expect(slashSuggestions('/ikatera@tiktok', catalog: catalog).where((s) => s.contains('/')), isEmpty);
+      expect(slashSuggestions('/ikatara@tokopedia', catalog: catalog), contains('/ikatara@tokopedia/Tenun Mama Ria'));
+      expect(slashSuggestions('/ikatara@shopee/TenunMamaRia/kopi', catalog: catalog), ['/ikatara@shopee/TenunMamaRia/Kopi Flores Bajawa 250 g']);
+      expect(slashSuggestions('/ikatara@tiktok', catalog: catalog).where((s) => s.contains('/')), isEmpty);
     });
 
     testWidgets('toko terhubung: mode simulasi vs data impor', (tester) async {

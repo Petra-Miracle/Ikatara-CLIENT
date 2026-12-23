@@ -53,7 +53,7 @@ class _ApprovalEditDialogState extends State<_ApprovalEditDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.ikatera;
+    final c = context.ikatara;
     final fields = widget.card.editable;
     final valid = fields.every((f) => _error(f) == null);
     final changed = {

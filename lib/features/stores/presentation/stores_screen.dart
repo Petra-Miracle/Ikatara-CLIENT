@@ -59,7 +59,7 @@ class StoresScreen extends ConsumerWidget {
                       Expanded(
                         child: Text(
                           'Toko simulasi untuk demo.',
-                          style: TextStyle(fontSize: 14, color: context.ikatera.textSecondary),
+                          style: TextStyle(fontSize: 14, color: context.ikatara.textSecondary),
                         ),
                       ),
                     ],
@@ -88,7 +88,7 @@ class _StoreTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.ikatera;
+    final c = context.ikatara;
     final (modeText, canAct) = switch (store.mode) {
       StoreMode.simulated => ('Aksi lewat persetujuanmu.', true),
       StoreMode.imported => ('Hanya data laporan.', false),
@@ -141,7 +141,7 @@ class _IconLine extends StatelessWidget {
             child: Icon(icon, size: 16, color: color),
           ),
           const SizedBox(width: 6),
-          Expanded(child: Text(text, style: TextStyle(fontSize: 14, color: context.ikatera.textSecondary))),
+          Expanded(child: Text(text, style: TextStyle(fontSize: 14, color: context.ikatara.textSecondary))),
         ],
       );
 }

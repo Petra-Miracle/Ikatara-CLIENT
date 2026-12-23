@@ -48,7 +48,7 @@ class _StepRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.ikatera;
+    final colors = context.ikatara;
     final (Color? circleFill, IconData? icon, Color lineColor) = switch (step.state) {
       AgentStepState.done => (colors.riskLow, FLucideIcons.check, colors.riskLow),
       AgentStepState.active => (colors.primary, FLucideIcons.loaderCircle, colors.border),

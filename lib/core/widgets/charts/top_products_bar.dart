@@ -27,7 +27,7 @@ class IkTopProductsBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.ikatera;
+    final c = context.ikatara;
     final data = items.take(maxItems).toList();
     final color = marketplace?.dotColor(c) ?? c.primary;
     final maxValue = data.fold(0, (m, i) => i.value > m ? i.value : m);

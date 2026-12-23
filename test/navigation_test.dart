@@ -25,7 +25,7 @@ Future<Fakes> pumpRouterApp(WidgetTester tester, {Fakes? fakes}) async {
   await tester.pumpWidget(UncontrolledProviderScope(
     container: container,
     child: MaterialApp.router(
-      builder: ikateraAppBuilder,
+      builder: ikataraAppBuilder,
       theme: AppTheme.light(),
       routerConfig: container.read(routerProvider),
     ),

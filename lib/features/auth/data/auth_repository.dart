@@ -17,16 +17,30 @@ class SecureSessionStorage implements SessionStorage {
   const SecureSessionStorage([this._storage = const FlutterSecureStorage()]);
 
   final FlutterSecureStorage _storage;
-  static const _key = 'ikatera.session';
+  static const _key = 'ikatara.session';
+
+  /// Kunci lama (ejaan "Ikatera"); dipindahkan sekali supaya pengguna tidak logout.
+  static const _legacyKey = 'ikatera.session';
 
   @override
-  Future<Session?> read() async => Session.decode(await _storage.read(key: _key));
+  Future<Session?> read() async {
+    final current = await _storage.read(key: _key);
+    if (current != null) return Session.decode(current);
+    final legacy = await _storage.read(key: _legacyKey);
+    if (legacy == null) return null;
+    await _storage.write(key: _key, value: legacy);
+    await _storage.delete(key: _legacyKey);
+    return Session.decode(legacy);
+  }
 
   @override
   Future<void> write(Session session) => _storage.write(key: _key, value: session.encode());
 
   @override
-  Future<void> clear() => _storage.delete(key: _key);
+  Future<void> clear() async {
+    await _storage.delete(key: _key);
+    await _storage.delete(key: _legacyKey);
+  }
 }
 
 /// Untuk test.

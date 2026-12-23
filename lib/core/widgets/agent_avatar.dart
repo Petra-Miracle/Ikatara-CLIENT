@@ -53,9 +53,9 @@ class _AgentAvatarState extends State<AgentAvatar> with SingleTickerProviderStat
 
   @override
   Widget build(BuildContext context) {
-    final mark = CustomPaint(size: Size.square(widget.size), painter: _DiamondPainter(context.ikatera.surface));
+    final mark = CustomPaint(size: Size.square(widget.size), painter: _DiamondPainter(context.ikatara.surface));
     return Semantics(
-      label: widget.working ? 'Ikatera sedang bekerja' : 'Ikatera',
+      label: widget.working ? 'Ikatara sedang bekerja' : 'Ikatara',
       excludeSemantics: true,
       child: _shouldSpin ? RotationTransition(turns: _ensureSpin(), child: mark) : mark,
     );

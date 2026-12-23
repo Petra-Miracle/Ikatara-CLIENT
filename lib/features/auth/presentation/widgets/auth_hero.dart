@@ -38,7 +38,7 @@ class AuthHero extends StatelessWidget {
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const IkateraWordmark(),
+                        const IkataraWordmark(),
                         if (!compact) ...[
                           const SizedBox(height: 16),
                           AnimatedSwitcher(
@@ -98,16 +98,16 @@ class AuthHero extends StatelessWidget {
 /// turun baris normal di dalam [FittedBox].
 double _contentWidth(BuildContext context) => MediaQuery.sizeOf(context).width - 48;
 
-/// Logo agen + "Ikatera": "Ika" putih, "tera" bergradasi brand (gradasi hanya
+/// Logo agen + "Ikatara": "Ika" putih, "tera" bergradasi brand (gradasi hanya
 /// untuk logo, AGENTS.md §11.2 butir 1).
-class IkateraWordmark extends StatelessWidget {
-  const IkateraWordmark({super.key});
+class IkataraWordmark extends StatelessWidget {
+  const IkataraWordmark({super.key});
 
   @override
   Widget build(BuildContext context) {
     const style = TextStyle(fontSize: 24, fontWeight: FontWeight.w800, fontStyle: FontStyle.italic, letterSpacing: 0.2);
     return Semantics(
-      label: 'Ikatera',
+      label: 'Ikatara',
       excludeSemantics: true,
       child: Row(
         mainAxisSize: MainAxisSize.min,

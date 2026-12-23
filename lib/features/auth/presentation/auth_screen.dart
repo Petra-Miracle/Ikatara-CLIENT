@@ -36,7 +36,7 @@ class _AuthScreenState extends State<AuthScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.ikatera;
+    final c = context.ikatara;
     final keyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 0;
     final (title, subtitle) = _titles[_tab];
     return AnnotatedRegion<SystemUiOverlayStyle>(

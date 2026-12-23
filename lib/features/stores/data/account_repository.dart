@@ -46,7 +46,7 @@ class StoresOverview {
 
   final List<ConnectedStore> stores;
 
-  /// Untuk autocomplete `/ikatera@…` (pencocokan tetap di backend).
+  /// Untuk autocomplete `/ikatara@…` (pencocokan tetap di backend).
   final SlashCatalog catalog;
 
   static StoresOverview fromJson(Json json) {

@@ -23,7 +23,7 @@ class OrderListCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.ikatera;
+    final c = context.ikatara;
     return CardFrame(
       data: data,
       title: '${data.statusLabel} (${data.orders.length})',
@@ -71,7 +71,7 @@ class StockListCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.ikatera;
+    final c = context.ikatara;
     final secondary = TextStyle(fontSize: 14, color: c.textSecondary);
     return CardFrame(
       data: data,
@@ -139,7 +139,7 @@ class _Value extends StatelessWidget {
         style: TextStyle(
           fontSize: 15,
           fontWeight: FontWeight.w700,
-          color: color ?? context.ikatera.textPrimary,
+          color: color ?? context.ikatara.textPrimary,
           fontFeatures: const [FontFeature.tabularFigures()],
         ),
       );
@@ -180,7 +180,7 @@ class ManualActionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.ikatera;
+    final c = context.ikatara;
     return CardFrame(
       data: data,
       title: 'Lakukan sendiri di Seller Centre',
@@ -217,7 +217,7 @@ class ActionResultCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.ikatera;
+    final c = context.ikatara;
     final (IconData icon, Color fg) = data.rejected
         ? (FLucideIcons.x, c.textSecondary)
         : data.ok

@@ -31,7 +31,7 @@ void main() {
       await tester.pumpWidget(UncontrolledProviderScope(
         container: container,
         child: MaterialApp(
-          builder: ikateraAppBuilder,
+          builder: ikataraAppBuilder,
           theme: dark ? AppTheme.dark() : AppTheme.light(),
           home: const OnboardingScreen(),
         ),

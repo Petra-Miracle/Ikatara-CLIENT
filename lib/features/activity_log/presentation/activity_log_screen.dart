@@ -44,7 +44,7 @@ class ActivityLogScreen extends ConsumerWidget {
                       materialTapTargetSize: MaterialTapTargetSize.padded,
                       // Ikon sama dengan ikon keputusan di kartu; centang bawaan
                       // dihilangkan supaya tidak ada dua ikon.
-                      avatar: Icon(_filterIcon(f), size: 16, color: context.ikatera.textSecondary),
+                      avatar: Icon(_filterIcon(f), size: 16, color: context.ikatara.textSecondary),
                       showCheckmark: false,
                       label: Text(f.label, style: const TextStyle(fontSize: 14)),
                       selected: f == selected,
@@ -60,7 +60,7 @@ class ActivityLogScreen extends ConsumerWidget {
               AsyncData(:final value) when value.items.isEmpty => const EmptyState(
                   icon: FLucideIcons.history,
                   title: 'Belum ada aktivitas',
-                  subtitle: 'Aksi Ikatera tercatat di sini.',
+                  subtitle: 'Aksi Ikatara tercatat di sini.',
                 ),
               AsyncData(:final value) => Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -160,21 +160,21 @@ class _DayHeader extends StatelessWidget {
           header: true,
           child: Text(
             label,
-            style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: context.ikatera.textSecondary),
+            style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: context.ikatara.textSecondary),
           ),
         ),
       );
 }
 
 /// Ikon, warna, dan label per keputusan.
-(IconData, Color, String) decisionStyle(ActivityDecision d, IkateraColors c, {required bool byAgent}) => switch (d) {
+(IconData, Color, String) decisionStyle(ActivityDecision d, IkataraColors c, {required bool byAgent}) => switch (d) {
       ActivityDecision.autoByRule => (FLucideIcons.circleCheckBig, c.riskLow, 'Otomatis sesuai aturanmu'),
       ActivityDecision.approvedBySeller => (FLucideIcons.thumbsUp, c.primary, 'Kamu setujui'),
       ActivityDecision.rejectedBySeller => (FLucideIcons.circleX, c.textSecondary, 'Kamu tolak'),
       ActivityDecision.blockedByRule => (FLucideIcons.shieldAlert, c.riskHigh, 'Ditolak aturan toko'),
-      ActivityDecision.notRequired => (FLucideIcons.bot, c.secondary, 'Dikerjakan Ikatera'),
+      ActivityDecision.notRequired => (FLucideIcons.bot, c.secondary, 'Dikerjakan Ikatara'),
       ActivityDecision.none => byAgent
-          ? (FLucideIcons.bot, c.secondary, 'Dikerjakan Ikatera')
+          ? (FLucideIcons.bot, c.secondary, 'Dikerjakan Ikatara')
           : (FLucideIcons.user, c.textSecondary, 'Kamu'),
     };
 
@@ -188,7 +188,7 @@ class _ActivityTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.ikatera;
+    final c = context.ikatara;
     final (icon, color, label) = decisionStyle(item.decision, c, byAgent: item.byAgent);
     final local = item.createdAt.toLocal();
     String two(int v) => v.toString().padLeft(2, '0');

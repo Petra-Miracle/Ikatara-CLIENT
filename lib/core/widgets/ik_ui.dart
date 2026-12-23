@@ -3,9 +3,9 @@ import 'package:forui/forui.dart';
 
 import '../../app/theme.dart';
 
-/// Komponen dasar Ikatera di atas Forui (AGENTS.md §11: UI kit utama Forui).
+/// Komponen dasar Ikatara di atas Forui (AGENTS.md §11: UI kit utama Forui).
 /// Semua layar memakai pembungkus ini, bukan widget Forui mentah, supaya
-/// aturan Ikatera berlaku di satu tempat:
+/// aturan Ikatara berlaku di satu tempat:
 /// * target sentuh ≥48dp (tombol Forui varian touch hanya 44dp),
 /// * teks ≥14sp, warna dari token tema,
 /// * badge selalu ikon + label (tidak hanya warna).
@@ -80,7 +80,7 @@ class IkBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.ikatera;
+    final c = context.ikatara;
     return Semantics(
       label: semantics ?? label,
       excludeSemantics: true,
@@ -113,7 +113,7 @@ class IkBadge extends StatelessWidget {
   }
 }
 
-/// Kartu berbasis [FCard] dengan padding Ikatera. [borderColor] dipakai untuk
+/// Kartu berbasis [FCard] dengan padding Ikatara. [borderColor] dipakai untuk
 /// kartu bertema risiko (garis tepi 1,5). Kartu biasa diberi bayangan halus
 /// (`cardShadow`) supaya terpisah dari latar tanpa garis tepi yang tebal.
 class IkCard extends StatelessWidget {
@@ -125,7 +125,7 @@ class IkCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.ikatera;
+    final c = context.ikatara;
     return FCard(
       style: .delta(
         decoration: .value(
@@ -154,7 +154,7 @@ class IkIconTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.ikatera;
+    final c = context.ikatara;
     final fg = color ?? c.primary;
     return ExcludeSemantics(
       child: Container(
@@ -193,7 +193,7 @@ class IkProgress extends StatelessWidget {
 }
 
 /// Notifikasi singkat (toast Forui). Butuh `FToaster` di atasnya, yang
-/// dipasang oleh `ikateraAppBuilder`.
+/// dipasang oleh `ikataraAppBuilder`.
 void showIkToast(BuildContext context, String message, {bool error = false}) {
   showFToast(
     context: context,
@@ -225,7 +225,7 @@ class IkDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.ikatera;
+    final c = context.ikatara;
     return FDialog(
       animation: animation,
       semanticsLabel: title,
@@ -287,7 +287,7 @@ Future<T?> showIkSheet<T>({required BuildContext context, required WidgetBuilder
   context: context,
   side: .btt,
   builder: (context) {
-    final c = context.ikatera;
+    final c = context.ikatara;
     return DecoratedBox(
       decoration: BoxDecoration(
         color: c.surface,

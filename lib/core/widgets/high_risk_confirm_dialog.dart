@@ -12,7 +12,7 @@ Future<bool> showHighRiskConfirmDialog(
   required String title,
   required String impact,
 }) async {
-  final c = context.ikatera;
+  final c = context.ikatara;
   final result = await showIkDialog<bool>(
     context: context,
     barrierDismissible: false,
@@ -21,7 +21,7 @@ Future<bool> showHighRiskConfirmDialog(
     title: 'Yakin lanjut?',
     body: Builder(
       builder: (context) {
-        final c = context.ikatera;
+        final c = context.ikatara;
         return Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,

@@ -14,7 +14,7 @@ class OrderAlertCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.ikatera;
+    final c = context.ikatara;
     return Semantics(
       liveRegion: true,
       child: Container(
@@ -58,7 +58,7 @@ class _AvailableCountDialogState extends State<_AvailableCountDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.ikatera;
+    final c = context.ikatara;
     final d = widget.data;
     final enough = _count >= d.quantity;
     return IkDialog(
@@ -122,7 +122,7 @@ class StockQuestionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.ikatera;
+    final c = context.ikatara;
     final answered = data.answer != null;
     return IkCard(
       padding: const EdgeInsets.all(16),

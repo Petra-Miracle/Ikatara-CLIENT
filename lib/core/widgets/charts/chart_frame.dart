@@ -10,29 +10,29 @@ import '../ik_ui.dart';
 /// Ukuran teks minimum di grafik (AGENTS.md §11.1: ≥14sp, termasuk label grafik).
 const double chartFontSize = 14;
 
-/// Gaya bersama grafik Ikatera: grid samar, tanpa bingkai, teks memakai token teks.
+/// Gaya bersama grafik Ikatara: grid samar, tanpa bingkai, teks memakai token teks.
 class IkChartStyle {
   const IkChartStyle._();
 
-  static TextStyle axis(IkateraColors c) => TextStyle(fontSize: chartFontSize, color: c.textSecondary);
+  static TextStyle axis(IkataraColors c) => TextStyle(fontSize: chartFontSize, color: c.textSecondary);
 
-  static TextStyle label(IkateraColors c, {FontWeight weight = FontWeight.w600}) =>
+  static TextStyle label(IkataraColors c, {FontWeight weight = FontWeight.w600}) =>
       TextStyle(fontSize: chartFontSize, fontWeight: weight, color: c.textPrimary);
 
-  static FlGridData grid(IkateraColors c, {double? interval}) => FlGridData(
+  static FlGridData grid(IkataraColors c, {double? interval}) => FlGridData(
     drawVerticalLine: false,
     horizontalInterval: interval,
     getDrawingHorizontalLine: (_) => FlLine(color: c.border, strokeWidth: 1),
   );
 
-  static FlBorderData border(IkateraColors c) =>
+  static FlBorderData border(IkataraColors c) =>
       FlBorderData(show: true, border: Border(bottom: BorderSide(color: c.border)));
 
   static const tooltipPadding = EdgeInsets.symmetric(horizontal: 10, vertical: 6);
 
   static BorderRadius get tooltipRadius => BorderRadius.circular(AppRadius.s);
 
-  static BorderSide tooltipBorder(IkateraColors c) => BorderSide(color: c.border);
+  static BorderSide tooltipBorder(IkataraColors c) => BorderSide(color: c.border);
 
   /// Jarak garis bantu sumbu-y yang "bulat" (1/2/2,5/5 × 10ⁿ) supaya ±[ticks] label.
   /// Hanya untuk tampilan sumbu, bukan perhitungan data.
@@ -46,7 +46,7 @@ class IkChartStyle {
   }
 
   /// Label sumbu-y satu baris (tidak terpotong).
-  static Widget axisText(String text, IkateraColors c) =>
+  static Widget axisText(String text, IkataraColors c) =>
       Text(text, maxLines: 1, softWrap: false, overflow: TextOverflow.visible, style: axis(c));
 
   /// Langkah label sumbu-x supaya label 14sp tidak bertumpuk.
@@ -95,7 +95,7 @@ class IkChartFrame extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.ikatera;
+    final c = context.ikatara;
     if (loading) {
       return SizedBox(height: height, child: const Center(child: IkProgress(semanticsLabel: 'Memuat grafik')));
     }
@@ -174,7 +174,7 @@ class IkChartLegend extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.ikatera;
+    final c = context.ikatara;
     return Wrap(
       spacing: 16,
       runSpacing: 4,

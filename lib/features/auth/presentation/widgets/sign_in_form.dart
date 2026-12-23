@@ -78,7 +78,7 @@ class _AlternativeSignInState extends ConsumerState<AlternativeSignIn> {
   );
 }
 
-/// Teks "Baru di Ikatera? Buat akun" / "Sudah punya akun? Masuk".
+/// Teks "Baru di Ikatara? Buat akun" / "Sudah punya akun? Masuk".
 class AuthSwitchPrompt extends StatelessWidget {
   const AuthSwitchPrompt({super.key, required this.question, required this.action, required this.onTap});
 
@@ -88,7 +88,7 @@ class AuthSwitchPrompt extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.ikatera;
+    final c = context.ikatara;
     return Center(
       child: IkButton(
         variant: IkButtonVariant.ghost,
@@ -153,7 +153,7 @@ class _SignInFormState extends ConsumerState<SignInForm> {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.ikatera;
+    final c = context.ikatara;
     return Form(
       key: _form,
       child: AutofillGroup(
@@ -216,7 +216,7 @@ class _SignInFormState extends ConsumerState<SignInForm> {
             const SizedBox(height: 20),
             AlternativeSignIn(remember: _remember, onError: (m) => setState(() => _error = m)),
             const SizedBox(height: 8),
-            AuthSwitchPrompt(question: 'Baru di Ikatera? ', action: 'Buat akun', onTap: widget.onSwitchToSignUp),
+            AuthSwitchPrompt(question: 'Baru di Ikatara? ', action: 'Buat akun', onTap: widget.onSwitchToSignUp),
           ],
         ),
       ),

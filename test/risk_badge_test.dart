@@ -9,7 +9,7 @@ import 'helpers.dart';
 
 void main() {
   for (final dark in [false, true]) {
-    final c = dark ? IkateraColors.dark : IkateraColors.light;
+    final c = dark ? IkataraColors.dark : IkataraColors.light;
     final cases = {
       RiskLevel.low: ('Otomatis', 'Risiko rendah', c.riskLow),
       RiskLevel.medium: ('Perlu persetujuan', 'Risiko sedang', c.riskMedium),

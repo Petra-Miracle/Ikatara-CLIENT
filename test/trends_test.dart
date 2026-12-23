@@ -103,7 +103,7 @@ void main() {
       await container.read(sessionProvider.future);
       await tester.pumpWidget(UncontrolledProviderScope(
         container: container,
-        child: MaterialApp(builder: ikateraAppBuilder, theme: AppTheme.light(), home: const ChatScreen()),
+        child: MaterialApp(builder: ikataraAppBuilder, theme: AppTheme.light(), home: const ChatScreen()),
       ));
       await tester.pumpAndSettle();
       return fakes;

@@ -34,7 +34,7 @@ class IkSectionHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.ikatera;
+    final c = context.ikatara;
     return Padding(
       padding: const EdgeInsets.only(left: 4, bottom: 8),
       child: ConstrainedBox(
@@ -64,7 +64,7 @@ class IkGroup extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.ikatera;
+    final c = context.ikatara;
     return Container(
       width: double.infinity,
       clipBehavior: Clip.antiAlias,
@@ -114,7 +114,7 @@ class IkRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.ikatera;
+    final c = context.ikatara;
     final row = ConstrainedBox(
       constraints: const BoxConstraints(minHeight: 56),
       child: Padding(
@@ -172,7 +172,7 @@ class IkIconDot extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     width: size,
     height: size,
-    decoration: BoxDecoration(color: context.ikatera.tint(color), shape: BoxShape.circle),
+    decoration: BoxDecoration(color: context.ikatara.tint(color), shape: BoxShape.circle),
     child: Icon(icon, size: size / 2, color: color),
   );
 }
@@ -216,7 +216,7 @@ class IkMoreButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.ikatera;
+    final c = context.ikatara;
     return Semantics(
       button: true,
       expanded: open,
@@ -285,7 +285,7 @@ class IkSegmented<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.ikatera;
+    final c = context.ikatara;
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
     return Container(
       padding: const EdgeInsets.all(4),
@@ -370,7 +370,7 @@ class _IkListSkeletonState extends State<IkListSkeleton> with SingleTickerProvid
 
   @override
   Widget build(BuildContext context) {
-    final c = context.ikatera;
+    final c = context.ikatara;
     Widget bar(double widthFactor, double height) => FractionallySizedBox(
       alignment: Alignment.centerLeft,
       widthFactor: widthFactor,

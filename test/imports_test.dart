@@ -77,7 +77,7 @@ void main() {
       await container.read(sessionProvider.future);
       await tester.pumpWidget(UncontrolledProviderScope(
         container: container,
-        child: MaterialApp(builder: ikateraAppBuilder, theme: dark ? AppTheme.dark() : AppTheme.light(), home: const ImportsScreen()),
+        child: MaterialApp(builder: ikataraAppBuilder, theme: dark ? AppTheme.dark() : AppTheme.light(), home: const ImportsScreen()),
       ));
       await tester.pumpAndSettle();
       return fakes;
@@ -107,7 +107,7 @@ void main() {
         await container.read(sessionProvider.future);
         await tester.pumpWidget(UncontrolledProviderScope(
           container: container,
-          child: MaterialApp(builder: ikateraAppBuilder, theme: dark ? AppTheme.dark() : AppTheme.light(), home: const ImportsScreen()),
+          child: MaterialApp(builder: ikataraAppBuilder, theme: dark ? AppTheme.dark() : AppTheme.light(), home: const ImportsScreen()),
         ));
         await tester.pumpAndSettle();
 

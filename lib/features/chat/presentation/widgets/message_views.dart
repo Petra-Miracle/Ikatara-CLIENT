@@ -17,7 +17,7 @@ class SellerBubble extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.ikatera;
+    final c = context.ikatara;
     return Align(
       alignment: Alignment.centerRight,
       child: ConstrainedBox(
@@ -118,7 +118,7 @@ class AgentMessageView extends StatelessWidget {
             children: [
               for (final f in message.followUps)
                 ActionChip(
-                  avatar: Icon(FLucideIcons.chevronRight, size: 16, color: context.ikatera.primary),
+                  avatar: Icon(FLucideIcons.chevronRight, size: 16, color: context.ikatara.primary),
                   label: Text(f),
                   onPressed: onFollowUp == null ? null : () => onFollowUp!(f),
                 ),
@@ -138,7 +138,7 @@ class _ErrorNote extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.ikatera;
+    final c = context.ikatara;
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(AppSpacing.s),
@@ -172,7 +172,7 @@ class _ActionRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.ikatera;
+    final c = context.ikatara;
     Widget thumb(MessageFeedback value, IconData icon, String tooltip) => IconButton(
           tooltip: tooltip,
           isSelected: feedback == value,
@@ -222,7 +222,7 @@ class _AgentStatusRowState extends State<AgentStatusRow> {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.ikatera;
+    final c = context.ikatara;
     final canOpen = widget.steps.isNotEmpty;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,

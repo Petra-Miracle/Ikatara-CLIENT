@@ -75,7 +75,7 @@ Future<(ProviderContainer, FakeAuthRepository, MemorySessionStorage)> pumpAuth(W
   await container.read(sessionProvider.future);
   await tester.pumpWidget(UncontrolledProviderScope(
     container: container,
-    child: MaterialApp(builder: ikateraAppBuilder, theme: dark ? AppTheme.dark() : AppTheme.light(), home: home),
+    child: MaterialApp(builder: ikataraAppBuilder, theme: dark ? AppTheme.dark() : AppTheme.light(), home: home),
   ));
   await tester.pumpAndSettle();
   return (container, auth, storage);

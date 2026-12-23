@@ -24,7 +24,7 @@ Future<ProviderContainer> pumpSettings(WidgetTester tester, {bool dark = false, 
   await container.read(sessionProvider.future);
   await tester.pumpWidget(UncontrolledProviderScope(
     container: container,
-    child: MaterialApp(builder: ikateraAppBuilder, theme: dark ? AppTheme.dark() : AppTheme.light(), home: const SettingsScreen()),
+    child: MaterialApp(builder: ikataraAppBuilder, theme: dark ? AppTheme.dark() : AppTheme.light(), home: const SettingsScreen()),
   ));
   await tester.pumpAndSettle();
   return container;

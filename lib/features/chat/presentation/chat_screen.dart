@@ -183,7 +183,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.ikatera;
+    final c = context.ikatara;
     final state = ref.watch(chatControllerProvider);
     final offline = ref.watch(offlineProvider);
     final pendingApprovals = ref.watch(pendingApprovalCountProvider);
@@ -307,7 +307,7 @@ class WorkingStatus extends StatefulWidget {
   const WorkingStatus({super.key});
 
   static const slowAfter = Duration(seconds: 10);
-  static const workingText = 'Ikatera sedang bekerja...';
+  static const workingText = 'Ikatara sedang bekerja...';
   static const slowText = 'Masih memproses, tunggu sebentar...';
 
   @override
@@ -335,13 +335,13 @@ class _WorkingStatusState extends State<WorkingStatus> {
       AgentStatusRow(summary: _slow ? WorkingStatus.slowText : WorkingStatus.workingText, working: true);
 }
 
-/// "Ikatera" + pemilih cakupan toko berbentuk chip ("Semua toko ▾").
+/// "Ikatara" + pemilih cakupan toko berbentuk chip ("Semua toko ▾").
 class _ScopeTitle extends ConsumerWidget {
   const _ScopeTitle();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final c = context.ikatera;
+    final c = context.ikatara;
     final scope = ref.watch(storeScopeProvider);
     return Row(
       mainAxisSize: MainAxisSize.min,
@@ -350,7 +350,7 @@ class _ScopeTitle extends ConsumerWidget {
         Flexible(
           flex: 2,
           child: Text(
-            'Ikatera',
+            'Ikatara',
             maxLines: 1,
             softWrap: false,
             overflow: TextOverflow.fade,
@@ -421,7 +421,7 @@ class _Greeting extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.ikatera;
+    final c = context.ikatara;
     Widget pair(int a, int b) => IntrinsicHeight(
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -463,7 +463,7 @@ class _SuggestionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.ikatera;
+    final c = context.ikatara;
     final (icon, label, prompt, hint) = entry;
     final radius = BorderRadius.circular(AppRadius.m);
     return DecoratedBox(
@@ -510,7 +510,7 @@ class _QuickPrompts extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.ikatera;
+    final c = context.ikatara;
     return SizedBox(
       height: 56,
       child: ListView.separated(
@@ -551,7 +551,7 @@ class OfflineBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.ikatera;
+    final c = context.ikatara;
     return Semantics(
       liveRegion: true,
       child: Container(

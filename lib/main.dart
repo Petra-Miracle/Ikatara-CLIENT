@@ -9,32 +9,32 @@ import 'app/theme/forui_scope.dart';
 import 'app/theme_mode.dart';
 
 void main() {
-  runApp(const ProviderScope(child: IkateraApp()));
+  runApp(const ProviderScope(child: IkataraApp()));
 }
 
-class IkateraApp extends ConsumerWidget {
-  const IkateraApp({super.key});
+class IkataraApp extends ConsumerWidget {
+  const IkataraApp({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     // Event real-time (pesanan masuk, persetujuan) selama penjual masuk.
     ref.watch(realtimeBridgeProvider);
     return MaterialApp.router(
-      title: 'Ikatera',
+      title: 'Ikatara',
       debugShowCheckedModeBanner: false,
       // Delegate Forui sudah mencakup Material, Cupertino, dan Widgets.
       locale: const Locale('id'),
       localizationsDelegates: FLocalizations.localizationsDelegates,
       supportedLocales: FLocalizations.supportedLocales,
       // Tema Material tetap AppTheme (bukan `toApproximateMaterialTheme()`):
-      // AppTheme membawa token Ikatera, ukuran teks ≥14sp, dan target sentuh
+      // AppTheme membawa token Ikatara, ukuran teks ≥14sp, dan target sentuh
       // ≥48dp yang dipakai widget Material yang sudah ada. Warna Forui
       // dipetakan dari token yang sama, jadi keduanya tetap selaras.
       theme: AppTheme.light(),
       darkTheme: AppTheme.dark(),
       themeMode: ref.watch(themeModeProvider),
       routerConfig: ref.watch(routerProvider),
-      builder: ikateraAppBuilder,
+      builder: ikataraAppBuilder,
     );
   }
 }

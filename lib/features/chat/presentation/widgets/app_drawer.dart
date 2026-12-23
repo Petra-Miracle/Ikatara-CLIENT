@@ -66,7 +66,7 @@ class _AppDrawerState extends ConsumerState<AppDrawer> {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.ikatera;
+    final c = context.ikatara;
     final quota = ref.watch(agentQuotaProvider).value;
     final conversations = ref.watch(conversationsProvider).value ?? const [];
     final searching = _query.isNotEmpty;
@@ -84,7 +84,7 @@ class _AppDrawerState extends ConsumerState<AppDrawer> {
                   children: [
                     const AgentAvatar(size: 28),
                     const SizedBox(width: 10),
-                    Text('Ikatera', style: Theme.of(context).textTheme.titleLarge),
+                    Text('Ikatara', style: Theme.of(context).textTheme.titleLarge),
                   ],
                 ),
               ),
@@ -130,7 +130,7 @@ class _AppDrawerState extends ConsumerState<AppDrawer> {
   }
 
   Widget _section(String label) {
-    final c = context.ikatera;
+    final c = context.ikatara;
     return Padding(
       padding: const EdgeInsets.fromLTRB(AppSpacing.m, AppSpacing.l, AppSpacing.m, AppSpacing.xxs),
       child: Text(label, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: c.textSecondary)),
@@ -140,7 +140,7 @@ class _AppDrawerState extends ConsumerState<AppDrawer> {
   // Baris menu = FItem Forui (tinggi item 48dp dari tema); ikon dalam kotak
   // netral supaya daftar mudah dipindai.
   Widget _item(IconData icon, String label, String route, {int badge = 0}) {
-    final c = context.ikatera;
+    final c = context.ikatara;
     return FItem(
       selected: route == widget.current,
       prefix: IkIconTile(icon: icon, color: c.textSecondary),
@@ -161,7 +161,7 @@ class _AppDrawerState extends ConsumerState<AppDrawer> {
   }
 
   Widget _conversationItem(ConversationSummary conv, {bool showDate = false}) {
-    final c = context.ikatera;
+    final c = context.ikatara;
     final activeId = ref.watch(chatControllerProvider.select((s) => s.conversationId));
     return FItem(
       selected: _onChat && conv.id == activeId,
@@ -227,7 +227,7 @@ class _AppDrawerState extends ConsumerState<AppDrawer> {
   }
 
   Widget _bottomBar() {
-    final c = context.ikatera;
+    final c = context.ikatara;
     final pill = OutlineInputBorder(
       borderRadius: BorderRadius.circular(AppRadius.pill),
       borderSide: BorderSide(color: c.border),
@@ -305,7 +305,7 @@ class _RoundButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.ikatera;
+    final c = context.ikatara;
     final (Color bg, Color fg) = filled
         ? (c.primary, c.onPrimary)
         : selected

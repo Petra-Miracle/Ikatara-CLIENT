@@ -46,7 +46,7 @@ class _AuthTextFieldState extends State<AuthTextField> {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.ikatera;
+    final c = context.ikatara;
     OutlineInputBorder border(Color? color, [double width = 1]) => OutlineInputBorder(
       borderRadius: BorderRadius.circular(AppRadius.m),
       borderSide: color == null ? BorderSide.none : BorderSide(color: color, width: width),

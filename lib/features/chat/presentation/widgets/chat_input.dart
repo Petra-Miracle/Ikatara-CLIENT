@@ -11,7 +11,7 @@ import '../../../../core/widgets/ik_layout.dart';
 import '../../../../core/widgets/ik_ui.dart';
 
 /// Input pill mengambang: "+" · teks · mikrofon/kirim, plus autocomplete
-/// `/ikatera@...` dan teks pengingat di bawahnya.
+/// `/ikatara@...` dan teks pengingat di bawahnya.
 class ChatInput extends ConsumerStatefulWidget {
   const ChatInput({super.key, required this.onSend, required this.onPlus, this.enabled = true});
 
@@ -83,7 +83,7 @@ class _ChatInputState extends ConsumerState<ChatInput> {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.ikatera;
+    final c = context.ikatara;
     final draft = ref.watch(chatDraftProvider);
     // Sinkron bila draf diisi dari luar (mis. kartu saran).
     if (draft != _text.text) {
@@ -151,7 +151,7 @@ class _ChatInputState extends ConsumerState<ChatInput> {
                         maxLines: 4,
                         style: TextStyle(fontSize: 16, color: c.textPrimary),
                         decoration: InputDecoration(
-                          hintText: _listening ? 'Mendengarkan...' : 'Tanya Ikatera...',
+                          hintText: _listening ? 'Mendengarkan...' : 'Tanya Ikatara...',
                           filled: false,
                           border: InputBorder.none,
                           enabledBorder: InputBorder.none,
@@ -190,7 +190,7 @@ class _ChatInputState extends ConsumerState<ChatInput> {
               ),
               const SizedBox(height: 6),
               Text(
-                'Ikatera bisa keliru · aksi selalu minta izinmu',
+                'Ikatara bisa keliru · aksi selalu minta izinmu',
                 textAlign: TextAlign.center,
                 style: TextStyle(fontSize: 14, color: c.textSecondary),
               ),

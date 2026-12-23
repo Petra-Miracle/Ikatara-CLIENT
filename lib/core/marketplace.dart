@@ -30,7 +30,7 @@ enum Marketplace {
   }
 
   /// Warna titik chip (bukan logo resmi marketplace).
-  Color dotColor(IkateraColors c) => switch (this) {
+  Color dotColor(IkataraColors c) => switch (this) {
         Marketplace.shopee => c.shopee,
         Marketplace.tokopedia => c.tokopedia,
         Marketplace.tiktokShop => c.tiktokShop,

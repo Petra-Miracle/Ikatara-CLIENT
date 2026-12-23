@@ -24,7 +24,7 @@ Future<ProviderContainer> pumpRoutedAt(WidgetTester tester, Fakes fakes, {String
   final router = container.read(routerProvider);
   await tester.pumpWidget(UncontrolledProviderScope(
     container: container,
-    child: MaterialApp.router(builder: ikateraAppBuilder, theme: AppTheme.light(), routerConfig: router),
+    child: MaterialApp.router(builder: ikataraAppBuilder, theme: AppTheme.light(), routerConfig: router),
   ));
   await tester.pumpAndSettle();
   if (at != null) {

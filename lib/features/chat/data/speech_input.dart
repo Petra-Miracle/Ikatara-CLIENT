@@ -36,7 +36,7 @@ class DeviceSpeechInput implements SpeechInput {
       if (!ready) {
         _finish(await _speech.hasPermission
             ? 'HP ini belum punya pengenal suara.'
-            : 'Izinkan mikrofon untuk Ikatera di Setelan HP.');
+            : 'Izinkan mikrofon untuk Ikatara di Setelan HP.');
         return;
       }
       await _speech.listen(
@@ -64,7 +64,7 @@ String speechErrorText(String code) => switch (code) {
       'error_no_match' || 'error_speech_timeout' => 'Suara tidak terdengar. Coba lagi.',
       'error_network' || 'error_network_timeout' || 'error_server' || 'error_server_disconnected' =>
         'Butuh internet untuk mengenali suara.',
-      'error_permission' => 'Izinkan mikrofon untuk Ikatera di Setelan HP.',
+      'error_permission' => 'Izinkan mikrofon untuk Ikatara di Setelan HP.',
       'error_language_not_supported' || 'error_language_unavailable' =>
         'Bahasa Indonesia belum terpasang di pengenal suara HP.',
       _ => 'Mikrofon belum bisa dipakai. Coba lagi.',

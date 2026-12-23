@@ -28,7 +28,7 @@ class IkTrendSparkline extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.ikatera;
+    final c = context.ikatara;
     final data = lastPoints(values, maxDailyPoints);
     if (data.length < 2) return SizedBox(width: width, height: height);
     final color = marketplace?.dotColor(c) ?? c.seriesTotal;

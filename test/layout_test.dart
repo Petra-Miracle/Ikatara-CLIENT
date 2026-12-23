@@ -24,7 +24,7 @@ void _screen(WidgetTester tester, Size size, {double textScale = 1}) {
 Future<void> _pumpWidget(WidgetTester tester, Widget child, {bool reduceMotion = false}) => tester.pumpWidget(
   MaterialApp(
     theme: AppTheme.light(),
-    builder: ikateraAppBuilder,
+    builder: ikataraAppBuilder,
     home: Builder(
       builder: (context) => MediaQuery(
         data: MediaQuery.of(context).copyWith(disableAnimations: reduceMotion),
@@ -41,8 +41,8 @@ double _contrast(Color a, Color b) {
 
 void main() {
   test('sakelar mati terlihat di kartu (≥3:1), terang & gelap', () {
-    expect(_contrast(switchOffColor(lightColors), IkateraColors.light.surface), greaterThanOrEqualTo(3));
-    expect(_contrast(switchOffColor(darkColors), IkateraColors.dark.surface), greaterThanOrEqualTo(3));
+    expect(_contrast(switchOffColor(lightColors), IkataraColors.light.surface), greaterThanOrEqualTo(3));
+    expect(_contrast(switchOffColor(darkColors), IkataraColors.dark.surface), greaterThanOrEqualTo(3));
   });
 
   testWidgets('baris: nilai kanan menempel ke tepi, judul dapat sisa lebarnya', (tester) async {
@@ -99,7 +99,7 @@ void main() {
       await tester.pumpWidget(
         UncontrolledProviderScope(
           container: container,
-          child: MaterialApp.router(builder: ikateraAppBuilder, theme: AppTheme.light(), routerConfig: router),
+          child: MaterialApp.router(builder: ikataraAppBuilder, theme: AppTheme.light(), routerConfig: router),
         ),
       );
       await tester.pumpAndSettle();

@@ -82,7 +82,7 @@ class _ImportReviewScreenState extends ConsumerState<ImportReviewScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.ikatera;
+    final c = context.ikatara;
     final p = widget.preview;
     final missing = _missing;
     final fieldRows = [
@@ -206,7 +206,7 @@ class _StepTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.ikatera;
+    final c = context.ikatara;
     return Semantics(
       header: true,
       label: 'Langkah $number: $title',
@@ -239,7 +239,7 @@ class _FieldRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.ikatera;
+    final c = context.ikatara;
     final optional = !field.required && field.key != 'unitPrice' && field.key != 'total';
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 6),
@@ -278,7 +278,7 @@ class _Notice extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.ikatera;
+    final c = context.ikatara;
     return Container(
       width: double.infinity,
       margin: const EdgeInsets.symmetric(vertical: 4),
@@ -305,7 +305,7 @@ class ImportResultDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.ikatera;
+    final c = context.ikatara;
     final r = result;
     final lines = <String>[
       if (r.ordersAlreadyImported > 0) '${r.ordersAlreadyImported} pesanan sudah ada, dilewati.',

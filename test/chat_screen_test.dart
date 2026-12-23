@@ -24,7 +24,7 @@ void main() {
     await container.read(sessionProvider.future);
     await tester.pumpWidget(UncontrolledProviderScope(
       container: container,
-      child: MaterialApp(builder: ikateraAppBuilder, theme: dark ? AppTheme.dark() : AppTheme.light(), home: const ChatScreen()),
+      child: MaterialApp(builder: ikataraAppBuilder, theme: dark ? AppTheme.dark() : AppTheme.light(), home: const ChatScreen()),
     ));
     await tester.pump();
     return (container, fakes);
@@ -38,8 +38,8 @@ void main() {
     for (final s in ['Omzet bulan ini', 'Pesanan baru', 'Produk terlaris', 'Lagi tren apa?']) {
       expect(find.text(s), findsOneWidget);
     }
-    expect(find.text('Tanya Ikatera...'), findsOneWidget);
-    expect(find.text('Ikatera bisa keliru · aksi selalu minta izinmu'), findsOneWidget);
+    expect(find.text('Tanya Ikatara...'), findsOneWidget);
+    expect(find.text('Ikatara bisa keliru · aksi selalu minta izinmu'), findsOneWidget);
     expect(find.text('MR'), findsOneWidget);
     expect(find.byType(NavigationBar), findsNothing);
     expect(find.byType(BottomNavigationBar), findsNothing);
@@ -208,22 +208,22 @@ void main() {
       agentCard('choice', {
         'question': 'Toko yang mana?',
         'options': [
-          {'label': 'TenunMamaRia', 'command': '/ikatera@shopee/TenunMamaRia'},
+          {'label': 'TenunMamaRia', 'command': '/ikatara@shopee/TenunMamaRia'},
         ],
       }),
     ]));
-    await container.read(chatControllerProvider.notifier).send('/ikatera@shopee/tenun');
+    await container.read(chatControllerProvider.notifier).send('/ikatara@shopee/tenun');
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(IkButton, 'TenunMamaRia'));
     await tester.pumpAndSettle();
-    expect(fakes.chat.sent.last, '/ikatera@shopee/TenunMamaRia');
+    expect(fakes.chat.sent.last, '/ikatara@shopee/TenunMamaRia');
   });
 
-  testWidgets('autocomplete muncul saat mengetik /ikatera@', (tester) async {
+  testWidgets('autocomplete muncul saat mengetik /ikatara@', (tester) async {
     await pump(tester);
-    await tester.enterText(find.byType(TextField), '/ikatera@sho');
+    await tester.enterText(find.byType(TextField), '/ikatara@sho');
     await tester.pump();
-    expect(find.widgetWithText(ActionChip, '/ikatera@shopee'), findsOneWidget);
+    expect(find.widgetWithText(ActionChip, '/ikatara@shopee'), findsOneWidget);
   });
 
   testWidgets('teks yang diketik tetap tersimpan di provider', (tester) async {

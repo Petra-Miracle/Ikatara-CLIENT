@@ -166,7 +166,7 @@ class _ListingDraftScreenState extends ConsumerState<ListingDraftScreen> {
   }
 
   Widget _form(ListingDraft d) {
-    final c = context.ikatera;
+    final c = context.ikatara;
     final missing = _missing;
     final readOnly = !d.editable || _busy;
     final range = (d.priceMin, d.priceMax);
@@ -277,7 +277,7 @@ class _Notice extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.ikatera;
+    final c = context.ikatara;
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(12),

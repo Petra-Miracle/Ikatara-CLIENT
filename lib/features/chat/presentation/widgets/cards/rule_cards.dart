@@ -18,7 +18,7 @@ class AutoActionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.ikatera;
+    final c = context.ikatara;
     return CardFrame(
       data: data,
       trailingBadges: const [AutoByRuleBadge()],
@@ -47,7 +47,7 @@ class RuleBlockedCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.ikatera;
+    final c = context.ikatara;
     return CardFrame(
       data: data,
       borderColor: c.riskHigh,
@@ -85,7 +85,7 @@ class ListingDraftCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.ikatera;
+    final c = context.ikatara;
     final range = (data.priceMin, data.priceMax);
     return CardFrame(
       data: data,

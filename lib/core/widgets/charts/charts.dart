@@ -1,4 +1,4 @@
-/// Grafik Ikatera berbasis fl_chart. Semua angka dari backend; widget hanya
+/// Grafik Ikatara berbasis fl_chart. Semua angka dari backend; widget hanya
 /// menggambar dan memformat (AGENTS.md §9.2).
 library;
 

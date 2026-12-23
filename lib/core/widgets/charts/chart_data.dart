@@ -35,7 +35,7 @@ class IkChartSeries {
   final Marketplace? marketplace;
   final List<IkChartPoint> points;
 
-  Color color(IkateraColors c) => marketplace?.dotColor(c) ?? c.seriesTotal;
+  Color color(IkataraColors c) => marketplace?.dotColor(c) ?? c.seriesTotal;
 }
 
 /// Porsi omzet satu marketplace.

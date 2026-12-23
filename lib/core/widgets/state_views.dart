@@ -23,7 +23,7 @@ class EmptyState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.ikatera;
+    final c = context.ikatara;
     return _StateLayout(
       iconBg: c.surfaceMuted,
       iconFg: c.textSecondary,
@@ -55,7 +55,7 @@ class ErrorState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.ikatera;
+    final c = context.ikatara;
     return _StateLayout(
       iconBg: c.tint(c.riskHigh),
       iconFg: c.riskHigh,
@@ -89,7 +89,7 @@ class _StateLayout extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.ikatera;
+    final colors = context.ikatara;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 40),
       child: Column(

@@ -253,8 +253,8 @@ class DemoFixtures {
   static const choice = ChoiceCardData(
     question: 'Toko yang mana?',
     options: [
-      ChoiceOption(label: 'TenunMamaRia', command: '/ikatera@shopee/TenunMamaRia'),
-      ChoiceOption(label: 'TenunMamaRiaOutlet', command: '/ikatera@shopee/TenunMamaRiaOutlet'),
+      ChoiceOption(label: 'TenunMamaRia', command: '/ikatara@shopee/TenunMamaRia'),
+      ChoiceOption(label: 'TenunMamaRiaOutlet', command: '/ikatara@shopee/TenunMamaRiaOutlet'),
     ],
   );
 

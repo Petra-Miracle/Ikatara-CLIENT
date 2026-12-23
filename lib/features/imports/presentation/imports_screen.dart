@@ -68,7 +68,7 @@ class _ImportsScreenState extends ConsumerState<ImportsScreen> {
     if (!mounted) return;
     await showIkDialog<void>(
       context: context,
-      title: 'Format template Ikatera',
+      title: 'Format template Ikatara',
       body: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -116,7 +116,7 @@ class _ImportsScreenState extends ConsumerState<ImportsScreen> {
                       Expanded(
                         child: Text(
                           'Laporan .csv / .xlsx dari Seller Centre.',
-                          style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: context.ikatera.textPrimary),
+                          style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: context.ikatara.textPrimary),
                         ),
                       ),
                     ],
@@ -124,7 +124,7 @@ class _ImportsScreenState extends ConsumerState<ImportsScreen> {
                   const SizedBox(height: AppSpacing.s),
                   _InfoRow(
                     icon: FLucideIcons.shieldCheck,
-                    color: context.ikatera.riskLow,
+                    color: context.ikatara.riskLow,
                     text: 'Nama, alamat, dan nomor HP pembeli tidak disimpan.',
                   ),
                   const SizedBox(height: AppSpacing.m),
@@ -188,7 +188,7 @@ class _InfoRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.ikatera;
+    final c = context.ikatara;
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -210,7 +210,7 @@ class _JobTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.ikatera;
+    final c = context.ikatara;
     final start = job.periodStart;
     final end = job.periodEnd;
     return IkCard(

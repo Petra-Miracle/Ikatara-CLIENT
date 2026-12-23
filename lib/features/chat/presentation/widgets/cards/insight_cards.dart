@@ -52,7 +52,7 @@ class _TrendTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.ikatera;
+    final c = context.ikatara;
     final down = (item.growthPct ?? 1) < 0;
     final tone = down ? c.negative : c.positive;
     return CardFrame(
@@ -119,7 +119,7 @@ class ForecastCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.ikatera;
+    final c = context.ikatara;
     return CardFrame(
       data: data,
       title: data.productName,
@@ -195,7 +195,7 @@ class _StatusLine extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.ikatera;
+    final c = context.ikatara;
     final late = data.isLate;
     final color = late ? c.riskHigh : c.textSecondary;
     return Row(
@@ -252,7 +252,7 @@ class _AlertRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.ikatera;
+    final c = context.ikatara;
     final text = alertText(alert);
     final up = alert.kind == ProactiveAlertKind.salesAnomaly && (readDouble(alert.payload, 'changePct') ?? -1) > 0;
     return Semantics(
@@ -339,7 +339,7 @@ class _ProactiveAlertsCardState extends State<ProactiveAlertsCard> {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.ikatera;
+    final c = context.ikatara;
     final all = widget.data.alerts;
     final hidden = all.length - ProactiveAlertsCard.collapsedCount;
     final shown = _expanded || hidden <= 0 ? all : all.take(ProactiveAlertsCard.collapsedCount).toList();

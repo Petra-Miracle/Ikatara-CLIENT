@@ -13,7 +13,7 @@ class TopProductsCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.ikatera;
+    final c = context.ikatara;
     return CardFrame(
       data: data,
       title: 'Terlaris ${data.periodLabel}${data.scopeLabel == 'Semua marketplace' ? '' : ' · ${data.scopeLabel}'}',

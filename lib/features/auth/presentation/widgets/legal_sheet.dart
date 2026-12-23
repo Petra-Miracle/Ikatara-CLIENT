@@ -12,7 +12,7 @@ void showLegalSheet(BuildContext context, LegalDoc doc) {
     LegalDoc.terms => (
       'Syarat penggunaan',
       const [
-        'Ikatera adalah prototipe untuk lomba. Toko yang terhubung memakai mode simulasi; tidak ada koneksi ke akun Shopee, Tokopedia, atau TikTok Shop asli.',
+        'Ikatara adalah prototipe untuk lomba. Toko yang terhubung memakai mode simulasi; tidak ada koneksi ke akun Shopee, Tokopedia, atau TikTok Shop asli.',
         'Aksi ke toko (stok, harga, pesanan) selalu menunggu persetujuanmu, kecuali aksi yang kamu izinkan lewat Aturan toko.',
         'Angka dan prediksi dihitung otomatis dan bisa keliru. Selalu periksa sebelum mengambil keputusan.',
         'Jangan unggah data yang bukan milikmu atau tanpa izin pemiliknya.',
@@ -32,7 +32,7 @@ void showLegalSheet(BuildContext context, LegalDoc doc) {
     context: context,
     side: .btt,
     builder: (context) {
-      final c = context.ikatera;
+      final c = context.ikatara;
       return DecoratedBox(
         decoration: BoxDecoration(
           color: c.surface,

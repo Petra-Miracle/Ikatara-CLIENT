@@ -28,7 +28,7 @@ Future<ProviderContainer> pumpRouted(WidgetTester tester, Fakes fakes, {String? 
   final router = container.read(routerProvider);
   await tester.pumpWidget(UncontrolledProviderScope(
     container: container,
-    child: MaterialApp.router(builder: ikateraAppBuilder, theme: AppTheme.light(), routerConfig: router),
+    child: MaterialApp.router(builder: ikataraAppBuilder, theme: AppTheme.light(), routerConfig: router),
   ));
   await tester.pumpAndSettle();
   if (at != null) {
@@ -101,7 +101,7 @@ void main() {
     await pumpRouted(tester, fakes);
     await tester.tap(find.byTooltip('Bicara'));
     await tester.pump();
-    fakes.speech.finish!('Izinkan mikrofon untuk Ikatera di Setelan HP.');
+    fakes.speech.finish!('Izinkan mikrofon untuk Ikatara di Setelan HP.');
     await tester.pump(const Duration(milliseconds: 500));
     expect(find.textContaining('Izinkan mikrofon'), findsOneWidget);
     expect(find.byTooltip('Bicara'), findsOneWidget);

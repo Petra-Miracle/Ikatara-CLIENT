@@ -67,7 +67,7 @@ class _SignUpFormState extends ConsumerState<SignUpForm> {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.ikatera;
+    final c = context.ikatara;
     const gap = SizedBox(height: 12);
     return Form(
       key: _form,

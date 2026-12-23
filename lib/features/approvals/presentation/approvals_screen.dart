@@ -132,7 +132,7 @@ class _QueueHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.ikatera;
+    final c = context.ikatara;
     return Semantics(
       header: true,
       label: '$count usulan menunggu keputusanmu',

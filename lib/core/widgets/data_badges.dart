@@ -37,7 +37,7 @@ class SimulationBadge extends StatelessWidget {
   Widget build(BuildContext context) => _SmallBadge(
         icon: FLucideIcons.flaskConical,
         label: 'Mode simulasi',
-        fg: context.ikatera.textSecondary,
+        fg: context.ikatara.textSecondary,
         semantics: 'Mode simulasi: data contoh, bukan dari toko asli',
       );
 }
@@ -52,7 +52,7 @@ class ImportedDataBadge extends StatelessWidget {
   Widget build(BuildContext context) => _SmallBadge(
         icon: FLucideIcons.fileSpreadsheet,
         label: 'Data impor · ${formatShortDate(uploadedAt)}',
-        fg: context.ikatera.accentText,
+        fg: context.ikatara.accentText,
       );
 }
 
@@ -64,7 +64,7 @@ class AiContentBadge extends StatelessWidget {
   Widget build(BuildContext context) => _SmallBadge(
         icon: FLucideIcons.bot,
         label: 'Dibuat dengan bantuan AI',
-        fg: context.ikatera.secondary,
+        fg: context.ikatara.secondary,
       );
 }
 
@@ -76,7 +76,7 @@ class AutoByRuleBadge extends StatelessWidget {
   Widget build(BuildContext context) => _SmallBadge(
         icon: FLucideIcons.circleCheckBig,
         label: 'Otomatis sesuai aturanmu',
-        fg: context.ikatera.riskLow,
+        fg: context.ikatara.riskLow,
       );
 }
 
@@ -88,6 +88,6 @@ class EstimateBadge extends StatelessWidget {
   Widget build(BuildContext context) => _SmallBadge(
         icon: FLucideIcons.hourglass,
         label: 'Perkiraan',
-        fg: context.ikatera.riskMedium,
+        fg: context.ikatara.riskMedium,
       );
 }

@@ -51,7 +51,7 @@ class ListingDraftsScreen extends ConsumerWidget {
                         IkRow(
                           title: d.title,
                           subtitle: Text([d.category, if (d.price != null) formatRupiah(d.price!)].join(' · ')),
-                          trailing: Icon(FLucideIcons.chevronRight, size: 18, color: context.ikatera.textSecondary),
+                          trailing: Icon(FLucideIcons.chevronRight, size: 18, color: context.ikatara.textSecondary),
                           onTap: () => _open(context, ref, d),
                         ),
                     ],

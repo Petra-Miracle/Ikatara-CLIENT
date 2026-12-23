@@ -36,7 +36,7 @@ class IkSalesBarChart extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.ikatera;
+    final c = context.ikatara;
     final data = _series;
     final count = data.isEmpty ? 0 : data.first.points.length;
     final isEmpty = count == 0 || data.every((s) => s.points.every((p) => p.value == 0));
