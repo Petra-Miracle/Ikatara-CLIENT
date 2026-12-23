@@ -63,21 +63,33 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (_, state) => ForgotPasswordScreen(initialEmail: state.extra is String ? state.extra! as String : ''),
       ),
       GoRoute(path: AppRoutes.onboarding, builder: (_, _) => const OnboardingScreen()),
-      GoRoute(path: AppRoutes.chat, builder: (_, _) => const ChatScreen()),
-      GoRoute(path: AppRoutes.dashboard, builder: (_, _) => const DashboardScreen()),
-      GoRoute(path: AppRoutes.approvals, builder: (_, _) => const ApprovalsScreen()),
-      GoRoute(path: AppRoutes.production, builder: (_, _) => const ProductionScreen()),
-      GoRoute(path: AppRoutes.storeRules, builder: (_, _) => const StoreRulesScreen()),
-      GoRoute(path: AppRoutes.activityLog, builder: (_, _) => const ActivityLogScreen()),
-      GoRoute(path: AppRoutes.stores, builder: (_, _) => const StoresScreen()),
-      GoRoute(path: AppRoutes.listingDrafts, builder: (_, _) => const ListingDraftsScreen()),
-      GoRoute(path: AppRoutes.imports, builder: (_, _) => const ImportsScreen()),
-      GoRoute(path: AppRoutes.settings, builder: (_, _) => const SettingsScreen()),
-      GoRoute(path: AppRoutes.help, builder: (_, _) => const HelpScreen()),
-      if (kDebugMode) GoRoute(path: AppRoutes.cardGallery, builder: (_, _) => const CardGalleryScreen()),
+      // Layar menu = anak rute chat. go() ke salah satunya selalu membangun
+      // tumpukan chat → layar menu, jadi tombol kembali Android kembali ke chat
+      // dan berpindah menu lewat ☰ tidak menumpuk riwayat.
+      GoRoute(
+        path: AppRoutes.chat,
+        builder: (_, _) => const ChatScreen(),
+        routes: [
+          _menuRoute(AppRoutes.dashboard, const DashboardScreen()),
+          _menuRoute(AppRoutes.approvals, const ApprovalsScreen()),
+          _menuRoute(AppRoutes.production, const ProductionScreen()),
+          _menuRoute(AppRoutes.storeRules, const StoreRulesScreen()),
+          _menuRoute(AppRoutes.activityLog, const ActivityLogScreen()),
+          _menuRoute(AppRoutes.stores, const StoresScreen()),
+          _menuRoute(AppRoutes.listingDrafts, const ListingDraftsScreen()),
+          _menuRoute(AppRoutes.imports, const ImportsScreen()),
+          _menuRoute(AppRoutes.settings, const SettingsScreen()),
+          _menuRoute(AppRoutes.help, const HelpScreen()),
+          if (kDebugMode) _menuRoute(AppRoutes.cardGallery, const CardGalleryScreen()),
+        ],
+      ),
     ],
   );
 });
+
+/// Rute anak dari `/`: path tanpa garis miring awal (AppRoutes tetap path penuh).
+GoRoute _menuRoute(String fullPath, Widget screen) =>
+    GoRoute(path: fullPath.substring(1), builder: (_, _) => screen);
 
 class _SplashScreen extends StatelessWidget {
   const _SplashScreen();

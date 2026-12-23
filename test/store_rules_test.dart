@@ -38,9 +38,9 @@ void main() {
     for (final l in AutonomyLevel.values) {
       expect(find.text(l.label), findsOneWidget);
     }
-    expect(find.textContaining('selalu konfirmasi ganda'), findsOneWidget);
+    expect(find.textContaining('selalu minta persetujuan + konfirmasi ganda'), findsOneWidget);
     expect(find.text('Harga tenun minimal Rp200.000'), findsOneWidget);
-    expect(find.text('Usulan Ikatera'), findsOneWidget);
+    expect(find.text('Usulan agen · aktifkan untuk menyetujui'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -55,7 +55,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(fakes.rules.calls, ['autonomy:BALANCED']);
     expect(container.read(storeRulesProvider).value!.autonomy, AutonomyLevel.balanced);
-    expect(find.text('Sekarang: Seimbang'), findsOneWidget);
+    expect(find.text('Tingkat otonomi: Seimbang'), findsOneWidget);
   });
 
   testWidgets('server menolak → pilihan dikembalikan + pesan', (tester) async {
@@ -74,14 +74,31 @@ void main() {
     expect(fakes.rules.calls, ['active:r-auto:true']);
     final rule = container.read(storeRulesProvider).value!.rules.firstWhere((r) => r.id == 'r-auto');
     expect(rule.inEffect, isTrue);
-    expect(find.text('Usulan Ikatera'), findsNothing);
+    expect(find.text('Usulan agen · aktifkan untuk menyetujui'), findsNothing);
   });
+
+  for (final dark in [false, true]) {
+    testWidgets('sheet jenis aturan: 5 pilihan berikon tanpa error di 360dp (${dark ? 'gelap' : 'terang'})', (tester) async {
+      await pump(tester, dark: dark);
+      await tester.tap(find.text('Tambah'));
+      await tester.pumpAndSettle();
+      expect(find.text('Pilih jenis aturan'), findsOneWidget);
+      for (final t in RuleType.values) {
+        expect(find.widgetWithText(FTile, t.label), findsOneWidget);
+        expect(
+          find.descendant(of: find.widgetWithText(FTile, t.label), matching: find.byType(IkIconTile)),
+          findsOneWidget,
+        );
+      }
+      expect(tester.takeException(), isNull);
+    });
+  }
 
   testWidgets('tambah harga minimum: Simpan nonaktif sampai harga diisi', (tester) async {
     final (_, fakes) = await pump(tester);
     await tester.tap(find.text('Tambah'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Harga minimum'));
+    await tester.tap(find.widgetWithText(FTile, 'Harga minimum'));
     await tester.pumpAndSettle();
 
     final save = find.widgetWithText(IkButton, 'Simpan');
@@ -92,7 +109,7 @@ void main() {
     await tester.tap(save);
     await tester.pumpAndSettle();
     expect(fakes.rules.calls, ['create:MIN_PRICE:{minPrice: 80000, category: Kopi}']);
-    expect(find.text('Aturan aktif.'), findsOneWidget);
+    expect(find.text('Aturan disimpan dan langsung berlaku.'), findsOneWidget);
   });
 
   testWidgets('hapus aturan perlu konfirmasi', (tester) async {

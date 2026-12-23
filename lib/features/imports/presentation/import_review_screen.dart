@@ -98,28 +98,45 @@ class _ImportReviewScreenState extends ConsumerState<ImportReviewScreen> {
     return Scaffold(
       appBar: AppBar(title: const Text('Periksa laporan')),
       body: ListView(
-        padding: ikPagePadding(context),
+        padding: ikPagePadding(context, top: AppSpacing.xs, bottom: AppSpacing.xxl),
         children: [
-          Text(p.fileName, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: c.textPrimary)),
-          Text('${p.rowCount} baris', style: TextStyle(fontSize: 14, color: c.textSecondary)),
-          const SizedBox(height: 24),
-          const IkSectionHeader('Dari toko mana?'),
+          IkCard(
+            child: Row(
+              children: [
+                const IkIconTile(icon: FLucideIcons.fileSpreadsheet, size: 40),
+                const SizedBox(width: AppSpacing.s),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(p.fileName, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: c.textPrimary)),
+                      Text('${p.rowCount} baris data', style: TextStyle(fontSize: 14, color: c.textSecondary)),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: AppSpacing.xl),
+          const _StepTitle(number: 1, title: 'Laporan ini dari toko mana?'),
+          const SizedBox(height: AppSpacing.s),
           Wrap(
-            spacing: 8,
-            runSpacing: 8,
+            spacing: AppSpacing.xs,
+            runSpacing: AppSpacing.xs,
             children: [
               for (final m in Marketplace.values)
                 ChoiceChip(
                   materialTapTargetSize: MaterialTapTargetSize.padded,
                   avatar: Container(width: 10, height: 10, decoration: BoxDecoration(color: m.dotColor(c), shape: BoxShape.circle)),
-                  label: Text(m.label, style: const TextStyle(fontSize: 14)),
+                  // Titik warna sudah jadi penanda; centang bawaan tidak perlu.
                   showCheckmark: false,
+                  label: Text(m.label, style: const TextStyle(fontSize: 14)),
                   selected: _marketplace == m,
                   onSelected: (_) => setState(() => _marketplace = m),
                 ),
             ],
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: AppSpacing.s),
           FTextField(
             control: .managed(controller: _storeName),
             maxLength: 60,
@@ -127,7 +144,15 @@ class _ImportReviewScreenState extends ConsumerState<ImportReviewScreen> {
             label: const Text('Nama toko'),
             hint: 'mis. Tenun Mama Ria',
           ),
-          const SizedBox(height: 24),
+          const SizedBox(height: AppSpacing.xl),
+          const _StepTitle(number: 2, title: 'Cocokkan kolom'),
+          const SizedBox(height: AppSpacing.xxs),
+          Padding(
+            // Sejajar dengan judul langkah (setelah lingkaran nomor).
+            padding: const EdgeInsets.only(left: _StepTitle.indent),
+            child: Text('Contoh dari baris pertama.', style: TextStyle(fontSize: 14, color: c.textSecondary)),
+          ),
+          const SizedBox(height: AppSpacing.xs),
           if (missing.isNotEmpty)
             _Notice(
               color: c.riskMedium,
@@ -142,7 +167,7 @@ class _ImportReviewScreenState extends ConsumerState<ImportReviewScreen> {
             ...fieldRows,
           ],
           if (p.personalColumns.isNotEmpty) ...[
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpacing.xs),
             _Notice(
               color: c.riskLow,
               icon: FLucideIcons.shieldCheck,
@@ -150,10 +175,10 @@ class _ImportReviewScreenState extends ConsumerState<ImportReviewScreen> {
             ),
           ],
           if (_error case final error?) ...[
-            const SizedBox(height: 8),
+            const SizedBox(height: AppSpacing.xs),
             _Notice(color: c.riskHigh, icon: FLucideIcons.circleX, text: error),
           ],
-          const SizedBox(height: 16),
+          const SizedBox(height: AppSpacing.m),
           SizedBox(
             width: double.infinity,
             child: IkButton(
@@ -161,6 +186,42 @@ class _ImportReviewScreenState extends ConsumerState<ImportReviewScreen> {
               child: Text(_submitting ? 'Mengimpor...' : 'Impor ${p.rowCount} baris'),
             ),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Judul langkah bernomor: nomor dalam lingkaran bertint + judul.
+class _StepTitle extends StatelessWidget {
+  const _StepTitle({required this.number, required this.title});
+
+  final int number;
+  final String title;
+
+  static const double _size = 28;
+
+  /// Lebar lingkaran + jarak: dipakai teks keterangan di bawah judul.
+  static const double indent = _size + AppSpacing.s;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.ikatera;
+    return Semantics(
+      header: true,
+      label: 'Langkah $number: $title',
+      excludeSemantics: true,
+      child: Row(
+        children: [
+          Container(
+            width: _size,
+            height: _size,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(color: c.tint(c.primary), shape: BoxShape.circle),
+            child: Text('$number', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: c.primary)),
+          ),
+          const SizedBox(width: AppSpacing.s),
+          Expanded(child: Text(title, style: Theme.of(context).textTheme.titleMedium)),
         ],
       ),
     );
@@ -250,9 +311,13 @@ class ImportResultDialog extends StatelessWidget {
       if (r.ordersAlreadyImported > 0) '${r.ordersAlreadyImported} pesanan sudah ada, dilewati.',
       if (r.rowsSkipped > 0 && r.errors.isNotEmpty) '${r.rowsSkipped} baris dilewati, misalnya:',
     ];
+    final imported = r.ordersImported > 0;
     return IkDialog(
       animation: animation,
-      title: r.ordersImported > 0 ? 'Laporan masuk' : 'Tidak ada data baru',
+      // Ikon + judul (tidak hanya warna).
+      icon: imported ? FLucideIcons.circleCheckBig : FLucideIcons.info,
+      iconColor: imported ? c.riskLow : c.textSecondary,
+      title: imported ? 'Laporan masuk' : 'Tidak ada data baru',
       body: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,

@@ -182,18 +182,21 @@ class _SignInFormState extends ConsumerState<SignInForm> {
               onSubmitted: (_) => _submit(),
             ),
             const SizedBox(height: 4),
-            Row(
+            // Wrap (bukan Row): bila teks diperbesar dan tidak muat satu baris,
+            // "Lupa kata sandi?" turun ke baris berikutnya, tidak meluap.
+            Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
               children: [
-                Expanded(
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(minHeight: IkButton.minHeight),
-                    child: Align(
-                      alignment: AlignmentDirectional.centerStart,
-                      child: FCheckbox(
-                        value: _remember,
-                        onChange: (v) => setState(() => _remember = v),
-                        label: Text('Ingat saya', style: TextStyle(fontSize: 15, color: c.textPrimary)),
-                      ),
+                ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: IkButton.minHeight),
+                  child: Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    widthFactor: 1,
+                    child: FCheckbox(
+                      value: _remember,
+                      onChange: (v) => setState(() => _remember = v),
+                      label: Text('Ingat saya', style: TextStyle(fontSize: 15, color: c.textPrimary)),
                     ),
                   ),
                 ),

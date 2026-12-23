@@ -97,7 +97,7 @@ void main() {
 
     testWidgets('agen menyapa dengan peringatan; ketuk → kirim kalimat aksi + tandai ditindaklanjuti', (tester) async {
       final (container, fakes) = await pump(tester, alerts: [lowStockAlert, anomalyAlert]);
-      expect(find.text('Perlu dicek'), findsOneWidget);
+      expect(find.text('Ada yang perlu kamu cek:'), findsOneWidget);
       expect(find.text(lowStockAlert.title), findsOneWidget);
 
       await tester.tap(find.text(lowStockAlert.title));
@@ -114,13 +114,13 @@ void main() {
       await tester.tap(find.text('Bisukan 24 jam'));
       await tester.pumpAndSettle();
       expect(fakes.alerts.calls, ['mute:SALES_ANOMALY']);
-      expect(find.text('Perlu dicek'), findsNothing);
+      expect(find.text('Ada yang perlu kamu cek:'), findsNothing);
       expect(find.text('Dibisukan 24 jam.'), findsOneWidget);
     });
 
     testWidgets('event alert.created menambah peringatan tanpa duplikat', (tester) async {
       final (container, _) = await pump(tester);
-      expect(find.text('Perlu dicek'), findsNothing);
+      expect(find.text('Ada yang perlu kamu cek:'), findsNothing);
       container.read(alertsProvider.notifier)
         ..addFromEvent(lowStockAlert)
         ..addFromEvent(lowStockAlert);
@@ -197,7 +197,7 @@ void main() {
   });
 
   group('layar rencana produksi', () {
-    Future<Fakes> pump(WidgetTester tester, List<ProductionPlan> plans) async {
+    Future<Fakes> pump(WidgetTester tester, List<ProductionPlan> plans, {bool dark = false}) async {
       tester.view.physicalSize = const Size(360 * 3, 900 * 3);
       tester.view.devicePixelRatio = 3;
       addTearDown(tester.view.reset);
@@ -208,7 +208,11 @@ void main() {
       await container.read(sessionProvider.future);
       await tester.pumpWidget(UncontrolledProviderScope(
         container: container,
-        child: MaterialApp(builder: ikateraAppBuilder, theme: AppTheme.light(), home: const ProductionScreen()),
+        child: MaterialApp(
+          builder: ikateraAppBuilder,
+          theme: dark ? AppTheme.dark() : AppTheme.light(),
+          home: const ProductionScreen(),
+        ),
       ));
       await tester.pumpAndSettle();
       return fakes;
@@ -227,16 +231,15 @@ void main() {
 
     testWidgets('kosong → arahan', (tester) async {
       await pump(tester, const []);
-      expect(find.text('Belum ada rencana'), findsOneWidget);
+      expect(find.text('Belum ada rencana produksi'), findsOneWidget);
     });
 
     testWidgets('terlambat ditandai; Mulai buat → Sedang dibuat; Tandai selesai → hilang', (tester) async {
       final fakes = await pump(tester, [latePlan]);
       expect(find.text('12 × Selendang Tenun Sumba'), findsOneWidget);
-      expect(find.text('8 Des'), findsOneWidget);
-      expect(find.text('Terlambat'), findsOneWidget);
-      expect(find.text('29 Des'), findsOneWidget);
-      expect(find.textContaining('Dasar: rata-rata 14 hari'), findsOneWidget);
+      expect(find.text('Terlambat · mulai 8 Des'), findsOneWidget);
+      expect(find.text('Perkiraan siap 29 Des'), findsOneWidget);
+      expect(find.textContaining('Perkiraan berdasarkan rata-rata 14 hari'), findsOneWidget);
 
       await tester.tap(find.text('Mulai buat'));
       await tester.pumpAndSettle();
@@ -244,11 +247,35 @@ void main() {
       expect(find.text('Sedang dibuat'), findsOneWidget);
       expect(find.textContaining('Terlambat'), findsNothing);
 
-      await tester.tap(find.text('Selesai'));
+      await tester.tap(find.text('Tandai selesai'));
       await tester.pumpAndSettle();
-      expect(find.text('Belum ada rencana'), findsOneWidget);
+      expect(find.text('Belum ada rencana produksi'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
+
+    for (final dark in [false, true]) {
+      testWidgets('nama produk panjang + sedang dibuat tidak meluap di 360dp (${dark ? 'gelap' : 'terang'})', (tester) async {
+        const longName = 'Selendang Tenun Ikat Sumba Timur Motif Kuda dan Burung Warna Alam Premium';
+        await pump(tester, [
+          ProductionPlan(
+            id: 'plan2',
+            productName: longName,
+            quantity: 120,
+            startBy: DateTime(2026, 12, 20),
+            readyAt: DateTime(2027, 1, 10),
+            status: PlanStatus.inProgress,
+            basis: 'berdasarkan rata-rata 14 hari terakhir (4 terjual)',
+          ),
+        ], dark: dark);
+        expect(find.text('120 × $longName'), findsOneWidget);
+        expect(find.text('Sedang dibuat'), findsOneWidget);
+        expect(find.text('Mulai dibuat · target 20 Des'), findsOneWidget);
+        expect(find.text('Perkiraan siap 10 Jan'), findsOneWidget);
+        expect(find.text('Tandai selesai'), findsOneWidget);
+        expect(find.textContaining('Terlambat'), findsNothing);
+        expect(tester.takeException(), isNull);
+      });
+    }
 
     testWidgets('mode gelap tanpa error', (tester) async {
       tester.view.physicalSize = const Size(360 * 3, 900 * 3);

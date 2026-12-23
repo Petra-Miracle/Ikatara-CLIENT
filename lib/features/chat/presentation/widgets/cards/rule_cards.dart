@@ -58,8 +58,11 @@ class RuleBlockedCard extends StatelessWidget {
             children: [
               Icon(FLucideIcons.ban, size: 18, color: c.riskHigh),
               const SizedBox(width: 8),
-              Expanded(
-                child: Text('Tidak saya jalankan', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: c.riskHigh)),
+              Flexible(
+                child: Text(
+                  'Tidak saya jalankan',
+                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: c.riskHigh),
+                ),
               ),
             ],
           ),

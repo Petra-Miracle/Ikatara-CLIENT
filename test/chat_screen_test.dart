@@ -236,7 +236,7 @@ void main() {
     final (container, _) = await pump(tester);
     container.read(offlineProvider.notifier).set(true);
     await tester.pump();
-    expect(find.text('Sedang offline'), findsOneWidget);
+    expect(find.textContaining('Sedang offline'), findsOneWidget);
   });
 
   testWidgets('keluar → percakapan dikosongkan', (tester) async {

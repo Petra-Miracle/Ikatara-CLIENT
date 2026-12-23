@@ -6,10 +6,11 @@ import 'package:forui/assets.dart';
 import '../../../app/routes.dart';
 import '../../../app/theme.dart';
 import '../../../core/widgets/data_badges.dart';
-import '../../../core/widgets/ik_layout.dart';
+import '../../../core/widgets/agent_avatar.dart';
 import '../../auth/application/session_controller.dart';
 import '../data/account_repository.dart';
 import '../../../core/widgets/ik_ui.dart';
+import 'widgets/store_name_row.dart';
 
 /// "Hubungkan toko" untuk akun baru: menunjukkan 3 toko simulasi yang sudah
 /// dibuatkan + pilihan unggah laporan toko asli. Jujur soal mode simulasi.
@@ -31,29 +32,33 @@ class OnboardingScreen extends ConsumerWidget {
       child: Scaffold(
         body: SafeArea(
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(20, 24, 20, 24),
+            padding: const EdgeInsets.fromLTRB(AppSpacing.l, AppSpacing.xl, AppSpacing.l, AppSpacing.xl),
             children: [
+              const Align(alignment: Alignment.centerLeft, child: AgentAvatar(size: 48)),
+              const SizedBox(height: AppSpacing.m),
               Text(
                 'Halo, ${user?.name ?? 'Penjual'}!',
                 style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700),
               ),
-              const SizedBox(height: 4),
-              Text('Tokomu sudah siap.', style: TextStyle(fontSize: 16, color: c.textSecondary)),
-              const SizedBox(height: 24),
-              if (stores.isNotEmpty)
-                IkGroup(
-                  children: [
-                    for (final s in stores)
-                      IkRow(
-                        leading: IkIconDot(icon: FLucideIcons.store, color: s.marketplace.dotColor(c)),
-                        title: s.name,
-                        subtitle: Text(s.marketplace.label),
-                      ),
-                  ],
+              const SizedBox(height: AppSpacing.xs),
+              Text(
+                'Toko terhubung:',
+                style: TextStyle(fontSize: 15, color: c.textSecondary),
+              ),
+              const SizedBox(height: AppSpacing.m),
+              for (final s in stores)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: AppSpacing.xs),
+                  child: IkCard(padding: const EdgeInsets.all(AppSpacing.s), child: StoreNameRow(store: s)),
                 ),
-              const SizedBox(height: 12),
+              const SizedBox(height: AppSpacing.xxs),
               const Align(alignment: Alignment.centerLeft, child: SimulationBadge()),
-              const SizedBox(height: 32),
+              const SizedBox(height: AppSpacing.xs),
+              Text(
+                'Toko simulasi masih kosong. Unggah laporan untuk data asli.',
+                style: TextStyle(fontSize: 15, color: c.textPrimary),
+              ),
+              const SizedBox(height: AppSpacing.xl),
               SizedBox(
                 width: double.infinity,
                 height: 52,
@@ -63,14 +68,14 @@ class OnboardingScreen extends ConsumerWidget {
                   child: const Text('Mulai ngobrol'),
                 ),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: AppSpacing.s),
               SizedBox(
                 width: double.infinity,
                 height: 52,
                 child: IkButton(variant: IkButtonVariant.outline,
                   onPressed: () => finish(AppRoutes.imports),
                   icon: FLucideIcons.fileSpreadsheet,
-                  child: const Text('Pakai data toko asli'),
+                  child: const Text('Unggah laporan penjualan'),
                 ),
               ),
             ],

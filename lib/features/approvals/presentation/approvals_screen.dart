@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:forui/assets.dart';
+
+import '../../../app/theme.dart';
 
 import '../../../core/network/api_exception.dart';
 import '../../../core/utils/format.dart';
@@ -11,6 +14,8 @@ import '../../chat/data/chat_models.dart';
 import '../application/approvals_controller.dart';
 import 'approval_edit_dialog.dart';
 import '../../../core/widgets/ik_ui.dart';
+import '../../../app/routes.dart';
+import '../../chat/presentation/widgets/app_drawer.dart';
 
 /// Antrean persetujuan: semua usulan aksi yang masih menunggu keputusan.
 class ApprovalsScreen extends ConsumerStatefulWidget {
@@ -69,22 +74,25 @@ class _ApprovalsScreenState extends ConsumerState<ApprovalsScreen> {
   Widget build(BuildContext context) {
     final approvals = ref.watch(pendingApprovalsProvider);
     return Scaffold(
-      appBar: AppBar(title: const Text('Persetujuan')),
+      drawer: const AppDrawer(current: AppRoutes.approvals),
+      appBar: AppBar(leading: const IkMenuButton(), title: const Text('Persetujuan')),
       body: RefreshIndicator(
         onRefresh: () => ref.refresh(pendingApprovalsProvider.future),
         child: switch (approvals) {
           AsyncData(value: final items) when items.isEmpty => ListView(
               children: const [
-                SizedBox(height: 80),
-                EmptyState(title: 'Semua beres'),
+                SizedBox(height: AppSpacing.xxl),
+                EmptyState(title: 'Tidak ada yang menunggu', subtitle: 'Usulan aksi muncul di sini.'),
               ],
             ),
           AsyncData(value: final items) => ListView.separated(
-              padding: ikPagePadding(context),
-              itemCount: items.length,
-              separatorBuilder: (_, _) => const SizedBox(height: 12),
-              itemBuilder: (_, i) {
-                final card = items[i];
+              padding: ikPagePadding(context, top: AppSpacing.xs, bottom: AppSpacing.xxl),
+              // Baris pertama = kepala antrean, sisanya kartu persetujuan.
+              itemCount: items.length + 1,
+              separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.s),
+              itemBuilder: (_, index) {
+                if (index == 0) return _QueueHeader(count: items.length);
+                final card = items[index - 1];
                 return ApprovalCard(
                   riskLevel: card.riskLevel,
                   title: card.title,
@@ -100,7 +108,7 @@ class _ApprovalsScreenState extends ConsumerState<ApprovalsScreen> {
             ),
           AsyncError(:final error) => ListView(
               children: [
-                const SizedBox(height: 80),
+                const SizedBox(height: AppSpacing.xxl),
                 ErrorState(
                   title: 'Gagal memuat',
                   subtitle: error is ApiException ? error.message : 'Cek koneksi, lalu coba lagi.',
@@ -110,6 +118,44 @@ class _ApprovalsScreenState extends ConsumerState<ApprovalsScreen> {
             ),
           _ => const IkPageSkeleton(),
         },
+      ),
+    );
+  }
+}
+
+/// Kepala antrean: jumlah usulan yang menunggu (hanya jumlah isi daftar,
+/// bukan angka bisnis). Ikon & warna sama dengan badge "Perlu persetujuan".
+class _QueueHeader extends StatelessWidget {
+  const _QueueHeader({required this.count});
+
+  final int count;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.ikatera;
+    return Semantics(
+      header: true,
+      label: '$count usulan menunggu keputusanmu',
+      excludeSemantics: true,
+      child: Row(
+        children: [
+          IkIconTile(icon: FLucideIcons.hand, color: c.riskMedium, size: 40),
+          const SizedBox(width: AppSpacing.s),
+          Text(
+            '$count',
+            style: TextStyle(
+              fontSize: 28,
+              fontWeight: FontWeight.w800,
+              height: 1.2,
+              letterSpacing: -0.6,
+              color: c.textPrimary,
+            ),
+          ),
+          const SizedBox(width: AppSpacing.xs),
+          Flexible(
+            child: Text('usulan menunggu keputusanmu', style: TextStyle(fontSize: 14, color: c.textSecondary)),
+          ),
+        ],
       ),
     );
   }

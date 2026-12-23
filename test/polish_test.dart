@@ -116,16 +116,47 @@ void main() {
 
       expect(find.text('Otomatis sesuai aturanmu'), findsOneWidget);
       expect(find.text('Kamu setujui'), findsWidgets); // chip filter + label
+      expect(find.text('Tokopedia'), findsOneWidget);
 
       await tester.tap(find.text('Muat lagi'));
       await tester.pumpAndSettle();
-      expect(find.text('Ditahan aturan'), findsOneWidget);
+      expect(find.text('Ditolak aturan toko'), findsOneWidget);
       expect(find.text('Muat lagi'), findsNothing);
 
       await tester.tap(find.widgetWithText(ChoiceChip, 'Otomatis'));
       await tester.pumpAndSettle();
       expect(fakes.activity.calls, ['actions', 'actions|a2', 'auto']);
       expect(find.text('Stok Selendang Tenun Sumba sekarang 1.'), findsNothing);
+    });
+
+    test('judul kelompok hari', () {
+      final now = DateTime(2026, 12, 21, 10);
+      expect(activityDayLabel(DateTime(2026, 12, 21, 0, 5), now), 'Hari ini');
+      expect(activityDayLabel(DateTime(2026, 12, 20, 23, 59), now), 'Kemarin');
+      expect(activityDayLabel(DateTime(2026, 12, 10, 9, 30), now), '10 Des');
+      expect(activityDayLabel(DateTime(2025, 12, 10, 9, 30), now), '10 Des 2025');
+    });
+
+    testWidgets('dikelompokkan per hari; kartu menampilkan jam', (tester) async {
+      final fakes = Fakes();
+      final day1 = item('b1', ActivityDecision.autoByRule, 'Pesanan TKP-00031 diterima.');
+      final day2 = ActivityItem(
+        id: 'b2',
+        byAgent: false,
+        decision: ActivityDecision.approvedBySeller,
+        summary: 'Stok Selendang Tenun Sumba sekarang 1.',
+        marketplaces: const [],
+        createdAt: DateTime(2026, 12, 9, 14, 5),
+      );
+      fakes.activity.pages['actions'] = ActivityPage(items: [day1, day2], nextCursor: null);
+      await pumpApp(tester, const ActivityLogScreen(), fakes: fakes);
+
+      final now = DateTime.now();
+      expect(find.text(activityDayLabel(day1.createdAt, now)), findsOneWidget);
+      expect(find.text(activityDayLabel(day2.createdAt, now)), findsOneWidget);
+      expect(find.text('09.30'), findsOneWidget);
+      expect(find.text('14.05'), findsOneWidget);
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets('kosong + mode gelap tanpa error', (tester) async {
@@ -148,6 +179,7 @@ void main() {
       expect(find.text('TenunMamaRia'), findsOneWidget);
       expect(find.text('Mode simulasi'), findsOneWidget);
       expect(find.textContaining('Data impor'), findsOneWidget);
+      expect(find.text('Hanya data laporan.'), findsOneWidget);
       expect(find.text('12 produk · 40 pesanan'), findsOneWidget);
     });
 
@@ -155,7 +187,7 @@ void main() {
       await pumpApp(tester, const ChatScreen());
       await tester.tap(find.byTooltip('Buka menu'));
       await tester.pumpAndSettle();
-      expect(find.text('47 pertanyaan tersisa hari ini'), findsOneWidget);
+      expect(find.text('Sisa 47/50 pertanyaan hari ini'), findsOneWidget);
     });
 
     testWidgets('ringkasan: kartu omzet dari backend + filter marketplace', (tester) async {

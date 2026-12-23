@@ -83,9 +83,47 @@ void main() {
       return fakes;
     }
 
+    for (final dark in [false, true]) {
+      testWidgets('riwayat impor: kartu file, toko, jumlah baris, badge data impor (360dp ${dark ? 'gelap' : 'terang'})', (tester) async {
+        tester.view.physicalSize = const Size(360 * 3, 1700 * 3);
+        tester.view.devicePixelRatio = 3;
+        addTearDown(tester.view.reset);
+        final fakes = Fakes();
+        fakes.imports.listValue = [
+          ImportJob.fromJson({
+            'id': 'j1',
+            'fileName': 'Laporan_Pesanan_Shopee_Desember_2026_TenunMamaRia.xlsx',
+            'storeName': 'Tenun Mama Ria',
+            'marketplace': 'SHOPEE',
+            'rowsImported': 120,
+            'rowsSkipped': 3,
+            'createdAt': '2026-12-10T02:00:00.000Z',
+            'periodStart': '2026-11-01T00:00:00.000Z',
+            'periodEnd': '2026-11-30T00:00:00.000Z',
+          })!,
+        ];
+        final container = ProviderContainer(overrides: fakes.overrides);
+        addTearDown(container.dispose);
+        await container.read(sessionProvider.future);
+        await tester.pumpWidget(UncontrolledProviderScope(
+          container: container,
+          child: MaterialApp(builder: ikateraAppBuilder, theme: dark ? AppTheme.dark() : AppTheme.light(), home: const ImportsScreen()),
+        ));
+        await tester.pumpAndSettle();
+
+        expect(find.text('Laporan_Pesanan_Shopee_Desember_2026_TenunMamaRia.xlsx'), findsOneWidget);
+        expect(find.text('Tenun Mama Ria'), findsOneWidget);
+        expect(find.text('Shopee'), findsOneWidget);
+        expect(find.textContaining('120 baris masuk, 3 dilewati'), findsOneWidget);
+        expect(find.textContaining('Data impor'), findsOneWidget);
+        expect(find.text('Belum ada laporan'), findsNothing);
+        expect(tester.takeException(), isNull);
+      });
+    }
+
     testWidgets('awal: penjelasan privasi + riwayat kosong; mode gelap aman', (tester) async {
       await pump(tester, dark: true);
-      expect(find.text('Data pembeli tidak disimpan'), findsOneWidget);
+      expect(find.text('Nama, alamat, dan nomor HP pembeli tidak disimpan.'), findsOneWidget);
       expect(find.text('Belum ada laporan'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
@@ -93,7 +131,7 @@ void main() {
     testWidgets('file salah ditolak sebelum dikirim', (tester) async {
       final fakes = await pump(tester);
       fakes.pickedFile = ReportFile(name: 'laporan.xls', bytes: Uint8List(10));
-      await tester.tap(find.text('Pilih file'));
+      await tester.tap(find.text('Pilih file laporan'));
       await tester.pumpAndSettle();
       expect(find.textContaining('.xls lama'), findsOneWidget);
       expect(fakes.imports.calls, isEmpty);
@@ -103,7 +141,7 @@ void main() {
       final fakes = await pump(tester);
       fakes.pickedFile = csvFile;
       fakes.imports.nextPreview = previewWithMissingDate();
-      await tester.tap(find.text('Pilih file'));
+      await tester.tap(find.text('Pilih file laporan'));
       await tester.pumpAndSettle();
 
       expect(find.text('Periksa laporan'), findsOneWidget);
@@ -150,7 +188,7 @@ void main() {
       final fakes = await pump(tester);
       fakes.pickedFile = csvFile;
       fakes.imports.nextPreview = previewWithMissingDate();
-      await tester.tap(find.text('Pilih file'));
+      await tester.tap(find.text('Pilih file laporan'));
       await tester.pumpAndSettle();
       // "Harga" dipindah ke Total → Harga satuan jadi kosong.
       await tester.tap(find.byKey(const ValueKey('field-total-null')));
@@ -177,7 +215,7 @@ void main() {
           'fields': fields,
         },
       });
-      await tester.tap(find.text('Pilih file'));
+      await tester.tap(find.text('Pilih file laporan'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Shopee'));
       await tester.enterText(find.byType(TextField), 'TenunMamaRia');
@@ -197,7 +235,7 @@ void main() {
       });
       addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, null));
       await pump(tester);
-      await tester.tap(find.text('Lihat contoh format'));
+      await tester.tap(find.text('Lihat format template'));
       await tester.pumpAndSettle();
       expect(find.textContaining('tanggal_pesanan,nomor_pesanan'), findsOneWidget);
       await tester.tap(find.text('Salin'));

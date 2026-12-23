@@ -189,6 +189,14 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     final pendingApprovals = ref.watch(pendingApprovalCountProvider);
     final user = ref.watch(currentUserProvider);
     final alerts = ref.watch(alertsProvider).value ?? const <ProactiveAlertItem>[];
+    final draft = ref.watch(chatDraftProvider);
+    // Chip saran cepat di atas input: hanya setelah percakapan berjalan, saat
+    // input kosong, agen tidak sedang bekerja, dan keyboard tertutup (supaya
+    // daftar pesan tidak makin sempit).
+    final showQuickPrompts = !state.isEmpty &&
+        !state.sending &&
+        draft.trim().isEmpty &&
+        MediaQuery.viewInsetsOf(context).bottom == 0;
 
     // Pesan baru (jawaban agen, pesanan masuk) → gulir ke bawah.
     ref.listen(chatControllerProvider.select((s) => (s.messages.length, s.sending)), (previous, next) {
@@ -219,7 +227,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
           message: ChatMessage(
             id: 'proactive-alerts',
             role: ChatRole.agent,
-            text: 'Perlu dicek',
+            text: 'Ada yang perlu kamu cek:',
             cards: [ProactiveAlertsCardData(alerts: alerts)],
             isProactive: true,
           ),
@@ -232,15 +240,13 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     return Scaffold(
       drawer: const AppDrawer(),
       appBar: AppBar(
-        leading: Builder(
-          builder: (context) => IconButton(
-            tooltip: 'Buka menu',
-            icon: const Icon(FLucideIcons.menu),
-            onPressed: () => Scaffold.of(context).openDrawer(),
-          ),
-        ),
+        leading: const IkMenuButton(),
         titleSpacing: 0,
         title: const _ScopeTitle(),
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(1),
+          child: Divider(height: 1, thickness: 1, color: c.border),
+        ),
         actions: [
           IconButton(
             tooltip: pendingApprovals == 0 ? 'Persetujuan' : 'Persetujuan: $pendingApprovals menunggu',
@@ -277,11 +283,16 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
             child: ListView.separated(
               key: ChatScreen.listKey,
               controller: _scroll,
-              padding: ikPagePadding(context, bottom: 16, safeBottom: false),
+              padding: ikPagePadding(context, top: AppSpacing.m, bottom: AppSpacing.l, safeBottom: false),
               itemCount: items.length,
-              separatorBuilder: (_, _) => const SizedBox(height: 20),
+              separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.xl),
               itemBuilder: (_, i) => items[i],
             ),
+          ),
+          AnimatedSize(
+            duration: const Duration(milliseconds: 200),
+            curve: Curves.easeOut,
+            child: showQuickPrompts ? _QuickPrompts(onTap: _send) : const SizedBox(width: double.infinity),
           ),
           ChatInput(onSend: _send, onPlus: _openPlusSheet, enabled: !state.sending),
         ],
@@ -296,8 +307,8 @@ class WorkingStatus extends StatefulWidget {
   const WorkingStatus({super.key});
 
   static const slowAfter = Duration(seconds: 10);
-  static const workingText = 'Sebentar...';
-  static const slowText = 'Masih diproses...';
+  static const workingText = 'Ikatera sedang bekerja...';
+  static const slowText = 'Masih memproses, tunggu sebentar...';
 
   @override
   State<WorkingStatus> createState() => _WorkingStatusState();
@@ -324,7 +335,7 @@ class _WorkingStatusState extends State<WorkingStatus> {
       AgentStatusRow(summary: _slow ? WorkingStatus.slowText : WorkingStatus.workingText, working: true);
 }
 
-/// "Ikatera" + pemilih cakupan toko ("Semua toko ▾").
+/// "Ikatera" + pemilih cakupan toko berbentuk chip ("Semua toko ▾").
 class _ScopeTitle extends ConsumerWidget {
   const _ScopeTitle();
 
@@ -343,10 +354,10 @@ class _ScopeTitle extends ConsumerWidget {
             maxLines: 1,
             softWrap: false,
             overflow: TextOverflow.fade,
-            style: Theme.of(context).textTheme.titleMedium,
+            style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
           ),
         ),
-        const SizedBox(width: 4),
+        const SizedBox(width: AppSpacing.xs),
         Flexible(
           flex: 3,
           child: PopupMenuButton<Marketplace?>(
@@ -357,20 +368,33 @@ class _ScopeTitle extends ConsumerWidget {
               const PopupMenuItem(value: null, child: Text('Semua toko')),
               for (final m in Marketplace.values) PopupMenuItem(value: m, child: Text(m.label)),
             ],
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 48),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Flexible(
-                    child: Text(
-                      scope?.label ?? 'Semua toko',
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: c.textSecondary),
+            // Area sentuh 48dp, chip yang terlihat 36dp.
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 6),
+              child: Container(
+                height: 36,
+                padding: const EdgeInsets.symmetric(horizontal: 10),
+                decoration: BoxDecoration(
+                  color: c.surfaceMuted,
+                  borderRadius: BorderRadius.circular(AppRadius.pill),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(FLucideIcons.store, size: 16, color: c.textSecondary),
+                    const SizedBox(width: 6),
+                    Flexible(
+                      child: Text(
+                        scope?.label ?? 'Semua toko',
+                        overflow: TextOverflow.ellipsis,
+                        maxLines: 1,
+                        style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: c.textPrimary),
+                      ),
                     ),
-                  ),
-                  Icon(FLucideIcons.chevronDown, size: 16, color: c.textSecondary),
-                ],
+                    const SizedBox(width: 2),
+                    Icon(FLucideIcons.chevronDown, size: 16, color: c.textSecondary),
+                  ],
+                ),
               ),
             ),
           ),
@@ -380,80 +404,142 @@ class _ScopeTitle extends ConsumerWidget {
   }
 }
 
-/// Sapaan besar + 4 kartu saran (percakapan baru).
+/// Sapaan besar + 4 kartu saran 2×2 (percakapan baru).
 class _Greeting extends StatelessWidget {
   const _Greeting({required this.name, required this.onSuggestion});
 
   final String? name;
   final ValueChanged<String> onSuggestion;
 
+  /// (ikon, label, perintah yang dikirim, keterangan singkat).
   static const suggestions = [
-    (FLucideIcons.chartColumn, 'Omzet bulan ini', 'Berapa omzet bulan ini?'),
-    (FLucideIcons.shoppingBag, 'Pesanan baru', 'Ada pesanan baru?'),
-    (FLucideIcons.trophy, 'Produk terlaris', 'Produk terlaris apa?'),
-    (FLucideIcons.trendingUp, 'Lagi tren apa?', 'Lagi tren apa?'),
+    (FLucideIcons.chartColumn, 'Omzet bulan ini', 'Berapa omzet bulan ini?', 'Ringkasan penjualan'),
+    (FLucideIcons.shoppingBag, 'Pesanan baru', 'Ada pesanan baru?', 'Cek & proses pesanan'),
+    (FLucideIcons.trophy, 'Produk terlaris', 'Produk terlaris apa?', 'Peringkat penjualan'),
+    (FLucideIcons.trendingUp, 'Lagi tren apa?', 'Lagi tren apa?', 'Ide produk dari pasar'),
   ];
 
   @override
   Widget build(BuildContext context) {
+    final c = context.ikatera;
+    Widget pair(int a, int b) => IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(child: _SuggestionCard(entry: suggestions[a], onTap: onSuggestion)),
+              const SizedBox(width: AppSpacing.s),
+              Expanded(child: _SuggestionCard(entry: suggestions[b], onTap: onSuggestion)),
+            ],
+          ),
+        );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const SizedBox(height: 24),
+        const SizedBox(height: AppSpacing.xl),
         GradientText(
           name == null ? 'Halo!' : 'Halo, $name',
-          style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w700, height: 1.2),
+          style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w800, height: 1.15, letterSpacing: -0.6),
         ),
-        const SizedBox(height: 20),
-        // 4 kartu saran dalam kisi 2×2: semuanya terlihat tanpa digeser.
-        for (var i = 0; i < suggestions.length; i += 2) ...[
-          if (i > 0) const SizedBox(height: 10),
-          IntrinsicHeight(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Expanded(child: _SuggestionTile(entry: suggestions[i], onTap: onSuggestion)),
-                const SizedBox(width: 10),
-                Expanded(child: _SuggestionTile(entry: suggestions[i + 1], onTap: onSuggestion)),
-              ],
-            ),
-          ),
-        ],
+        const SizedBox(height: AppSpacing.xs),
+        Text(
+          'Mau cek apa hari ini?',
+          style: TextStyle(fontSize: 17, color: c.textSecondary, height: 1.4),
+        ),
+        const SizedBox(height: AppSpacing.xl),
+        pair(0, 1),
+        const SizedBox(height: AppSpacing.s),
+        pair(2, 3),
       ],
     );
   }
 }
 
-class _SuggestionTile extends StatelessWidget {
-  const _SuggestionTile({required this.entry, required this.onTap});
+/// Kartu saran: ikon dalam kotak, label tebal, keterangan singkat.
+class _SuggestionCard extends StatelessWidget {
+  const _SuggestionCard({required this.entry, required this.onTap});
 
-  final (IconData, String, String) entry;
+  final (IconData, String, String, String) entry;
   final ValueChanged<String> onTap;
 
   @override
   Widget build(BuildContext context) {
     final c = context.ikatera;
-    final (icon, label, prompt) = entry;
-    return Material(
-      color: c.surface,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppRadius.m),
-        side: BorderSide(color: c.border),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: () => onTap(prompt),
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Icon(icon, size: 22, color: c.primary),
-              const SizedBox(height: 14),
-              Text(label, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, height: 1.3, color: c.textPrimary)),
-            ],
+    final (icon, label, prompt, hint) = entry;
+    final radius = BorderRadius.circular(AppRadius.m);
+    return DecoratedBox(
+      decoration: BoxDecoration(borderRadius: radius, boxShadow: c.cardShadow),
+      child: Material(
+        color: c.surface,
+        shape: RoundedRectangleBorder(borderRadius: radius, side: BorderSide(color: c.border)),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: () => onTap(prompt),
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                IkIconTile(icon: icon),
+                const SizedBox(height: AppSpacing.s),
+                Text(label, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: c.textPrimary, height: 1.3)),
+                const SizedBox(height: 2),
+                Text(hint, style: TextStyle(fontSize: 14, color: c.textSecondary, height: 1.35)),
+              ],
+            ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// Chip saran cepat di atas kolom input (setelah percakapan berjalan).
+/// Labelnya sengaja berbeda dari kartu sapaan supaya tidak terbaca ganda.
+class _QuickPrompts extends StatelessWidget {
+  const _QuickPrompts({required this.onTap});
+
+  final ValueChanged<String> onTap;
+
+  static const prompts = [
+    (FLucideIcons.chartColumn, 'Ringkas omzet', 'Berapa omzet bulan ini?'),
+    (FLucideIcons.shoppingBag, 'Cek pesanan', 'Ada pesanan baru?'),
+    (FLucideIcons.package, 'Cek stok', 'Produk apa yang stoknya menipis?'),
+    (FLucideIcons.trophy, 'Produk laris', 'Produk terlaris apa?'),
+    (FLucideIcons.trendingUp, 'Tren pasar', 'Lagi tren apa?'),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.ikatera;
+    return SizedBox(
+      height: 56,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.fromLTRB(AppSpacing.s, 4, AppSpacing.s, 4),
+        itemCount: prompts.length,
+        separatorBuilder: (_, _) => const SizedBox(width: AppSpacing.xs),
+        itemBuilder: (_, i) {
+          final (icon, label, prompt) = prompts[i];
+          return Material(
+            color: c.surface,
+            shape: StadiumBorder(side: BorderSide(color: c.border)),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: () => onTap(prompt),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 14),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(icon, size: 16, color: c.primary),
+                    const SizedBox(width: 6),
+                    Text(label, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: c.textPrimary)),
+                  ],
+                ),
+              ),
+            ),
+          );
+        },
       ),
     );
   }
@@ -478,7 +564,7 @@ class OfflineBanner extends StatelessWidget {
             const SizedBox(width: 8),
             Expanded(
               child: Text(
-                'Sedang offline',
+                'Sedang offline. Pesanmu tetap tersimpan.',
                 style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: c.riskMedium),
               ),
             ),

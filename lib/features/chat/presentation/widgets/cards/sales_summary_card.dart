@@ -36,32 +36,41 @@ class SalesSummaryCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          Text('Total omzet', style: TextStyle(fontSize: 14, color: c.textSecondary)),
+          const SizedBox(height: 2),
           Text(
             formatRupiah(data.revenue),
-            style: TextStyle(fontSize: 28, fontWeight: FontWeight.w700, height: 1.2, color: c.textPrimary),
+            style: TextStyle(
+              fontSize: 28,
+              fontWeight: FontWeight.w800,
+              height: 1.2,
+              letterSpacing: -0.6,
+              color: c.textPrimary,
+            ),
           ),
-          const SizedBox(height: 6),
-          Wrap(
-            spacing: 8,
-            runSpacing: 2,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              if (pctText != null)
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(changeIcon, size: 16, color: changeColor),
-                    const SizedBox(width: 2),
-                    Text(pctText, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: changeColor)),
-                  ],
+          const SizedBox(height: AppSpacing.xs),
+          // Perubahan dalam badge tipis: warna + ikon panah + tanda +/− (tidak
+          // hanya warna).
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+            decoration: BoxDecoration(color: c.tint(changeColor), borderRadius: BorderRadius.circular(AppRadius.pill)),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(changeIcon, size: 16, color: changeColor),
+                const SizedBox(width: 6),
+                Flexible(
+                  child: Text(
+                    pctText == null ? 'Belum ada pembanding' : '$pctText vs bulan lalu',
+                    style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: changeColor),
+                  ),
                 ),
-              Text(
-                pctText == null ? 'Belum ada pembanding' : data.basis,
-                style: TextStyle(fontSize: 14, color: c.textSecondary),
-              ),
-            ],
+              ],
+            ),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: AppSpacing.xs),
+          Text(data.basis, style: TextStyle(fontSize: 14, color: c.textSecondary)),
+          const SizedBox(height: AppSpacing.s),
           MetricStrip(
             metrics: [
               Metric('Pesanan', '${data.orderCount}'),

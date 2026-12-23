@@ -23,7 +23,7 @@ class SellerBubble extends StatelessWidget {
       child: ConstrainedBox(
         constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * 0.8),
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
           decoration: BoxDecoration(
             color: c.userBubble,
             borderRadius: const BorderRadius.only(
@@ -33,7 +33,7 @@ class SellerBubble extends StatelessWidget {
               bottomRight: Radius.circular(6),
             ),
           ),
-          child: SelectableText(text, style: TextStyle(fontSize: 16, color: c.textPrimary)),
+          child: SelectableText(text, style: TextStyle(fontSize: 16, color: c.textPrimary, height: 1.45)),
         ),
       ),
     );
@@ -88,17 +88,19 @@ class AgentMessageView extends StatelessWidget {
               Expanded(
                 child: Semantics(
                   liveRegion: announce,
-                  child: SelectableText(message.text!, style: Theme.of(context).textTheme.bodyLarge),
+                  child: message.failed
+                      ? _ErrorNote(text: message.text!)
+                      : SelectableText(message.text!, style: Theme.of(context).textTheme.bodyLarge),
                 ),
               ),
             ],
           ),
         for (final (i, card) in message.cards.indexed) ...[
-          if (i > 0 || message.text != null) const SizedBox(height: 12),
+          if (i > 0 || message.text != null) const SizedBox(height: AppSpacing.s),
           AgentCardView(card: card, actions: actions),
         ],
         if (message.failed && onRetry != null) ...[
-          const SizedBox(height: 10),
+          const SizedBox(height: AppSpacing.xs),
           IkButton(variant: IkButtonVariant.outline, onPressed: onRetry, icon: FLucideIcons.rotateCcw, child: const Text('Coba lagi')),
         ],
         if (message.stepsSummary != null) AgentStatusRow(summary: message.stepsSummary!, steps: message.steps),
@@ -111,14 +113,50 @@ class AgentMessageView extends StatelessWidget {
           ),
         if (message.followUps.isNotEmpty)
           Wrap(
-            spacing: 8,
-            runSpacing: 4,
+            spacing: AppSpacing.xs,
+            runSpacing: AppSpacing.xs,
             children: [
               for (final f in message.followUps)
-                ActionChip(label: Text(f), onPressed: onFollowUp == null ? null : () => onFollowUp!(f)),
+                ActionChip(
+                  avatar: Icon(FLucideIcons.chevronRight, size: 16, color: context.ikatera.primary),
+                  label: Text(f),
+                  onPressed: onFollowUp == null ? null : () => onFollowUp!(f),
+                ),
             ],
           ),
       ],
+    );
+  }
+}
+
+/// Pesan agen yang gagal: kotak bernuansa merah dengan ikon, supaya tidak
+/// terbaca seperti jawaban biasa.
+class _ErrorNote extends StatelessWidget {
+  const _ErrorNote({required this.text});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.ikatera;
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(AppSpacing.s),
+      decoration: BoxDecoration(
+        color: c.tint(c.riskHigh),
+        borderRadius: BorderRadius.circular(AppRadius.m),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(top: 2),
+            child: Icon(FLucideIcons.circleAlert, size: 18, color: c.riskHigh),
+          ),
+          const SizedBox(width: AppSpacing.xs),
+          Expanded(child: SelectableText(text, style: TextStyle(fontSize: 15, color: c.textPrimary, height: 1.45))),
+        ],
+      ),
     );
   }
 }

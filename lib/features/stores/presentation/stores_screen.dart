@@ -11,6 +11,8 @@ import '../../../core/widgets/ik_layout.dart';
 import '../../../core/widgets/state_views.dart';
 import '../data/account_repository.dart';
 import '../../../core/widgets/ik_ui.dart';
+import '../../chat/presentation/widgets/app_drawer.dart';
+import 'widgets/store_name_row.dart';
 
 /// Toko terhubung per marketplace + mode koneksinya (AGENTS.md §2.4).
 class StoresScreen extends ConsumerWidget {
@@ -20,11 +22,12 @@ class StoresScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final stores = ref.watch(storesProvider);
     return Scaffold(
-      appBar: AppBar(title: const Text('Toko terhubung')),
+      drawer: const AppDrawer(current: AppRoutes.stores),
+      appBar: AppBar(leading: const IkMenuButton(), title: const Text('Toko terhubung')),
       body: RefreshIndicator(
         onRefresh: () => ref.refresh(storesProvider.future),
         child: ListView(
-          padding: ikPagePadding(context),
+          padding: ikPagePadding(context, top: AppSpacing.xs, bottom: AppSpacing.xxl),
           children: [
             switch (stores) {
               AsyncData(:final value) when value == null || value.stores.isEmpty => const EmptyState(
@@ -32,12 +35,8 @@ class StoresScreen extends ConsumerWidget {
                   title: 'Belum ada toko',
                 ),
               AsyncData(:final value?) => Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    IkGroup(children: [for (final s in value.stores) _StoreTile(store: s)]),
-                    // Cukup sekali per layar, bukan di tiap baris.
-                    if (value.stores.any((s) => s.mode == StoreMode.simulated))
-                      const Padding(padding: EdgeInsets.only(top: 12, left: 4), child: SimulationBadge()),
+                    for (final s in value.stores) ...[_StoreTile(store: s), const SizedBox(height: AppSpacing.s)],
                   ],
                 ),
               AsyncError(:final error) => ErrorState(
@@ -47,13 +46,32 @@ class StoresScreen extends ConsumerWidget {
                 ),
               _ => const IkListSkeleton(),
             },
-            const SizedBox(height: 20),
-            SizedBox(
-              width: double.infinity,
-              child: IkButton(variant: IkButtonVariant.outline,
-                onPressed: () => context.push(AppRoutes.imports),
-                icon: FLucideIcons.fileSpreadsheet,
-                child: const Text('Unggah laporan'),
+            const SizedBox(height: AppSpacing.xs),
+            // Keterangan + jalan ke data asli dalam satu kartu, tidak menggantung.
+            IkCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      const IkIconTile(icon: FLucideIcons.fileSpreadsheet),
+                      const SizedBox(width: AppSpacing.s),
+                      Expanded(
+                        child: Text(
+                          'Toko simulasi untuk demo.',
+                          style: TextStyle(fontSize: 14, color: context.ikatera.textSecondary),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: AppSpacing.s),
+                  IkButton(
+                    variant: IkButtonVariant.outline,
+                    onPressed: () => context.push(AppRoutes.imports),
+                    icon: FLucideIcons.upload,
+                    child: const Text('Unggah laporan'),
+                  ),
+                ],
               ),
             ),
           ],
@@ -70,21 +88,60 @@ class _StoreTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return IkRow(
-      leading: IkIconDot(icon: FLucideIcons.store, color: store.marketplace.dotColor(context.ikatera)),
-      title: store.name,
-      subtitle: Column(
+    final c = context.ikatera;
+    final (modeText, canAct) = switch (store.mode) {
+      StoreMode.simulated => ('Aksi lewat persetujuanmu.', true),
+      StoreMode.imported => ('Hanya data laporan.', false),
+      StoreMode.live => ('Belum aktif.', false),
+    };
+    return IkCard(
+      child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(store.marketplace.label),
-          Text('${store.productCount} produk · ${store.orderCount} pesanan'),
-          if (store.mode == StoreMode.imported && store.lastImportedAt != null)
-            Padding(
-              padding: const EdgeInsets.only(top: 4),
-              child: ImportedDataBadge(uploadedAt: store.lastImportedAt!),
-            ),
+          StoreNameRow(store: store),
+          const SizedBox(height: AppSpacing.s),
+          Wrap(spacing: AppSpacing.xs, runSpacing: 6, children: [
+            if (store.mode == StoreMode.imported && store.lastImportedAt != null)
+              ImportedDataBadge(uploadedAt: store.lastImportedAt!)
+            else if (store.mode == StoreMode.simulated)
+              const SimulationBadge(),
+          ]),
+          const SizedBox(height: AppSpacing.xs),
+          _IconLine(
+            icon: FLucideIcons.package,
+            color: c.textSecondary,
+            text: '${store.productCount} produk · ${store.orderCount} pesanan',
+          ),
+          const SizedBox(height: AppSpacing.xxs),
+          _IconLine(
+            icon: canAct ? FLucideIcons.circleCheckBig : FLucideIcons.info,
+            color: canAct ? c.riskLow : c.textSecondary,
+            text: modeText,
+          ),
         ],
       ),
     );
   }
+}
+
+/// Baris ikon kecil + teks abu-abu.
+class _IconLine extends StatelessWidget {
+  const _IconLine({required this.icon, required this.color, required this.text});
+
+  final IconData icon;
+  final Color color;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(top: 2),
+            child: Icon(icon, size: 16, color: color),
+          ),
+          const SizedBox(width: 6),
+          Expanded(child: Text(text, style: TextStyle(fontSize: 14, color: context.ikatera.textSecondary))),
+        ],
+      );
 }

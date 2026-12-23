@@ -91,24 +91,32 @@ class FakeChatRepository implements ChatRepository {
     if (feedbackError case final e?) throw e;
   }
 
-  List<ConversationSummary> conversationList = const [];
+  /// Daftar percakapan untuk drawer (default kosong).
+  List<ConversationSummary> conversationsValue = const [];
+  List<ConversationSummary> get conversationList => conversationsValue;
+  set conversationList(List<ConversationSummary> value) => conversationsValue = value;
+  final openedConversations = <String>[];
+  @override
+  Future<List<ConversationSummary>> conversations() async => conversationsValue;
 
   @override
-  Future<List<ConversationSummary>> conversations() async => conversationList;
-
-  @override
-  Future<List<ApiMessage>> messages(String conversationId) async => const [];
+  Future<List<ApiMessage>> messages(String conversationId) async {
+    openedConversations.add(conversationId);
+    return const [];
+  }
 }
 
 class FakeApprovalsRepository implements ApprovalsRepository {
   final approveCalls = <({String id, String key, bool confirmed})>[];
   final rejectCalls = <String>[];
   final approveErrors = <ApiException>[];
+  List<ApprovalCardData> pendingValue = const [];
 
-  List<ApprovalCardData> pendingList = const [];
+  List<ApprovalCardData> get pendingList => pendingValue;
+  set pendingList(List<ApprovalCardData> value) => pendingValue = value;
 
   @override
-  Future<List<ApprovalCardData>> pending() async => pendingList;
+  Future<List<ApprovalCardData>> pending() async => pendingValue;
 
   final editCalls = <(String, Map<String, int>)>[];
 
@@ -421,8 +429,11 @@ class FakeImportsRepository implements ImportsRepository {
     });
   }
 
+  /// Riwayat impor (default kosong).
+  List<ImportJob> listValue = const [];
+
   @override
-  Future<List<ImportJob>> list() async => const [];
+  Future<List<ImportJob>> list() async => listValue;
 
   @override
   Future<String> template() async => 'tanggal_pesanan,nomor_pesanan,nama_produk,jumlah,harga_satuan,total,status';

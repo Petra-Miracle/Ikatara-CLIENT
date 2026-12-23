@@ -252,14 +252,17 @@ void main() {
 
   testWidgets('drawer: semua percakapan bisa dibuka, ada Draf produk', (tester) async {
     final fakes = Fakes();
-    fakes.chat.conversationList = [for (var i = 1; i <= 7; i++) ConversationSummary(id: 'c$i', title: 'Obrolan $i')];
+    fakes.chat.conversationList = [for (var i = 1; i <= 12; i++) ConversationSummary(id: 'c$i', title: 'Obrolan $i')];
     await pumpRouted(tester, fakes);
     await tester.tap(find.byTooltip('Buka menu'));
     await tester.pumpAndSettle();
-    expect(find.text('Obrolan 7'), findsNothing);
-    await tester.tap(find.text('Lihat 2 lainnya'));
+    // Menu hanya 10 percakapan terakhir; sisanya lewat kolom cari.
+    expect(find.text('Obrolan 12'), findsNothing);
+    await tester.enterText(find.descendant(of: find.byType(Drawer), matching: find.byType(TextField)), 'lan 12');
     await tester.pumpAndSettle();
-    expect(find.text('Obrolan 7'), findsOneWidget);
+    expect(find.text('Obrolan 12'), findsOneWidget);
+    await tester.tap(find.byTooltip('Hapus pencarian'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Draf produk'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Outer Tenun Modern'));
