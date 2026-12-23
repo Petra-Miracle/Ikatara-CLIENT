@@ -264,7 +264,7 @@ Contoh: *"Siapkan tokoku untuk bulan depan."* Agen menampilkan **rencana bernomo
 | LLM | **Gemini API** via SDK **`@google/genai`** | Model lewat env |
 | Validasi | **zod** | |
 | Real-time | **Server-Sent Events (SSE)**, fallback polling 5 detik | Notifikasi pesanan masuk |
-| Deploy BE | Railway / Render / Cloud Run | Aktif hingga **19 Januari 2027** |
+| Deploy BE | **Vercel** (Vercel Functions, preset Express) | Production: `https://ikatara-backend.vercel.app`; push ke `main` = deploy otomatis. Aktif hingga **19 Januari 2027**; job berkala lewat Vercel Schedules |
 
 Semua versi **dipin** di `pubspec.yaml` / `package.json` dan dicatat di README. **Cek dokumentasi resmi terbaru** sebelum memakai API library yang belum ada di kode.
 
@@ -282,6 +282,7 @@ D:\Ikatara-CLIENT\
 ├── pubspec.yaml
 ├── android/
 ├── assets/
+│   └── icons/                  # logo, app icon, ikon fitur (lihat §11.2)
 ├── lib/
 │   ├── main.dart
 │   ├── app/                    # router, theme, config
@@ -289,7 +290,7 @@ D:\Ikatara-CLIENT\
 │   └── features/
 │       ├── auth/
 │       ├── stores/             # hubungkan toko marketplace
-│       ├── chat/               # layar chat utama + kartu-kartu agen
+│       ├── chat/               # room chat utama + menu samping (drawer) + kartu-kartu agen
 │       │   └── widgets/        # SalesSummaryCard, TopProductsCard, OrderAlertCard,
 │       │                       # StockQuestionCard, TrendCard, ListingDraftCard,
 │       │                       # ApprovalCard, AgentStepTimeline
@@ -312,6 +313,7 @@ D:\Ikatara-BACKEND\
 ├── package.json
 ├── tsconfig.json
 ├── prisma.config.ts
+├── index.js                    # entrypoint Vercel: memakai dist/ hasil `npm run build`
 ├── docs/
 │   ├── architecture.md
 │   ├── api.md                  # kontrak API (sumber kebenaran untuk frontend)
@@ -322,7 +324,8 @@ D:\Ikatara-BACKEND\
 │   ├── seed.ts
 │   └── seed-data/              # CSV observasi tren + kisaran harga
 ├── src/
-│   ├── index.ts
+│   ├── main.ts                 # export app (Vercel) + listen() untuk lokal
+│   ├── create-app.ts           # factory Express (dites dengan supertest)
 │   ├── config/env.ts
 │   ├── db/prisma.ts
 │   ├── middleware/
@@ -451,7 +454,7 @@ Pesan/perintah atau event (pesanan baru)
 - **API key Gemini hanya di backend.** Tidak boleh ada di APK.
 
 ### 9.4 Real-time
-- Endpoint `GET /events` (SSE, butuh token) mengirim event: `order.created`, `approval.created`, `approval.decided`, `agent.step`.
+- Endpoint `GET /events` (SSE, butuh token) mengirim event: `order.created`, `approval.created`, `approval.decided`, `agent.step`, `alert.created`.
 - Flutter mendengarkan SSE saat aplikasi terbuka, dengan fallback polling 5 detik kalau koneksi SSE putus.
 - Pesanan baru langsung memunculkan pesan proaktif dari agen di chat.
 
@@ -478,9 +481,11 @@ Pesan/perintah atau event (pesanan baru)
 
 ## 11. Aturan Mobile (Flutter)
 
+### 11.1 Struktur & perilaku
+
 1. Struktur **feature-first**; tiap fitur punya `data/`, `application/`, `presentation/`.
 2. `API_BASE_URL` lewat `--dart-define`. **Tidak ada secret di APK.**
-3. **Layar utama = chat.** Dashboard dan antrean persetujuan bisa diakses dari bottom navigation.
+3. **Layar utama = room chat layar penuh, tanpa bottom navigation.** Navigasi lain (Ringkasan, Persetujuan, Rencana produksi, Draf produk, Aturan toko, Riwayat aktivitas, Toko terhubung, Unggah laporan, Bantuan, Pengaturan) ada di **menu samping (drawer)** yang dibuka dari ikon ☰ di kiri atas. Ikon ☰ ada di semua layar menu (bukan panah kembali). Drawer juga berisi daftar percakapan + kolom cari, dan baris bawah (Pengaturan · Cari · Percakapan baru). Top bar chat: ☰ · "Ikatara" + pemilih cakupan toko ("Semua toko ▾") · lonceng notifikasi (badge) · avatar.
 4. Setiap `cardType` dari backend punya widget sendiri. Kartu yang tidak dikenal ditampilkan sebagai teks biasa (tidak crash).
 5. Input chat punya **autocomplete** `/ikatara@...` (marketplace → toko → produk) dan **chip** pertanyaan cepat.
 6. Komponen bersama: `ApprovalCard`, `RiskBadge` (warna + ikon + label), `AgentStepTimeline` (bisa dibuka/tutup di dalam chat), `SimulationBadge`, `EmptyState`, `ErrorState`.
@@ -490,6 +495,37 @@ Pesan/perintah atau event (pesanan baru)
 8. Koneksi lemah: timeout, pesan error jelas, pesan yang sedang diketik tidak hilang.
 9. Aksesibilitas: target sentuh ≥48dp, teks ≥14sp, kontras WCAG AA.
 10. Bahasa UI: Indonesia sederhana; istilah teknis tidak tampil di UI penjual.
+
+### 11.2 Identitas visual & warna
+
+Sumber identitas: `assets/icons/` (logo K Ikatara + app icon). Semua warna lewat token di `lib/app/theme.dart` (akses lewat `context.ikatara`); **jangan hard-code warna** di widget.
+
+| Token | Terang | Gelap |
+|---|---|---|
+| `bg` | `#F6F7FB` | `#0C1121` |
+| `surface` (kartu) | `#FFFFFF` | `#151B2E` |
+| `textPrimary` | `#0C1121` | `#EEF1F8` |
+| `textSecondary` | `#4A5168` | `#A9B0C6` |
+| `primary` (tombol, link, tab aktif) | `#2B67E3` | `#46A4E8` |
+| `onPrimary` | `#FFFFFF` | `#0C1121` |
+| `secondary` (violet) | `#4E48DC` | `#9B93F5` |
+| `accentText` (oranye untuk teks) | `#A84B14` | `#F59A5C` |
+| `userBubble` | `#E6EEFC` | `#1E2A4A` |
+| `border` | `#E1E4EE` | `#252C42` |
+
+| Risiko (fg; latar = fg 12%) | Terang | Gelap | Ikon + label |
+|---|---|---|---|
+| LOW | `#0F7A5F` | `#2DD4A7` | centang · "Otomatis" |
+| MEDIUM | `#8A5A00` | `#F5B544` | tangan · "Perlu persetujuan" |
+| HIGH | `#B3261E` | `#F2836B` | perisai · "Konfirmasi ganda" |
+
+1. **Gradasi brand** `#46A4E8 → #4E48DC → #EE762F` **hanya** untuk logo, ikon agen, teks sapaan, dan splash.
+2. Oranye murni `#EE762F` dan biru langit `#46A4E8` **dilarang** untuk teks/tombol di mode terang (kontras di atas putih < 3). Oranye tidak dipakai untuk status, supaya tidak tertukar dengan warna risiko.
+3. Badge risiko **selalu** warna + ikon + label teks, tidak mengandalkan warna saja.
+4. Chip marketplace: label teks + titik warna, **tanpa logo resmi marketplace**.
+5. Ikon UI berupa ikon garis satu warna (Forui/Lucide) yang diwarnai lewat tema.
+6. Aset gambar buatan AI dicatat di `ASSETS_CREDITS.md` dan Surat Pernyataan Orisinalitas.
+7. **Menunggu keputusan tim:** bentuk bintang 4 sudut di logo (vs. belah ketupat bermotif tenun). Sampai diputuskan, jangan menambah bentuk sparkle/bintang baru di elemen UI lain.
 
 ---
 
@@ -505,7 +541,7 @@ Pesan/perintah atau event (pesanan baru)
 **Backend**
 1. `prisma migrate deploy` saat deploy.
 2. `GET /health` OK, akun demo sudah di-seed, `DEMO_MODE=true` di lingkungan demo.
-3. Hindari cold start lama (instance tidak tidur / pinger).
+3. Deploy di **Vercel**. Entrypoint `index.js` memakai hasil `npm run build` (transpilasi TS milik Vercel belum mendukung TypeScript 7); jangan menamai file `src/app.*`, `src/index.*`, atau `src/server.*` karena Vercel memilihnya lebih dulu. Fungsi bisa tidur saat sepi: job berkala (generator pesanan, monitor) dijalankan **Vercel Schedules** yang memanggil endpoint internal, bukan `setInterval`; koneksi SSE `/events` bisa ditutup platform, jadi klien wajib menyambung ulang (fallback polling 5 detik). Deploy, perubahan env, dan migrasi/seed Neon hanya dengan izin pemilik repo.
 4. Budget alert bila tier berbayar Gemini aktif.
 
 **Env (`D:\Ikatara-BACKEND\.env.example`)**
