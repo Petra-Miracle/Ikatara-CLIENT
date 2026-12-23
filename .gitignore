@@ -53,3 +53,6 @@ android/key.properties
 # Env lokal
 .env
 .env.*
+
+# Konfigurasi Firebase: bagikan lewat jalur pribadi, JANGAN di-commit
+android/app/google-services.json
