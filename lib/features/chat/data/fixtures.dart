@@ -90,7 +90,7 @@ class DemoFixtures {
 
   static const orderAlert = OrderAlertCardData(
     marketplace: Marketplace.shopee,
-    summary: 'Pesanan baru dari Shopee: 2 Selendang Tenun Sumba',
+    summary: '2× Selendang Tenun Sumba',
   );
 
   static const stockQuestion = StockQuestionCardData(
@@ -130,7 +130,7 @@ class DemoFixtures {
       TrendItem(
         title: 'Tas anyaman mini',
         marketplace: Marketplace.shopee,
-        indicator: 'Penjualan kategori naik 40% dalam 30 hari',
+        indicator: 'Naik 40% · Des 2026',
         reason: 'Kamu sudah menjual Tas Anyaman Lontar.',
         sourceLabel: 'Observasi tim (sintetis)',
         checkedAt: trendCheckedAt,
@@ -139,7 +139,7 @@ class DemoFixtures {
       TrendItem(
         title: 'Kopi drip bag',
         marketplace: Marketplace.tiktokShop,
-        indicator: 'Penjualan kategori naik 35% dalam 30 hari',
+        indicator: 'Naik 35% · Des 2026',
         reason: 'Kopi Flores Bajawa-mu laris; versi seduh praktis belum ada.',
         sourceLabel: 'Observasi tim (sintetis)',
         checkedAt: trendCheckedAt,
@@ -148,7 +148,7 @@ class DemoFixtures {
       TrendItem(
         title: 'Outer tenun modern',
         marketplace: Marketplace.tokopedia,
-        indicator: 'Penjualan kategori naik 28% dalam 30 hari',
+        indicator: 'Naik 28% · Des 2026',
         reason: 'Cocok dengan keahlian tenunmu.',
         sourceLabel: 'Observasi tim (sintetis)',
         checkedAt: trendCheckedAt,
@@ -169,6 +169,7 @@ class DemoFixtures {
     startBy: DateTime(2026, 11, 25),
     readyAt: DateTime(2026, 12, 30),
     lateByDays: 14,
+    suggestedQty: 12,
     suggestion: 'Mulai tenun 12 selendang hari ini. Selama 19–30 Des stok bisa kosong, pertimbangkan pre-order.',
     projection: [StockPoint(date: today, stock: 3), StockPoint(date: DateTime(2026, 12, 19), stock: 0)],
   );
@@ -194,7 +195,7 @@ class DemoFixtures {
   );
 
   static const autoAction = AutoActionCardData(
-    text: 'Saya terima otomatis pesanan 1 Kopi Flores Bajawa 250 g dari Tokopedia.',
+    text: 'Pesanan 1 Kopi Flores Bajawa 250 g diterima.',
     ruleLabel: 'pesanan ≤ 2 barang',
   );
 
@@ -252,13 +253,13 @@ class DemoFixtures {
   static const choice = ChoiceCardData(
     question: 'Toko yang mana?',
     options: [
-      ChoiceOption(label: 'TenunMamaRia', command: '/ikatera@shopee/TenunMamaRia'),
-      ChoiceOption(label: 'TenunMamaRiaOutlet', command: '/ikatera@shopee/TenunMamaRiaOutlet'),
+      ChoiceOption(label: 'TenunMamaRia', command: '/ikatara@shopee/TenunMamaRia'),
+      ChoiceOption(label: 'TenunMamaRiaOutlet', command: '/ikatara@shopee/TenunMamaRiaOutlet'),
     ],
   );
 
   static const manualAction = ManualActionCardData(
-    summary: 'Terima pesanan TKP-00031. Toko ini memakai data impor, jadi lakukan manual di Seller Centre Tokopedia.',
+    summary: 'Terima 1× Kopi Flores Bajawa 250 g dari Tokopedia. Lakukan di Seller Centre Tokopedia.',
     checklist: ['Buka pesanan TKP-00031', 'Tekan Terima/Proses pesanan'],
     marketplaces: [Marketplace.tokopedia],
   );

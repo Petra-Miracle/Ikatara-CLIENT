@@ -37,13 +37,13 @@ String formatRelativePast(DateTime time, {DateTime? now}) {
   return '${diff.inDays} hari lalu';
 }
 
-/// "Kedaluwarsa dalam 23 jam" / "Kedaluwarsa dalam 15 menit" / "Sudah kedaluwarsa".
+/// "Berlaku 23 jam lagi" / "Berlaku 15 menit lagi" / "Sudah kedaluwarsa".
 String formatExpiry(DateTime expiresAt, {DateTime? now}) {
   final left = expiresAt.difference(now ?? DateTime.now());
   if (left.inSeconds <= 0) return 'Sudah kedaluwarsa';
-  if (left.inHours >= 1) return 'Kedaluwarsa dalam ${left.inHours} jam';
+  if (left.inHours >= 1) return 'Berlaku ${left.inHours} jam lagi';
   final minutes = left.inMinutes < 1 ? 1 : left.inMinutes;
-  return 'Kedaluwarsa dalam $minutes menit';
+  return 'Berlaku $minutes menit lagi';
 }
 
 /// Persen desimal dari backend (sudah dibulatkan server ke 1 desimal), format
@@ -62,6 +62,17 @@ String? formatPercentChange(double? pct) {
 String formatDayMonthTime(DateTime date) {
   String two(int v) => v.toString().padLeft(2, '0');
   return '${formatDayMonth(date)} · ${two(date.hour)}.${two(date.minute)}';
+}
+
+/// "14.05" (jam lokal perangkat).
+String formatClock(DateTime date) =>
+    '${date.hour.toString().padLeft(2, '0')}.${date.minute.toString().padLeft(2, '0')}';
+
+/// "Hari ini", "Kemarin", atau "8 Des" untuk judul kelompok riwayat.
+String formatRelativeDay(DateTime date, {DateTime? now}) {
+  final n = now ?? DateTime.now();
+  final days = DateTime.utc(n.year, n.month, n.day).difference(DateTime.utc(date.year, date.month, date.day)).inDays;
+  return switch (days) { 0 => 'Hari ini', 1 => 'Kemarin', _ => formatDayMonth(date) };
 }
 
 final _compactRupiah = NumberFormat.compactCurrency(locale: 'id_ID', symbol: 'Rp', decimalDigits: null)

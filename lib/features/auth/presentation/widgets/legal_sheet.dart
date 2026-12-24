@@ -32,7 +32,7 @@ void showLegalSheet(BuildContext context, LegalDoc doc) {
     context: context,
     side: .btt,
     builder: (context) {
-      final c = context.ikatera;
+      final c = context.ikatara;
       return DecoratedBox(
         decoration: BoxDecoration(
           color: c.surface,

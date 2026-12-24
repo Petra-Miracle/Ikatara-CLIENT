@@ -9,22 +9,24 @@ class EmptyState extends StatelessWidget {
   const EmptyState({
     super.key,
     required this.title,
-    required this.subtitle,
+    this.subtitle,
     this.icon = FLucideIcons.circleCheckBig,
     this.action,
   });
 
   final String title;
-  final String subtitle;
+
+  /// Hanya bila benar-benar membantu langkah berikutnya.
+  final String? subtitle;
   final IconData icon;
   final Widget? action;
 
   @override
   Widget build(BuildContext context) {
-    final c = context.ikatera;
+    final c = context.ikatara;
     return _StateLayout(
-      iconBg: c.tint(c.riskLow),
-      iconFg: c.riskLow,
+      iconBg: c.surfaceMuted,
+      iconFg: c.textSecondary,
       icon: icon,
       title: title,
       subtitle: subtitle,
@@ -53,7 +55,7 @@ class ErrorState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.ikatera;
+    final c = context.ikatara;
     return _StateLayout(
       iconBg: c.tint(c.riskHigh),
       iconFg: c.riskHigh,
@@ -82,12 +84,12 @@ class _StateLayout extends StatelessWidget {
   final Color iconFg;
   final IconData icon;
   final String title;
-  final String subtitle;
+  final String? subtitle;
   final List<Widget> actions;
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.ikatera;
+    final colors = context.ikatara;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 40),
       child: Column(
@@ -104,9 +106,11 @@ class _StateLayout extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           Text(title, textAlign: TextAlign.center, style: Theme.of(context).textTheme.titleMedium),
-          const SizedBox(height: 12),
-          Text(subtitle, textAlign: TextAlign.center, style: TextStyle(fontSize: 14, color: colors.textSecondary)),
-          for (final a in actions) ...[const SizedBox(height: 10), a],
+          if (subtitle != null) ...[
+            const SizedBox(height: 6),
+            Text(subtitle!, textAlign: TextAlign.center, style: TextStyle(fontSize: 14, color: colors.textSecondary)),
+          ],
+          for (final a in actions) ...[const SizedBox(height: 16), Center(child: a)],
         ],
       ),
     );

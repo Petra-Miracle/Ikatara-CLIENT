@@ -7,6 +7,7 @@ import '../../../app/theme.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/utils/format.dart';
 import '../../../core/widgets/data_badges.dart';
+import '../../../core/widgets/ik_layout.dart';
 import '../../../core/widgets/marketplace_chip.dart';
 import '../../../core/widgets/state_views.dart';
 import '../application/imports_controller.dart';
@@ -101,7 +102,7 @@ class _ImportsScreenState extends ConsumerState<ImportsScreen> {
       body: RefreshIndicator(
         onRefresh: () => ref.refresh(importHistoryProvider.future),
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(AppSpacing.m, AppSpacing.xs, AppSpacing.m, AppSpacing.xxl),
+          padding: ikPagePadding(context, top: AppSpacing.xs, bottom: AppSpacing.xxl),
           children: [
             // Kartu pembuka: jenis file, jaminan privasi, dan kedua tombol.
             IkCard(
@@ -115,7 +116,7 @@ class _ImportsScreenState extends ConsumerState<ImportsScreen> {
                       Expanded(
                         child: Text(
                           'Laporan .csv / .xlsx dari Seller Centre.',
-                          style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: context.ikatera.textPrimary),
+                          style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: context.ikatara.textPrimary),
                         ),
                       ),
                     ],
@@ -123,7 +124,7 @@ class _ImportsScreenState extends ConsumerState<ImportsScreen> {
                   const SizedBox(height: AppSpacing.s),
                   _InfoRow(
                     icon: FLucideIcons.shieldCheck,
-                    color: context.ikatera.riskLow,
+                    color: context.ikatara.riskLow,
                     text: 'Nama, alamat, dan nomor HP pembeli tidak disimpan.',
                   ),
                   const SizedBox(height: AppSpacing.m),
@@ -168,11 +169,7 @@ class _ImportsScreenState extends ConsumerState<ImportsScreen> {
                   subtitle: error is ApiException ? error.message : 'Coba lagi sebentar lagi.',
                   onRetry: () => ref.invalidate(importHistoryProvider),
                 ),
-              // Jarak vertikal sama dengan EmptyState/ErrorState supaya layar tidak melompat.
-              _ => const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 40),
-                  child: Center(child: IkProgress()),
-                ),
+              _ => const IkListSkeleton(),
             },
           ],
         ),
@@ -191,7 +188,7 @@ class _InfoRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.ikatera;
+    final c = context.ikatara;
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -213,7 +210,7 @@ class _JobTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.ikatera;
+    final c = context.ikatara;
     final start = job.periodStart;
     final end = job.periodEnd;
     return IkCard(

@@ -55,7 +55,7 @@ class IkForecastChart extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.ikatera;
+    final c = context.ikatara;
     final hist = lastPoints(history.where((p) => p.date != null).toList(), maxDailyPoints);
     final proj = lastPoints(projection.where((p) => p.date != null).toList(), maxDailyPoints);
     final all = [...hist, ...proj];

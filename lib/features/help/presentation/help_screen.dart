@@ -13,7 +13,7 @@ import '../../../core/widgets/risk_badge.dart';
 import '../../chat/application/chat_controller.dart';
 import '../../chat/presentation/widgets/app_drawer.dart';
 
-/// Panduan singkat: perintah `/ikatera` (AGENTS.md §3.1), contoh pertanyaan,
+/// Panduan singkat: perintah `/ikatara` (AGENTS.md §3.1), contoh pertanyaan,
 /// arti tingkat persetujuan, dan arti label data. Isi statis; tidak ada API.
 ///
 /// Contoh yang diketuk hanya MENGISI kolom chat (tidak dikirim), jadi tidak
@@ -22,10 +22,10 @@ class HelpScreen extends ConsumerWidget {
   const HelpScreen({super.key});
 
   static const commands = [
-    ('/ikatera', 'Ringkasan semua toko'),
-    ('/ikatera@shopee', 'Semua toko di Shopee'),
-    ('/ikatera@shopee/TenunMamaRia', 'Satu toko'),
-    ('/ikatera@shopee/TenunMamaRia/Selendang Sumba', 'Satu produk'),
+    ('/ikatara', 'Ringkasan semua toko'),
+    ('/ikatara@shopee', 'Semua toko di Shopee'),
+    ('/ikatara@shopee/TenunMamaRia', 'Satu toko'),
+    ('/ikatara@shopee/TenunMamaRia/Selendang Sumba', 'Satu produk'),
   ];
 
   static const questions = [
@@ -37,7 +37,7 @@ class HelpScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final c = context.ikatera;
+    final c = context.ikatara;
     final secondary = TextStyle(fontSize: 14, color: c.textSecondary);
 
     void tryInChat(String text) {
@@ -181,7 +181,7 @@ class _TryRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.ikatera;
+    final c = context.ikatara;
     return Semantics(
       button: true,
       label: 'Coba di chat: $text${meaning == null ? '' : '. $meaning'}',
@@ -238,7 +238,7 @@ class _BadgeRow extends StatelessWidget {
           children: [
             badge,
             const SizedBox(height: AppSpacing.xxs),
-            Text(meaning, style: TextStyle(fontSize: 14, color: context.ikatera.textPrimary)),
+            Text(meaning, style: TextStyle(fontSize: 14, color: context.ikatara.textPrimary)),
           ],
         ),
       );

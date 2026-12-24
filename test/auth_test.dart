@@ -43,6 +43,9 @@ class FakeAuthRepository implements AuthRepository {
       _answer('register:$name|$storeName|$email');
 
   @override
+  Future<Session> googleLogin(String idToken) => _answer('google:$idToken');
+
+  @override
   Future<String> requestPasswordReset(String email) async {
     calls.add('forgot:$email');
     if (failWith != null) throw failWith!;
@@ -55,7 +58,7 @@ class FakeAuthRepository implements AuthRepository {
 }
 
 /// Belum masuk: penyimpanan sesi kosong.
-Future<(ProviderContainer, FakeAuthRepository, MemorySessionStorage)> pumpAuth(WidgetTester tester, Widget home, {bool dark = false}) async {
+Future<(ProviderContainer, FakeAuthRepository, MemorySessionStorage)> pumpAuth(WidgetTester tester, Widget home, {bool dark = false, FakeGoogleAuth? google}) async {
   tester.view.physicalSize = const Size(390 * 3, 1100 * 3);
   tester.view.devicePixelRatio = 3;
   addTearDown(tester.view.reset);
@@ -63,6 +66,7 @@ Future<(ProviderContainer, FakeAuthRepository, MemorySessionStorage)> pumpAuth(W
   tester.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(disableAnimations: true);
   addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
   final fakes = Fakes();
+  if (google != null) fakes.google = google;
   final storage = fakes.storage..session = null;
   final auth = FakeAuthRepository();
   final container = ProviderContainer(overrides: [...fakes.overrides, authRepositoryProvider.overrideWithValue(auth)]);
@@ -70,7 +74,7 @@ Future<(ProviderContainer, FakeAuthRepository, MemorySessionStorage)> pumpAuth(W
   await container.read(sessionProvider.future);
   await tester.pumpWidget(UncontrolledProviderScope(
     container: container,
-    child: MaterialApp(builder: ikateraAppBuilder, theme: dark ? AppTheme.dark() : AppTheme.light(), home: home),
+    child: MaterialApp(builder: ikataraAppBuilder, theme: dark ? AppTheme.dark() : AppTheme.light(), home: home),
   ));
   await tester.pumpAndSettle();
   return (container, auth, storage);
@@ -152,14 +156,28 @@ void main() {
       expect(storage.session, isNull);
     });
 
-    testWidgets('Google → "segera hadir"; tanpa tombol akun demo dan panah', (tester) async {
+    testWidgets('Google: pemilih akun ditutup → tetap di layar; dipilih → masuk', (tester) async {
+      final google = FakeGoogleAuth(available: true)..token = null;
+      final (container, auth, _) = await pumpAuth(tester, const AuthScreen(), google: google);
+      await tester.ensureVisible(find.text('Google'));
+      await tester.tap(find.text('Google'));
+      await tester.pumpAndSettle();
+      expect(auth.calls, isEmpty);
+      expect(container.read(sessionProvider).value, isNull);
+
+      google.token = 'tok-g';
+      await tester.tap(find.text('Google'));
+      await tester.pumpAndSettle();
+      expect(auth.calls, ['google:tok-g']);
+      expect(container.read(sessionProvider).value?.user.name, 'Ina Lewa');
+    });
+
+    testWidgets('tanpa tombol akun demo & panah; Google disembunyikan bila belum dikonfigurasi', (tester) async {
       await pumpAuth(tester, const AuthScreen());
       expect(find.text('Akun Demo'), findsNothing);
       expect(find.byIcon(FLucideIcons.arrowRight), findsNothing);
-      await tester.ensureVisible(find.text('Google'));
-      await tester.tap(find.text('Google'));
-      await tester.pump();
-      expect(find.text('Masuk dengan Google segera hadir.'), findsOneWidget);
+      expect(find.text('Google'), findsNothing);
+      expect(find.text('ATAU LANJUT DENGAN'), findsNothing);
     });
 
     testWidgets('daftar: sandi tidak sama & persetujuan wajib; sukses → pengguna baru', (tester) async {
@@ -198,7 +216,7 @@ void main() {
         return ((x > y ? x : y) + 0.05) / ((x > y ? y : x) + 0.05);
       }
 
-      for (final c in [IkateraColors.light, IkateraColors.dark]) {
+      for (final c in [IkataraColors.light, IkataraColors.dark]) {
         final p = AuthPalette(c);
         for (final bg in [...p.background.colors, p.raised]) {
           for (final fg in [c.primary, c.textPrimary, c.textSecondary]) {

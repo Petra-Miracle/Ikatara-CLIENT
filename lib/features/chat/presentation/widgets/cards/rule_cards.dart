@@ -18,18 +18,20 @@ class AutoActionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.ikatera;
+    final c = context.ikatara;
     return CardFrame(
       data: data,
-      borderColor: c.riskLow,
       trailingBadges: const [AutoByRuleBadge()],
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(data.text, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
           const SizedBox(height: 4),
-          Text('Sesuai aturanmu: ${data.ruleLabel}', style: TextStyle(fontSize: 14, color: c.textSecondary)),
-          if (data.canUndo) IkButton(variant: IkButtonVariant.ghost, onPressed: onUndo, child: const Text('Batalkan')),
+          Text(data.ruleLabel, style: TextStyle(fontSize: 14, color: c.textSecondary)),
+          if (data.undoable) ...[
+            const SizedBox(height: 12),
+            IkButton(variant: IkButtonVariant.outline, onPressed: onUndo, child: const Text('Batalkan')),
+          ],
         ],
       ),
     );
@@ -45,7 +47,7 @@ class RuleBlockedCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.ikatera;
+    final c = context.ikatara;
     return CardFrame(
       data: data,
       borderColor: c.riskHigh,
@@ -66,7 +68,8 @@ class RuleBlockedCard extends StatelessWidget {
           ),
           const SizedBox(height: 6),
           Text(data.ruleText, style: const TextStyle(fontSize: 14)),
-          IkButton(variant: IkButtonVariant.ghost, onPressed: onEditRule, child: const Text('Ubah aturan')),
+          const SizedBox(height: 12),
+          IkButton(variant: IkButtonVariant.outline, onPressed: onEditRule, child: const Text('Ubah aturan')),
         ],
       ),
     );
@@ -82,34 +85,34 @@ class ListingDraftCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.ikatera;
+    final c = context.ikatara;
     final range = (data.priceMin, data.priceMax);
     return CardFrame(
       data: data,
-      title: 'Draf produk: ${data.title}',
-      icon: FLucideIcons.squarePen,
+      title: data.published ? 'Sudah dipasang' : 'Draf baru',
       trailingBadges: [if (data.aiGenerated) const AiContentBadge()],
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(data.description, style: const TextStyle(fontSize: 14), maxLines: 6, overflow: TextOverflow.ellipsis),
-          const SizedBox(height: 8),
-          StatRow(label: 'Kategori', value: data.category),
-          StatRow(
-            label: 'Saran harga',
-            value: switch (range) {
-              (final min?, final max?) => '${formatRupiah(min)}–${formatRupiah(max)}',
-              _ => 'belum ada data',
-            },
-          ),
+          Text(data.title, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, height: 1.3, color: c.textPrimary)),
           const SizedBox(height: 4),
           Text(
-            data.published ? 'Sudah dipasang ke marketplace.' : 'Belum dipasang ke marketplace.',
+            [
+              data.category,
+              if (range case (final min?, final max?)) '${formatRupiah(min)}–${formatRupiah(max)}',
+            ].join(' · '),
             style: TextStyle(fontSize: 14, color: c.textSecondary),
           ),
-          IkButton(variant: IkButtonVariant.ghost,
-            onPressed: onEdit == null || data.draftId == null ? null : () => onEdit!(data),
-            child: Text(data.published ? 'Lihat draf' : 'Cek & pasang'),
+          const SizedBox(height: 8),
+          Text(data.description, style: const TextStyle(fontSize: 14), maxLines: 2, overflow: TextOverflow.ellipsis),
+          const SizedBox(height: 14),
+          SizedBox(
+            width: double.infinity,
+            child: IkButton(
+              variant: data.published ? IkButtonVariant.outline : IkButtonVariant.primary,
+              onPressed: onEdit == null || data.draftId == null ? null : () => onEdit!(data),
+              child: Text(data.published ? 'Lihat draf' : 'Cek & pasang'),
+            ),
           ),
         ],
       ),

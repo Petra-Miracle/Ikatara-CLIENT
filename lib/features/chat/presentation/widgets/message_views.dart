@@ -17,7 +17,7 @@ class SellerBubble extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.ikatera;
+    final c = context.ikatara;
     return Align(
       alignment: Alignment.centerRight,
       child: ConstrainedBox(
@@ -48,6 +48,10 @@ class AgentMessageView extends StatelessWidget {
     this.actions = const CardActions(),
     this.onFollowUp,
     this.onRetry,
+    this.onRepeat,
+    this.onFeedback,
+    this.showActions = true,
+    this.announce = false,
   });
 
   final ChatMessage message;
@@ -55,45 +59,58 @@ class AgentMessageView extends StatelessWidget {
   final ValueChanged<String>? onFollowUp;
   final VoidCallback? onRetry;
 
+  /// "Ulangi jawaban": kirim ulang pertanyaan terakhir.
+  final VoidCallback? onRepeat;
+
+  /// Jempol atas/bawah; null = dicabut.
+  final ValueChanged<MessageFeedback?>? onFeedback;
+
+  /// Baris ikon (salin, suka, …) cukup di jawaban terakhir supaya chat bersih.
+  final bool showActions;
+
+  /// Jawaban terbaru: teksnya diumumkan pembaca layar (live region) saat
+  /// muncul, supaya jawaban asinkron tidak lewat begitu saja.
+  final bool announce;
+
   @override
   Widget build(BuildContext context) {
-    final c = context.ikatera;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Row(
-          children: [
-            const AgentAvatar(size: 22),
-            const SizedBox(width: AppSpacing.xs),
-            Text('Ikatara', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: c.textPrimary)),
-            if (message.isProactive) ...[
-              const SizedBox(width: AppSpacing.xs),
-              Flexible(
-                child: Text('· pengingat', overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 14, color: c.textSecondary)),
+        // Ikon agen + teks di satu baris; tanpa nama supaya langsung ke isi.
+        if (message.text != null)
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Padding(padding: EdgeInsets.only(top: 2), child: AgentAvatar(size: 20)),
+              const SizedBox(width: 10),
+              // Hanya jawaban terbaru yang live region; pesan lama dibaca biasa.
+              Expanded(
+                child: Semantics(
+                  liveRegion: announce,
+                  child: message.failed
+                      ? _ErrorNote(text: message.text!)
+                      : SelectableText(message.text!, style: Theme.of(context).textTheme.bodyLarge),
+                ),
               ),
             ],
-          ],
-        ),
-        if (message.stepsSummary != null) ...[
-          const SizedBox(height: 6),
-          AgentStatusRow(summary: message.stepsSummary!, steps: message.steps),
-        ],
-        if (message.text != null) ...[
-          const SizedBox(height: AppSpacing.xs),
-          if (message.failed)
-            _ErrorNote(text: message.text!)
-          else
-            SelectableText(message.text!, style: Theme.of(context).textTheme.bodyLarge),
-        ],
-        for (final card in message.cards) ...[
-          const SizedBox(height: AppSpacing.s),
+          ),
+        for (final (i, card) in message.cards.indexed) ...[
+          if (i > 0 || message.text != null) const SizedBox(height: AppSpacing.s),
           AgentCardView(card: card, actions: actions),
         ],
         if (message.failed && onRetry != null) ...[
           const SizedBox(height: AppSpacing.xs),
           IkButton(variant: IkButtonVariant.outline, onPressed: onRetry, icon: FLucideIcons.rotateCcw, child: const Text('Coba lagi')),
         ],
-        if (!message.isProactive) _ActionRow(text: message.text),
+        if (message.stepsSummary != null) AgentStatusRow(summary: message.stepsSummary!, steps: message.steps),
+        if (showActions && !message.isProactive && !message.failed)
+          _ActionRow(
+            text: message.text,
+            feedback: message.feedback,
+            onFeedback: message.canRate ? onFeedback : null,
+            onRepeat: onRepeat,
+          ),
         if (message.followUps.isNotEmpty)
           Wrap(
             spacing: AppSpacing.xs,
@@ -101,7 +118,7 @@ class AgentMessageView extends StatelessWidget {
             children: [
               for (final f in message.followUps)
                 ActionChip(
-                  avatar: Icon(FLucideIcons.chevronRight, size: 16, color: c.primary),
+                  avatar: Icon(FLucideIcons.chevronRight, size: 16, color: context.ikatara.primary),
                   label: Text(f),
                   onPressed: onFollowUp == null ? null : () => onFollowUp!(f),
                 ),
@@ -121,7 +138,7 @@ class _ErrorNote extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.ikatera;
+    final c = context.ikatara;
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(AppSpacing.s),
@@ -144,46 +161,45 @@ class _ErrorNote extends StatelessWidget {
   }
 }
 
-class _ActionRow extends StatefulWidget {
-  const _ActionRow({this.text});
+/// Hanya ikon yang benar-benar bisa dipakai untuk pesan ini yang tampil.
+class _ActionRow extends StatelessWidget {
+  const _ActionRow({this.text, this.feedback, this.onFeedback, this.onRepeat});
 
   final String? text;
-
-  @override
-  State<_ActionRow> createState() => _ActionRowState();
-}
-
-class _ActionRowState extends State<_ActionRow> {
-  bool? _liked;
+  final MessageFeedback? feedback;
+  final ValueChanged<MessageFeedback?>? onFeedback;
+  final VoidCallback? onRepeat;
 
   @override
   Widget build(BuildContext context) {
-    final c = context.ikatera;
-    Color tone(bool active) => active ? c.primary : c.textSecondary;
+    final c = context.ikatara;
+    Widget thumb(MessageFeedback value, IconData icon, String tooltip) => IconButton(
+          tooltip: tooltip,
+          isSelected: feedback == value,
+          icon: Icon(icon, size: 18, color: feedback == value ? c.primary : c.textSecondary),
+          onPressed: () => onFeedback!(feedback == value ? null : value),
+        );
     return Row(
       children: [
-        IconButton(
-          tooltip: 'Salin',
-          icon: Icon(FLucideIcons.copy, size: 18, color: c.textSecondary),
-          onPressed: widget.text == null
-              ? null
-              : () {
-                  Clipboard.setData(ClipboardData(text: widget.text!));
-                  showIkToast(context, 'Teks disalin');
-                },
-        ),
-        IconButton(
-          tooltip: 'Jawaban bagus',
-          icon: Icon(FLucideIcons.thumbsUp, size: 18, color: tone(_liked == true)),
-          onPressed: () => setState(() => _liked = _liked == true ? null : true),
-        ),
-        IconButton(
-          tooltip: 'Jawaban kurang tepat',
-          icon: Icon(FLucideIcons.thumbsDown, size: 18, color: tone(_liked == false)),
-          onPressed: () => setState(() => _liked = _liked == false ? null : false),
-        ),
-        // Tombol "Ulangi jawaban" sengaja tidak ditampilkan sampai benar-benar
-        // mengirim ulang pertanyaan terakhir (memakai kuota harian).
+        if (text != null)
+          IconButton(
+            tooltip: 'Salin',
+            icon: Icon(FLucideIcons.copy, size: 18, color: c.textSecondary),
+            onPressed: () {
+              Clipboard.setData(ClipboardData(text: text!));
+              showIkToast(context, 'Teks disalin');
+            },
+          ),
+        if (onFeedback != null) ...[
+          thumb(MessageFeedback.up, FLucideIcons.thumbsUp, 'Jawaban bagus'),
+          thumb(MessageFeedback.down, FLucideIcons.thumbsDown, 'Jawaban kurang tepat'),
+        ],
+        if (onRepeat != null)
+          IconButton(
+            tooltip: 'Ulangi jawaban',
+            icon: Icon(FLucideIcons.rotateCcw, size: 18, color: c.textSecondary),
+            onPressed: onRepeat,
+          ),
       ],
     );
   }
@@ -206,24 +222,30 @@ class _AgentStatusRowState extends State<AgentStatusRow> {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.ikatera;
+    final c = context.ikatara;
     final canOpen = widget.steps.isNotEmpty;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        InkWell(
-          borderRadius: BorderRadius.circular(AppRadius.s),
-          onTap: canOpen ? () => setState(() => _open = !_open) : null,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 48),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (widget.working) const AgentAvatar(size: 16, working: true) else Icon(FLucideIcons.listChecks, size: 16, color: c.textSecondary),
-                const SizedBox(width: 8),
-                Flexible(child: Text(widget.summary, style: TextStyle(fontSize: 14, color: c.textSecondary))),
-                if (canOpen) Icon(_open ? FLucideIcons.chevronUp : FLucideIcons.chevronDown, size: 16, color: c.textSecondary),
-              ],
+        Semantics(
+          button: canOpen,
+          expanded: canOpen ? _open : null,
+          // Status "sedang bekerja" diumumkan pembaca layar saat berubah.
+          liveRegion: widget.working,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(AppRadius.s),
+            onTap: canOpen ? () => setState(() => _open = !_open) : null,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 48),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (widget.working) const AgentAvatar(size: 16, working: true) else Icon(FLucideIcons.listChecks, size: 16, color: c.textSecondary),
+                  const SizedBox(width: 8),
+                  Flexible(child: Text(widget.summary, style: TextStyle(fontSize: 14, color: c.textSecondary))),
+                  if (canOpen) Icon(_open ? FLucideIcons.chevronUp : FLucideIcons.chevronDown, size: 16, color: c.textSecondary),
+                ],
+              ),
             ),
           ),
         ),

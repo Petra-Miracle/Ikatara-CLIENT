@@ -89,7 +89,7 @@ void main() {
       await container.read(sessionProvider.future);
       await tester.pumpWidget(UncontrolledProviderScope(
         container: container,
-        child: MaterialApp(builder: ikateraAppBuilder, theme: AppTheme.light(), home: const ChatScreen()),
+        child: MaterialApp(builder: ikataraAppBuilder, theme: AppTheme.light(), home: const ChatScreen()),
       ));
       await tester.pumpAndSettle();
       return (container, fakes);
@@ -209,7 +209,7 @@ void main() {
       await tester.pumpWidget(UncontrolledProviderScope(
         container: container,
         child: MaterialApp(
-          builder: ikateraAppBuilder,
+          builder: ikataraAppBuilder,
           theme: dark ? AppTheme.dark() : AppTheme.light(),
           home: const ProductionScreen(),
         ),
@@ -284,7 +284,7 @@ void main() {
       final fakes = Fakes()..production.plans.add(latePlan);
       await tester.pumpWidget(ProviderScope(
         overrides: fakes.overrides,
-        child: MaterialApp(builder: ikateraAppBuilder, theme: AppTheme.dark(), home: const ProductionScreen()),
+        child: MaterialApp(builder: ikataraAppBuilder, theme: AppTheme.dark(), home: const ProductionScreen()),
       ));
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);

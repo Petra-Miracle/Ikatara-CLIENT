@@ -7,6 +7,7 @@ import '../../../../../core/utils/format.dart';
 import '../../../../../core/utils/json.dart';
 import '../../../../../core/widgets/charts/charts.dart';
 import '../../../../../core/widgets/data_badges.dart';
+import '../../../../../core/widgets/ik_layout.dart';
 import '../../../../../core/widgets/marketplace_chip.dart';
 import '../../../data/chat_models.dart';
 import 'card_frame.dart';
@@ -58,21 +59,29 @@ class _TrendTileState extends State<_TrendTile> {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.ikatera;
+    final c = context.ikatara;
     final item = widget.item;
     final onCreateDraft = widget.onCreateDraft;
+    final down = (item.growthPct ?? 1) < 0;
+    final tone = down ? c.negative : c.positive;
     return CardFrame(
       data: widget.card,
-      title: item.title,
-      icon: FLucideIcons.trendingUp,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (item.marketplace != null) MarketplaceChip(marketplace: item.marketplace!) else Text('Semua marketplace', style: TextStyle(fontSize: 14, color: c.textSecondary)),
+          Text(item.title, style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: c.textPrimary)),
+          const SizedBox(height: 4),
+          if (item.marketplace != null)
+            MarketplaceChip(marketplace: item.marketplace!)
+          else
+            Text('Semua marketplace', style: TextStyle(fontSize: 14, color: c.textSecondary)),
+          const SizedBox(height: 12),
           Row(
             children: [
+              Icon(down ? FLucideIcons.trendingDown : FLucideIcons.trendingUp, size: 18, color: tone),
+              const SizedBox(width: 6),
               Expanded(
-                child: Text(item.indicator, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: c.riskLow)),
+                child: Text(item.indicator, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: tone)),
               ),
               IconButton(
                 tooltip: _showSource ? 'Sembunyikan sumber data' : 'Lihat sumber data',
@@ -91,7 +100,8 @@ class _TrendTileState extends State<_TrendTile> {
           const SizedBox(height: 12),
           SizedBox(
             width: double.infinity,
-            child: IkButton(variant: IkButtonVariant.outline,
+            child: IkButton(
+              variant: IkButtonVariant.outline,
               onPressed: onCreateDraft == null ? null : () => onCreateDraft(item),
               child: const Text('Buatkan draf produk'),
             ),
@@ -113,74 +123,68 @@ class ForecastCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.ikatera;
+    final c = context.ikatara;
     return CardFrame(
       data: data,
       title: data.productName,
-      icon: FLucideIcons.packageOpen,
       trailingBadges: const [EstimateBadge()],
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          Text(
+            'Habis ${data.stockoutLabel}',
+            style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700, height: 1.25, color: c.textPrimary),
+          ),
+          const SizedBox(height: 6),
+          _StatusLine(data: data),
+          const SizedBox(height: 16),
           MetricStrip(
             metrics: [
               Metric('Stok', '${data.currentStock}'),
-              Metric('Habis', data.stockoutLabel),
-              Metric('Produksi', '${data.productionLeadDays} hari'),
+              if (data.suggestedQty case final qty?) Metric('Buat', '$qty') else Metric('Lama buat', '${data.productionLeadDays} hari'),
+              Metric('Siap', '±${formatDayMonth(data.readyAt)}'),
             ],
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: 16),
+          IkButton(
+            onPressed: onSavePlan == null ? null : () => onSavePlan!(data),
+            semanticsLabel: 'Simpan rencana produksi',
+            child: const Text('Simpan rencana'),
+          ),
+          const SizedBox(height: 8),
+          IkButton(
+            variant: IkButtonVariant.outline,
+            onPressed: onPreorder == null ? null : () => onPreorder!(data),
+            semanticsLabel: 'Tandai pre-order di marketplace',
+            child: const Text('Pre-order'),
+          ),
+          IkExpander(
+            label: 'Rincian',
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (data.suggestion.isNotEmpty) Text(data.suggestion, style: TextStyle(fontSize: 14, color: c.textPrimary)),
+                if (data.projection.length >= 2) ...[
+                  const SizedBox(height: 12),
+                  IkForecastChart(
+                    height: 170,
+                    history: const [],
+                    projection: [
+                      for (final p in data.projection) IkChartPoint(label: formatDayMonth(p.date), value: p.stock, date: p.date),
+                    ],
+                    basisLabel: data.basisLabel,
+                    startBy: data.startBy,
+                    stockoutDate: data.stockoutDate,
+                    late: data.isLate,
+                    unit: 'barang',
+                    showBasis: false,
+                  ),
+                ],
+              ],
+            ),
+          ),
           // Dasar hitungan wajib tampil (AGENTS.md §11.1 no. 10), cukup satu baris kecil.
           Text('Dasar: ${data.basisLabel}', style: TextStyle(fontSize: 14, color: c.textSecondary)),
-          if (data.projection.length >= 2) ...[
-            const SizedBox(height: 12),
-            IkForecastChart(
-              height: 170,
-              history: const [],
-              projection: [
-                for (final p in data.projection) IkChartPoint(label: formatDayMonth(p.date), value: p.stock, date: p.date),
-              ],
-              basisLabel: data.basisLabel,
-              startBy: data.startBy,
-              stockoutDate: data.stockoutDate,
-              late: data.isLate,
-              unit: 'barang',
-              showBasis: false,
-            ),
-          ],
-          const SizedBox(height: 10),
-          _StatusLine(data: data),
-          const SizedBox(height: 10),
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(color: c.surfaceMuted, borderRadius: BorderRadius.circular(AppRadius.s)),
-            child: Text(data.suggestion, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
-          ),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              // Tombol utama lebih lebar supaya label tidak terlipat.
-              Expanded(
-                flex: 3,
-                child: IkButton(
-                  onPressed: onSavePlan == null ? null : () => onSavePlan!(data),
-                  semanticsLabel: 'Simpan rencana produksi',
-                  child: const Text('Simpan rencana'),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                flex: 2,
-                child: IkButton(
-                  variant: IkButtonVariant.outline,
-                  onPressed: onPreorder == null ? null : () => onPreorder!(data),
-                  semanticsLabel: 'Tandai pre-order di marketplace',
-                  child: const Text('Pre-order'),
-                ),
-              ),
-            ],
-          ),
         ],
       ),
     );
@@ -195,17 +199,19 @@ class _StatusLine extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.ikatera;
+    final c = context.ikatara;
     final late = data.isLate;
-    final color = late ? c.riskHigh : c.textPrimary;
-    final text = late
-        ? 'Terlambat ${data.lateByDays} hari · siap ±${formatDayMonth(data.readyAt)}'
-        : 'Mulai ${formatDayMonth(data.startBy)} · siap ±${formatDayMonth(data.readyAt)}';
+    final color = late ? c.riskHigh : c.textSecondary;
     return Row(
       children: [
-        Icon(late ? FLucideIcons.circleAlert : FLucideIcons.calendarClock, size: 18, color: color),
-        const SizedBox(width: 8),
-        Expanded(child: Text(text, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: color))),
+        Icon(late ? FLucideIcons.circleAlert : FLucideIcons.calendarClock, size: 16, color: color),
+        const SizedBox(width: 6),
+        Expanded(
+          child: Text(
+            late ? 'Terlambat ${data.lateByDays} hari · mulai hari ini' : 'Mulai buat ${formatDayMonth(data.startBy)}',
+            style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: color),
+          ),
+        ),
       ],
     );
   }
@@ -250,7 +256,7 @@ class _AlertRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.ikatera;
+    final c = context.ikatara;
     final text = alertText(alert);
     final up = alert.kind == ProactiveAlertKind.salesAnomaly && (readDouble(alert.payload, 'changePct') ?? -1) > 0;
     return Semantics(
@@ -264,15 +270,9 @@ class _AlertRow extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(12, 8, 0, 8),
             child: Row(
               children: [
-                Container(
-                  width: 32,
-                  height: 32,
-                  decoration: BoxDecoration(color: c.tint(c.riskMedium), shape: BoxShape.circle),
-                  child: Icon(
-                    up ? FLucideIcons.trendingUp : ProactiveAlertsCard.iconFor(alert.kind),
-                    size: 18,
-                    color: c.riskMedium,
-                  ),
+                IkIconDot(
+                  icon: up ? FLucideIcons.trendingUp : ProactiveAlertsCard.iconFor(alert.kind),
+                  color: up ? c.positive : c.riskMedium,
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -343,7 +343,7 @@ class _ProactiveAlertsCardState extends State<ProactiveAlertsCard> {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.ikatera;
+    final c = context.ikatara;
     final all = widget.data.alerts;
     final hidden = all.length - ProactiveAlertsCard.collapsedCount;
     final shown = _expanded || hidden <= 0 ? all : all.take(ProactiveAlertsCard.collapsedCount).toList();
@@ -366,29 +366,10 @@ class _ProactiveAlertsCardState extends State<ProactiveAlertsCard> {
               ],
               if (hidden > 0) ...[
                 Divider(height: 1, color: c.border),
-                Semantics(
-                  button: true,
-                  child: InkWell(
-                    onTap: () => setState(() => _expanded = !_expanded),
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(minHeight: 48, minWidth: double.infinity),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Text(
-                            _expanded ? 'Sembunyikan' : 'Lihat $hidden lainnya',
-                            style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: c.primary),
-                          ),
-                          const SizedBox(width: 4),
-                          Icon(
-                            _expanded ? FLucideIcons.chevronUp : FLucideIcons.chevronDown,
-                            size: 18,
-                            color: c.primary,
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
+                IkMoreButton(
+                  label: _expanded ? 'Sembunyikan' : 'Lihat $hidden lainnya',
+                  open: _expanded,
+                  onTap: () => setState(() => _expanded = !_expanded),
                 ),
               ],
             ],

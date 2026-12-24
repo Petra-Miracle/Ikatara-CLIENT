@@ -16,7 +16,7 @@ class StoreNameRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.ikatera;
+    final c = context.ikatara;
     return Row(
       children: [
         const IkIconTile(icon: FLucideIcons.store, size: 36),

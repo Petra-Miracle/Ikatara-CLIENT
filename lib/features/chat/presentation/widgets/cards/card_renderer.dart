@@ -26,6 +26,7 @@ class CardActions {
     this.onEditDraft,
     this.onEditApproval,
     this.onChoice,
+    this.onProcessOrder,
   });
 
   final void Function(StockQuestionCardData card, StockAnswer answer)? onStockAnswer;
@@ -38,10 +39,13 @@ class CardActions {
   final ValueChanged<ProactiveAlertItem>? onAlertMute;
   final ValueChanged<ForecastCardData>? onSavePlan;
   final ValueChanged<ForecastCardData>? onPreorder;
-  final VoidCallback? onUndo;
+  final ValueChanged<AutoActionCardData>? onUndo;
+
+  /// "Proses" pada pesanan baru di kartu `order_list`.
+  final ValueChanged<StockQuestionCardData>? onProcessOrder;
   final VoidCallback? onEditRule;
   final ValueChanged<ListingDraftCardData>? onEditDraft;
-  final VoidCallback? onEditApproval;
+  final ValueChanged<ApprovalCardData>? onEditApproval;
 }
 
 /// Satu `cardType` = satu widget. Kartu tak dikenal → teks biasa, tidak crash
@@ -73,7 +77,7 @@ class AgentCardView extends StatelessWidget {
           busy: d.busy,
           onApprove: () => a.onApprovalDecision?.call(d, true),
           onReject: () => a.onApprovalDecision?.call(d, false),
-          onEdit: a.onEditApproval,
+          onEdit: a.onEditApproval == null || d.editable.isEmpty ? null : () => a.onEditApproval!(d),
           decision: switch (d.state) {
             ApprovalState.pending => null,
             ApprovalState.approved => const ApprovalDecisionView.approved(),
@@ -84,10 +88,10 @@ class AgentCardView extends StatelessWidget {
       TrendsCardData d => TrendsCard(data: d, onCreateDraft: a.onTrendDraft),
       ForecastCardData d => ForecastCard(data: d, onSavePlan: a.onSavePlan, onPreorder: a.onPreorder),
       ProactiveAlertsCardData d => ProactiveAlertsCard(data: d, onAction: a.onAlertAction, onMute: a.onAlertMute),
-      AutoActionCardData d => AutoActionCard(data: d, onUndo: a.onUndo),
+      AutoActionCardData d => AutoActionCard(data: d, onUndo: a.onUndo == null ? null : () => a.onUndo!(d)),
       RuleBlockedCardData d => RuleBlockedCard(data: d, onEditRule: a.onEditRule),
       ListingDraftCardData d => ListingDraftCard(data: d, onEdit: a.onEditDraft),
-      OrderListCardData d => OrderListCard(data: d),
+      OrderListCardData d => OrderListCard(data: d, onProcess: a.onProcessOrder),
       StockListCardData d => StockListCard(data: d),
       StoreListCardData d => StoreListCard(data: d),
       ChoiceCardData d => ChoiceCard(data: d, onChoose: a.onChoice),

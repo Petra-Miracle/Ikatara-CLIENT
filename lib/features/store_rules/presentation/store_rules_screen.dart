@@ -6,6 +6,7 @@ import 'package:forui/forui.dart';
 import '../../../app/theme.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/utils/json.dart';
+import '../../../core/widgets/ik_layout.dart';
 import '../../../core/widgets/state_views.dart';
 import '../application/store_rules_controller.dart';
 import '../data/rules_repository.dart';
@@ -40,7 +41,7 @@ class StoreRulesScreen extends ConsumerWidget {
         AsyncData(:final value) => RefreshIndicator(
             onRefresh: () => ref.refresh(storeRulesProvider.future),
             child: ListView(
-              padding: const EdgeInsets.fromLTRB(AppSpacing.m, AppSpacing.xs, AppSpacing.m, AppSpacing.xxl),
+              padding: ikPagePadding(context, top: AppSpacing.xs, bottom: AppSpacing.xxl),
               children: [
                 _AutonomySection(
                   selected: value.autonomy,
@@ -60,6 +61,7 @@ class StoreRulesScreen extends ConsumerWidget {
                     _RuleTile(
                       rule: rule,
                       onToggle: (active) => _guard(context, () => controller.setActive(rule, active)),
+                      onEdit: () => _editRule(context, ref, rule),
                       onDelete: () => _confirmDelete(context, ref, rule),
                     ),
               ],
@@ -70,7 +72,7 @@ class StoreRulesScreen extends ConsumerWidget {
             subtitle: error is ApiException ? error.message : 'Coba lagi sebentar lagi.',
             onRetry: () => ref.invalidate(storeRulesProvider),
           ),
-        _ => const Center(child: IkProgress()),
+        _ => const IkPageSkeleton(),
       },
     );
   }
@@ -107,6 +109,15 @@ class StoreRulesScreen extends ConsumerWidget {
     await _guard(context, () => ref.read(storeRulesProvider.notifier).add(type, params), done: 'Aturan disimpan dan langsung berlaku.');
   }
 
+  Future<void> _editRule(BuildContext context, WidgetRef ref, StoreRule rule) async {
+    final params = await showIkDialogWith<Json>(
+      context: context,
+      builder: (_, animation) => RuleFormDialog(type: rule.type, initial: rule.params, animation: animation),
+    );
+    if (params == null || !context.mounted) return;
+    await _guard(context, () => ref.read(storeRulesProvider.notifier).edit(rule, params), done: 'Aturan diubah.');
+  }
+
   Future<void> _confirmDelete(BuildContext context, WidgetRef ref, StoreRule rule) async {
     final ok = await showIkDialog<bool>(
       context: context,
@@ -130,7 +141,7 @@ class _AutonomySection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.ikatera;
+    final c = context.ikatara;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -203,15 +214,16 @@ class _RulesHeader extends StatelessWidget {
 }
 
 class _RuleTile extends StatelessWidget {
-  const _RuleTile({required this.rule, required this.onToggle, required this.onDelete});
+  const _RuleTile({required this.rule, required this.onToggle, required this.onEdit, required this.onDelete});
 
   final StoreRule rule;
   final ValueChanged<bool> onToggle;
+  final VoidCallback onEdit;
   final VoidCallback onDelete;
 
   @override
   Widget build(BuildContext context) {
-    final c = context.ikatera;
+    final c = context.ikatara;
     final pendingProposal = rule.proposedByAgent && !rule.approved;
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSpacing.xs),
@@ -247,7 +259,14 @@ class _RuleTile extends StatelessWidget {
                 child: Center(child: FSwitch(value: rule.active, onChange: onToggle)),
               ),
             ),
-            IconButton(tooltip: 'Hapus aturan', onPressed: onDelete, icon: const Icon(FLucideIcons.trash2)),
+            PopupMenuButton<void>(
+              tooltip: 'Pilihan aturan',
+              icon: Icon(FLucideIcons.ellipsisVertical, size: 20, color: c.textSecondary),
+              itemBuilder: (_) => [
+                PopupMenuItem(onTap: onEdit, child: const Text('Ubah aturan')),
+                PopupMenuItem(onTap: onDelete, child: const Text('Hapus aturan')),
+              ],
+            ),
           ],
         ),
       ),
@@ -287,9 +306,12 @@ extension RuleTypeIcon on RuleType {
 
 /// Form per template aturan. Mengembalikan `params` sesuai docs/api.md, null = batal.
 class RuleFormDialog extends StatefulWidget {
-  const RuleFormDialog({super.key, required this.type, this.animation});
+  const RuleFormDialog({super.key, required this.type, this.initial, this.animation});
 
   final RuleType type;
+
+  /// Isi aturan yang sedang diubah; null = aturan baru.
+  final Json? initial;
 
   /// Animasi masuk/keluar dari `showIkDialogWith`.
   final Animation<double>? animation;
@@ -305,6 +327,30 @@ class _RuleFormDialogState extends State<RuleFormDialog> {
   TimeOfDay _start = const TimeOfDay(hour: 21, minute: 0);
   TimeOfDay _end = const TimeOfDay(hour: 6, minute: 0);
   final _tools = <String>{'accept_order'};
+
+  @override
+  void initState() {
+    super.initState();
+    final p = widget.initial;
+    if (p == null) return;
+    _category.text = readString(p, 'category') ?? '';
+    _number.text = '${readInt(p, 'minPrice') ?? readInt(p, 'maxPct') ?? ''}';
+    _qty = readInt(p, 'maxQty') ?? _qty;
+    _start = _parse(readString(p, 'start')) ?? _start;
+    _end = _parse(readString(p, 'end')) ?? _end;
+    if (widget.type == RuleType.neverAuto) {
+      _tools
+        ..clear()
+        ..addAll(readStrings(p, 'toolNames').where(neverAutoTools.containsKey));
+    }
+  }
+
+  static TimeOfDay? _parse(String? hhmm) {
+    final parts = hhmm?.split(':').map(int.tryParse).toList();
+    return parts != null && parts.length == 2 && parts[0] != null && parts[1] != null
+        ? TimeOfDay(hour: parts[0]!, minute: parts[1]!)
+        : null;
+  }
 
   @override
   void dispose() {
@@ -335,7 +381,7 @@ class _RuleFormDialogState extends State<RuleFormDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.ikatera;
+    final c = context.ikatara;
     final params = _params;
     return IkDialog(
       animation: widget.animation,
@@ -389,7 +435,7 @@ class _RuleFormDialogState extends State<RuleFormDialog> {
         ];
       case RuleType.autoAcceptOrderMaxQty:
         return [
-          Text('Pesanan sampai berapa barang?', style: TextStyle(fontSize: 14, color: context.ikatera.textPrimary)),
+          Text('Pesanan sampai berapa barang?', style: TextStyle(fontSize: 14, color: context.ikatara.textPrimary)),
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
@@ -408,7 +454,7 @@ class _RuleFormDialogState extends State<RuleFormDialog> {
           const SizedBox(height: 8),
           Text(
             'Aktif di mode Seimbang / Percaya penuh.',
-            style: TextStyle(fontSize: 14, color: context.ikatera.textSecondary),
+            style: TextStyle(fontSize: 14, color: context.ikatara.textSecondary),
           ),
         ];
       case RuleType.quietHours:
@@ -425,7 +471,7 @@ class _RuleFormDialogState extends State<RuleFormDialog> {
             onPress: () => _pickTime(false),
           ),
           const SizedBox(height: 8),
-          Text('Waktu Indonesia Tengah (WITA).', style: TextStyle(fontSize: 14, color: context.ikatera.textSecondary)),
+          Text('Waktu Indonesia Tengah (WITA).', style: TextStyle(fontSize: 14, color: context.ikatara.textSecondary)),
         ];
       case RuleType.neverAuto:
         return [

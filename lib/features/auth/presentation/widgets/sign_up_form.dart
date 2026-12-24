@@ -46,7 +46,7 @@ class _SignUpFormState extends ConsumerState<SignUpForm> {
 
   Future<void> _submit() async {
     if (_busy) return;
-    final valid = _form.currentState?.validate() ?? false;
+    final valid = validateAndReveal(_form);
     setState(() {
       _error = null;
       _agreeError = !_agreed;
@@ -67,7 +67,7 @@ class _SignUpFormState extends ConsumerState<SignUpForm> {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.ikatera;
+    final c = context.ikatara;
     const gap = SizedBox(height: 12);
     return Form(
       key: _form,
@@ -180,7 +180,7 @@ class _SignUpFormState extends ConsumerState<SignUpForm> {
             if (_error != null) ...[AuthErrorBanner(message: _error!), const SizedBox(height: 12)],
             AuthPrimaryButton(label: 'Buat akun', busy: _busy, onPressed: _submit),
             const SizedBox(height: 20),
-            const AlternativeSignIn(),
+            AlternativeSignIn(onError: (m) => setState(() => _error = m)),
             const SizedBox(height: 8),
             AuthSwitchPrompt(question: 'Sudah punya akun? ', action: 'Masuk', onTap: widget.onSwitchToSignIn),
           ],

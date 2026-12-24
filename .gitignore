@@ -54,5 +54,9 @@ android/key.properties
 .env
 .env.*
 
+# Alat & skill AI agent (lokal, bukan bagian aplikasi)
+/.claude/
+/.opencode/
+
 # Konfigurasi Firebase: bagikan lewat jalur pribadi, JANGAN di-commit
 android/app/google-services.json

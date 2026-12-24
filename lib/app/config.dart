@@ -10,6 +10,10 @@ class AppConfig {
 
   static bool get hasApiBaseUrl => apiBaseUrl.isNotEmpty;
 
+  /// Client ID Google tipe "Web application" (bukan secret), sama dengan
+  /// `GOOGLE_CLIENT_ID` di backend. Kosong = tombol Google tidak ditampilkan.
+  static const String googleServerClientId = String.fromEnvironment('GOOGLE_SERVER_CLIENT_ID');
+
   /// Batas waktu request agar koneksi lemah tidak menggantung selamanya.
   static const Duration connectTimeout = Duration(seconds: 15);
   static const Duration receiveTimeout = Duration(seconds: 30);

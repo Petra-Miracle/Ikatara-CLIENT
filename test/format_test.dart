@@ -15,8 +15,8 @@ void main() {
     expect(formatRelativePast(now.subtract(const Duration(seconds: 20)), now: now), 'baru saja');
     expect(formatRelativePast(now.subtract(const Duration(minutes: 10)), now: now), '10 menit lalu');
     expect(formatRelativePast(now.subtract(const Duration(hours: 3)), now: now), '3 jam lalu');
-    expect(formatExpiry(now.add(const Duration(hours: 23, minutes: 5)), now: now), 'Kedaluwarsa dalam 23 jam');
-    expect(formatExpiry(now.add(const Duration(minutes: 15)), now: now), 'Kedaluwarsa dalam 15 menit');
+    expect(formatExpiry(now.add(const Duration(hours: 23, minutes: 5)), now: now), 'Berlaku 23 jam lagi');
+    expect(formatExpiry(now.add(const Duration(minutes: 15)), now: now), 'Berlaku 15 menit lagi');
     expect(formatExpiry(now.subtract(const Duration(minutes: 1)), now: now), 'Sudah kedaluwarsa');
   });
 }

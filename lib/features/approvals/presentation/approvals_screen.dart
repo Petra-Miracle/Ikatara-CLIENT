@@ -7,10 +7,12 @@ import '../../../app/theme.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/utils/format.dart';
 import '../../../core/widgets/approval_card.dart';
+import '../../../core/widgets/ik_layout.dart';
 import '../../../core/widgets/state_views.dart';
 import '../../chat/application/chat_controller.dart';
 import '../../chat/data/chat_models.dart';
 import '../application/approvals_controller.dart';
+import 'approval_edit_dialog.dart';
 import '../../../core/widgets/ik_ui.dart';
 import '../../../app/routes.dart';
 import '../../chat/presentation/widgets/app_drawer.dart';
@@ -26,7 +28,7 @@ class ApprovalsScreen extends ConsumerStatefulWidget {
 class _ApprovalsScreenState extends ConsumerState<ApprovalsScreen> {
   final _busy = <String>{};
 
-  void _toast(String text) => showIkToast(context, text);
+  void _toast(String text, {bool error = false}) => showIkToast(context, text, error: error);
 
   Future<void> _decide(ApprovalCardData card, {required bool approved}) async {
     if (!_busy.add(card.id)) return;
@@ -38,12 +40,29 @@ class _ApprovalsScreenState extends ConsumerState<ApprovalsScreen> {
         _toast(outcome.summary);
       } else {
         await decider.reject(card);
-        _toast('Usulan ditolak. Tidak ada yang diubah.');
+        _toast('Usulan ditolak.');
       }
       // Kartu yang sama di room chat ikut diperbarui.
       ref.read(chatControllerProvider.notifier).applyApprovalStatus(card.id, approved ? 'APPROVED' : 'REJECTED');
     } on ApiException catch (e) {
-      _toast(e.message);
+      _toast(e.message, error: true);
+      if (e.statusCode == 409) ref.invalidate(pendingApprovalsProvider);
+    } finally {
+      _busy.remove(card.id);
+      if (mounted) setState(() {});
+    }
+  }
+
+  Future<void> _edit(ApprovalCardData card) async {
+    final values = await showApprovalEditDialog(context, card);
+    if (values == null || !mounted || !_busy.add(card.id)) return;
+    setState(() {});
+    try {
+      final updated = await ref.read(approvalDeciderProvider).edit(card, values);
+      ref.read(chatControllerProvider.notifier).replaceApproval(updated);
+      if (mounted) _toast('Usulan diubah.');
+    } on ApiException catch (e) {
+      if (mounted) _toast(e.message, error: true);
       if (e.statusCode == 409) ref.invalidate(pendingApprovalsProvider);
     } finally {
       _busy.remove(card.id);
@@ -67,7 +86,7 @@ class _ApprovalsScreenState extends ConsumerState<ApprovalsScreen> {
               ],
             ),
           AsyncData(value: final items) => ListView.separated(
-              padding: const EdgeInsets.fromLTRB(AppSpacing.m, AppSpacing.xs, AppSpacing.m, AppSpacing.xxl),
+              padding: ikPagePadding(context, top: AppSpacing.xs, bottom: AppSpacing.xxl),
               // Baris pertama = kepala antrean, sisanya kartu persetujuan.
               itemCount: items.length + 1,
               separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.s),
@@ -83,6 +102,7 @@ class _ApprovalsScreenState extends ConsumerState<ApprovalsScreen> {
                   busy: _busy.contains(card.id),
                   onApprove: () => _decide(card, approved: true),
                   onReject: () => _decide(card, approved: false),
+                  onEdit: card.editable.isEmpty ? null : () => _edit(card),
                 );
               },
             ),
@@ -90,13 +110,13 @@ class _ApprovalsScreenState extends ConsumerState<ApprovalsScreen> {
               children: [
                 const SizedBox(height: AppSpacing.xxl),
                 ErrorState(
-                  title: 'Antrean belum bisa dimuat',
+                  title: 'Gagal memuat',
                   subtitle: error is ApiException ? error.message : 'Cek koneksi, lalu coba lagi.',
                   onRetry: () => ref.invalidate(pendingApprovalsProvider),
                 ),
               ],
             ),
-          _ => const Center(child: IkProgress()),
+          _ => const IkPageSkeleton(),
         },
       ),
     );
@@ -112,7 +132,7 @@ class _QueueHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.ikatera;
+    final c = context.ikatara;
     return Semantics(
       header: true,
       label: '$count usulan menunggu keputusanmu',

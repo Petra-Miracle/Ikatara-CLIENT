@@ -17,16 +17,30 @@ class SecureSessionStorage implements SessionStorage {
   const SecureSessionStorage([this._storage = const FlutterSecureStorage()]);
 
   final FlutterSecureStorage _storage;
-  static const _key = 'ikatera.session';
+  static const _key = 'ikatara.session';
+
+  /// Kunci lama (ejaan "Ikatera"); dipindahkan sekali supaya pengguna tidak logout.
+  static const _legacyKey = 'ikatera.session';
 
   @override
-  Future<Session?> read() async => Session.decode(await _storage.read(key: _key));
+  Future<Session?> read() async {
+    final current = await _storage.read(key: _key);
+    if (current != null) return Session.decode(current);
+    final legacy = await _storage.read(key: _legacyKey);
+    if (legacy == null) return null;
+    await _storage.write(key: _key, value: legacy);
+    await _storage.delete(key: _legacyKey);
+    return Session.decode(legacy);
+  }
 
   @override
   Future<void> write(Session session) => _storage.write(key: _key, value: session.encode());
 
   @override
-  Future<void> clear() => _storage.delete(key: _key);
+  Future<void> clear() async {
+    await _storage.delete(key: _key);
+    await _storage.delete(key: _legacyKey);
+  }
 }
 
 /// Untuk test.
@@ -60,6 +74,9 @@ class AuthRepository {
   Future<Session> register({required String name, required String storeName, required String email, required String password}) =>
       _session('/auth/register', {'name': name.trim(), 'storeName': storeName.trim(), 'email': email.trim(), 'password': password});
 
+
+  /// `POST /auth/google`: token diperiksa server ke Google.
+  Future<Session> googleLogin(String idToken) => _session('/auth/google', {'idToken': idToken});
 
   /// `POST /auth/password/forgot` → pesan dari server (sama, ada akun atau tidak).
   Future<String> requestPasswordReset(String email) => _api.post(

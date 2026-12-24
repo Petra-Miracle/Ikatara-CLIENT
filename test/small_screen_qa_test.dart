@@ -130,7 +130,7 @@ Future<GoRouter> pumpSmallApp(
   await tester.pumpWidget(UncontrolledProviderScope(
     container: container,
     child: MaterialApp.router(
-      builder: ikateraAppBuilder,
+      builder: ikataraAppBuilder,
       theme: dark ? AppTheme.dark() : AppTheme.light(),
       routerConfig: router,
     ),

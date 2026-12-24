@@ -24,7 +24,7 @@ void main() {
     await container.read(sessionProvider.future);
     await tester.pumpWidget(UncontrolledProviderScope(
       container: container,
-      child: MaterialApp(builder: ikateraAppBuilder, theme: dark ? AppTheme.dark() : AppTheme.light(), home: const ChatScreen()),
+      child: MaterialApp(builder: ikataraAppBuilder, theme: dark ? AppTheme.dark() : AppTheme.light(), home: const ChatScreen()),
     ));
     await tester.pump();
     return (container, fakes);
@@ -67,7 +67,7 @@ void main() {
     expect(find.text('Rp5.880.000'), findsOneWidget);
     expect(find.textContaining('+14%'), findsOneWidget);
     expect(find.text('Dibanding 1–10 November 2026'), findsOneWidget);
-    expect(find.text('Selesai 1 langkah'), findsOneWidget);
+    expect(find.text('1 langkah selesai'), findsOneWidget);
     expect(find.text('Halo, Mama Ria'), findsNothing);
   });
 
@@ -102,8 +102,7 @@ void main() {
 
     await tester.scrollUntilVisible(find.text('Setujui'), 200, scrollable: chatList);
     expect(find.text('Terima pesanan SHP-00412'), findsOneWidget);
-    expect(find.textContaining('stok tercatat 3'), findsOneWidget);
-    expect(find.textContaining('TikTok Shop · tenunmamaria: 2 → 1'), findsOneWidget);
+    expect(find.textContaining('Stok jadi 1 di 3 toko'), findsOneWidget);
     await tester.tap(find.text('Setujui'));
     await tester.pumpAndSettle();
 
@@ -209,22 +208,22 @@ void main() {
       agentCard('choice', {
         'question': 'Toko yang mana?',
         'options': [
-          {'label': 'TenunMamaRia', 'command': '/ikatera@shopee/TenunMamaRia'},
+          {'label': 'TenunMamaRia', 'command': '/ikatara@shopee/TenunMamaRia'},
         ],
       }),
     ]));
-    await container.read(chatControllerProvider.notifier).send('/ikatera@shopee/tenun');
+    await container.read(chatControllerProvider.notifier).send('/ikatara@shopee/tenun');
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(IkButton, 'TenunMamaRia'));
     await tester.pumpAndSettle();
-    expect(fakes.chat.sent.last, '/ikatera@shopee/TenunMamaRia');
+    expect(fakes.chat.sent.last, '/ikatara@shopee/TenunMamaRia');
   });
 
-  testWidgets('autocomplete muncul saat mengetik /ikatera@', (tester) async {
+  testWidgets('autocomplete muncul saat mengetik /ikatara@', (tester) async {
     await pump(tester);
-    await tester.enterText(find.byType(TextField), '/ikatera@sho');
+    await tester.enterText(find.byType(TextField), '/ikatara@sho');
     await tester.pump();
-    expect(find.widgetWithText(ActionChip, '/ikatera@shopee'), findsOneWidget);
+    expect(find.widgetWithText(ActionChip, '/ikatara@shopee'), findsOneWidget);
   });
 
   testWidgets('teks yang diketik tetap tersimpan di provider', (tester) async {
@@ -237,7 +236,7 @@ void main() {
     final (container, _) = await pump(tester);
     container.read(offlineProvider.notifier).set(true);
     await tester.pump();
-    expect(find.text('Sedang offline. Pesanmu tetap tersimpan.'), findsOneWidget);
+    expect(find.textContaining('Sedang offline'), findsOneWidget);
   });
 
   testWidgets('keluar → percakapan dikosongkan', (tester) async {

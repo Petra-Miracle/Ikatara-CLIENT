@@ -45,6 +45,7 @@ class ActivityItem {
     required this.summary,
     required this.marketplaces,
     required this.createdAt,
+    this.canUndo = false,
   });
 
   factory ActivityItem.fromJson(Json json) => ActivityItem(
@@ -54,6 +55,7 @@ class ActivityItem {
         summary: readString(json, 'summary') ?? '',
         marketplaces: [for (final m in readStrings(json, 'affectedMarketplaces')) ?Marketplace.tryFromApi(m)],
         createdAt: readDate(json, 'createdAt') ?? DateTime.now(),
+        canUndo: readBool(json, 'canUndo'),
       );
 
   final String id;
@@ -62,6 +64,9 @@ class ActivityItem {
   final String summary;
   final List<Marketplace> marketplaces;
   final DateTime createdAt;
+
+  /// Aksi otomatis yang masih bisa dibatalkan (maks. 24 jam).
+  final bool canUndo;
 }
 
 class ActivityPage {

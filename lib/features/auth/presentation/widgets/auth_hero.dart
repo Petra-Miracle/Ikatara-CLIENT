@@ -12,7 +12,7 @@ class AuthHero extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.ikatera;
+    final c = context.ikatara;
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
     return Column(
       children: [
@@ -60,7 +60,7 @@ class AuthRaisedBox extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final p = AuthPalette(context.ikatera);
+    final p = AuthPalette(context.ikatara);
     return DecoratedBox(
       decoration: BoxDecoration(
         gradient: p.raisedGradient,
@@ -77,7 +77,7 @@ class AuthRaisedBox extends StatelessWidget {
 class AuthBackdropPainter extends CustomPainter {
   AuthBackdropPainter(this.colors);
 
-  final IkateraColors colors;
+  final IkataraColors colors;
 
   @override
   void paint(Canvas canvas, Size size) {

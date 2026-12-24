@@ -5,7 +5,7 @@ import 'package:ikatara/app/theme.dart';
 
 Widget wrap(Widget child, {bool dark = false}) => ProviderScope(
       child: MaterialApp(
-        builder: ikateraAppBuilder,
+        builder: ikataraAppBuilder,
         theme: dark ? AppTheme.dark() : AppTheme.light(),
         home: Scaffold(body: SingleChildScrollView(child: Padding(padding: const EdgeInsets.all(16), child: child))),
       ),

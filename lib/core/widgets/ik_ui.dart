@@ -58,7 +58,9 @@ class IkButton extends StatelessWidget {
           semanticsLabel: semanticsLabel,
           mainAxisSize: MainAxisSize.min,
           prefix: loading ? const FCircularProgress(size: .sm) : (icon == null ? null : Icon(icon)),
-          child: Flexible(child: child),
+          child: Flexible(
+            child: DefaultTextStyle.merge(style: const TextStyle(fontWeight: FontWeight.w600), child: child),
+          ),
         ),
       ),
     );
@@ -78,7 +80,7 @@ class IkBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.ikatera;
+    final c = context.ikatara;
     return Semantics(
       label: semantics ?? label,
       excludeSemantics: true,
@@ -123,7 +125,7 @@ class IkCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.ikatera;
+    final c = context.ikatara;
     return FCard(
       style: .delta(
         decoration: .value(
@@ -152,7 +154,7 @@ class IkIconTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.ikatera;
+    final c = context.ikatara;
     final fg = color ?? c.primary;
     return ExcludeSemantics(
       child: Container(
@@ -191,7 +193,7 @@ class IkProgress extends StatelessWidget {
 }
 
 /// Notifikasi singkat (toast Forui). Butuh `FToaster` di atasnya, yang
-/// dipasang oleh `ikateraAppBuilder`.
+/// dipasang oleh `ikataraAppBuilder`.
 void showIkToast(BuildContext context, String message, {bool error = false}) {
   showFToast(
     context: context,
@@ -223,7 +225,7 @@ class IkDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.ikatera;
+    final c = context.ikatara;
     return FDialog(
       animation: animation,
       semanticsLabel: title,
@@ -285,7 +287,7 @@ Future<T?> showIkSheet<T>({required BuildContext context, required WidgetBuilder
   context: context,
   side: .btt,
   builder: (context) {
-    final c = context.ikatera;
+    final c = context.ikatara;
     return DecoratedBox(
       decoration: BoxDecoration(
         color: c.surface,

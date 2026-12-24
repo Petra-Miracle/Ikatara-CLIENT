@@ -7,10 +7,12 @@ import 'package:ikatara/features/activity_log/data/activity_repository.dart';
 import 'package:ikatara/features/approvals/data/approvals_repository.dart';
 import 'package:ikatara/features/stores/data/account_repository.dart';
 import 'package:ikatara/features/auth/data/auth_repository.dart';
+import 'package:ikatara/features/auth/data/google_auth.dart';
 import 'package:ikatara/features/auth/data/session.dart';
 import 'package:ikatara/features/chat/data/alerts_repository.dart';
 import 'package:ikatara/features/chat/data/chat_models.dart';
 import 'package:ikatara/features/chat/data/chat_repository.dart';
+import 'package:ikatara/features/chat/data/speech_input.dart';
 import 'package:ikatara/features/imports/data/imports_repository.dart';
 import 'package:ikatara/features/listing_drafts/data/listing_drafts_repository.dart';
 import 'package:ikatara/features/production/data/production_repository.dart';
@@ -30,9 +32,12 @@ class FakeChatRepository implements ChatRepository {
   /// Jawaban berikutnya; bila berisi [ApiException], dilempar.
   final replies = <Object>[];
 
+  final sendCalls = <({String text, Marketplace? marketplace, bool retry})>[];
+
   @override
-  Future<ChatReply> send(String text, {String? conversationId}) async {
+  Future<ChatReply> send(String text, {String? conversationId, Marketplace? marketplace, bool retry = false}) async {
     sent.add(text);
+    sendCalls.add((text: text, marketplace: marketplace, retry: retry));
     final next = replies.isEmpty ? reply([agentText('Oke.')]) : replies.removeAt(0);
     if (next is ApiException) throw next;
     return next as ChatReply;
@@ -68,10 +73,30 @@ class FakeChatRepository implements ChatRepository {
     return next as ChatReply;
   }
 
+  final undoCalls = <String>[];
+
+  @override
+  Future<ChatReply> undoAutoAction(String auditLogId, {String? conversationId}) async {
+    undoCalls.add(auditLogId);
+    final next = replies.isEmpty ? reply([agentText('Oke.')]) : replies.removeAt(0);
+    if (next is ApiException) throw next;
+    return next as ChatReply;
+  }
+
+  final feedbackCalls = <(String, MessageFeedback?)>[];
+  ApiException? feedbackError;
+
+  @override
+  Future<void> setFeedback(String messageId, MessageFeedback? value) async {
+    feedbackCalls.add((messageId, value));
+    if (feedbackError case final e?) throw e;
+  }
+
   /// Daftar percakapan untuk drawer (default kosong).
   List<ConversationSummary> conversationsValue = const [];
+  List<ConversationSummary> get conversationList => conversationsValue;
+  set conversationList(List<ConversationSummary> value) => conversationsValue = value;
   final openedConversations = <String>[];
-
   @override
   Future<List<ConversationSummary>> conversations() async => conversationsValue;
 
@@ -88,8 +113,24 @@ class FakeApprovalsRepository implements ApprovalsRepository {
   final approveErrors = <ApiException>[];
   List<ApprovalCardData> pendingValue = const [];
 
+  List<ApprovalCardData> get pendingList => pendingValue;
+  set pendingList(List<ApprovalCardData> value) => pendingValue = value;
+
   @override
   Future<List<ApprovalCardData>> pending() async => pendingValue;
+
+  final editCalls = <(String, Map<String, int>)>[];
+
+  /// Jawaban `PATCH /approvals/:id`; [ApiException] dilempar.
+  Object? editResult;
+
+  @override
+  Future<ApprovalCardData> edit(String id, Map<String, int> values) async {
+    editCalls.add((id, values));
+    final result = editResult;
+    if (result is ApiException) throw result;
+    return result! as ApprovalCardData;
+  }
 
   @override
   Future<ApprovalOutcome> approve(String id, {required String idempotencyKey, required bool confirmed}) async {
@@ -211,6 +252,15 @@ class FakeRulesRepository implements RulesRepository {
   }
 
   @override
+  Future<StoreRule> updateParams(String id, Json params) async {
+    calls.add('params:$id:$params');
+    _maybeFail();
+    final i = rules.indexWhere((r) => r.id == id);
+    final old = rules[i];
+    return rules[i] = StoreRule(id: id, type: old.type, params: params, active: old.active, proposedByAgent: old.proposedByAgent, approved: old.approved, description: 'Diubah: $params');
+  }
+
+  @override
   Future<StoreRule> create(RuleType type, Json params, {bool active = true}) async {
     calls.add('create:${type.apiValue}:$params');
     _maybeFail();
@@ -260,7 +310,23 @@ class FakeAlertsRepository implements AlertsRepository {
   Future<void> dismiss(String id, {bool acted = false}) async => calls.add('dismiss:$id:$acted');
 
   @override
-  Future<void> mute(ProactiveAlertKind kind) async => calls.add('mute:${kind.apiValue}');
+  Future<void> mute(ProactiveAlertKind kind, {bool forever = false}) async {
+    calls.add('mute:${kind.apiValue}${forever ? ':forever' : ''}');
+    if (failNext case final e?) throw e;
+    muted.add(kind);
+  }
+
+  final muted = <ProactiveAlertKind>{};
+  ApiException? failNext;
+
+  @override
+  Future<void> unmute(ProactiveAlertKind kind) async {
+    calls.add('unmute:${kind.apiValue}');
+    muted.remove(kind);
+  }
+
+  @override
+  Future<Set<ProactiveAlertKind>> mutes() async => {...muted};
 }
 
 class FakeProductionRepository implements ProductionRepository {
@@ -397,6 +463,9 @@ class FakeListingDraftsRepository implements ListingDraftsRepository {
   final discarded = <String>[];
 
   @override
+  Future<List<ListingDraft>> list() async => [if (current['status'] == 'DRAFT') ListingDraft.fromJson(current)];
+
+  @override
   Future<ListingDraft> get(String id) async => ListingDraft.fromJson(current);
 
   @override
@@ -412,6 +481,34 @@ class FakeListingDraftsRepository implements ListingDraftsRepository {
     current = {...current, 'status': 'DISCARDED'};
     return ListingDraft.fromJson(current);
   }
+}
+
+class FakeSpeechInput implements SpeechInput {
+  void Function(String text)? say;
+  void Function(String? error)? finish;
+  var stopped = 0;
+
+  @override
+  Future<void> start({required void Function(String text) onText, required void Function(String? error) onDone}) async {
+    say = onText;
+    finish = onDone;
+  }
+
+  @override
+  Future<void> stop() async => stopped++;
+}
+
+class FakeGoogleAuth implements GoogleAuth {
+  FakeGoogleAuth({this.available = false});
+
+  @override
+  bool available;
+
+  /// null = penjual menutup pemilih akun.
+  String? token = 'token-google';
+
+  @override
+  Future<String?> idToken() async => token;
 }
 
 class FakeActivityRepository implements ActivityRepository {
@@ -467,6 +564,8 @@ class Fakes {
   final drafts = FakeListingDraftsRepository();
   final activity = FakeActivityRepository();
   final account = FakeAccountRepository();
+  final speech = FakeSpeechInput();
+  FakeGoogleAuth google = FakeGoogleAuth();
 
   /// File yang "dipilih" penjual (null = batal).
   ReportFile? pickedFile;
@@ -486,6 +585,8 @@ class Fakes {
         listingDraftsRepositoryProvider.overrideWithValue(drafts),
         activityRepositoryProvider.overrideWithValue(activity),
         accountRepositoryProvider.overrideWithValue(account),
+        speechInputProvider.overrideWithValue(speech),
+        googleAuthProvider.overrideWithValue(google),
         reportFilePickerProvider.overrideWithValue(() async => pickedFile),
       ];
 }

@@ -12,11 +12,11 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   // Dibaca sebelum tampilan pertama supaya layar tidak berkedip ke tema lain.
   final themeMode = await loadThemeMode(const DeviceThemeModeStorage());
-  runApp(ProviderScope(overrides: [initialThemeModeProvider.overrideWithValue(themeMode)], child: const IkateraApp()));
+  runApp(ProviderScope(overrides: [initialThemeModeProvider.overrideWithValue(themeMode)], child: const IkataraApp()));
 }
 
-class IkateraApp extends ConsumerWidget {
-  const IkateraApp({super.key});
+class IkataraApp extends ConsumerWidget {
+  const IkataraApp({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -37,7 +37,7 @@ class IkateraApp extends ConsumerWidget {
       darkTheme: AppTheme.dark(),
       themeMode: ref.watch(themeModeProvider),
       routerConfig: ref.watch(routerProvider),
-      builder: ikateraAppBuilder,
+      builder: ikataraAppBuilder,
     );
   }
 }

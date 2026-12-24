@@ -34,7 +34,7 @@ class IkSalesLineChart extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.ikatera;
+    final c = context.ikatara;
     final data = _series;
     final count = data.isEmpty ? 0 : data.map((s) => s.points.length).reduce((a, b) => a > b ? a : b);
     final isEmpty = count == 0 || data.every((s) => s.points.every((p) => p.value == 0));

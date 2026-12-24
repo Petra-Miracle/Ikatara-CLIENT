@@ -1,12 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:forui/assets.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../app/theme.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/utils/format.dart';
+import '../../../core/widgets/ik_layout.dart';
 import '../../../core/widgets/marketplace_chip.dart';
 import '../../../core/widgets/state_views.dart';
+import '../../chat/application/chat_controller.dart';
 import '../application/activity_controller.dart';
 import '../data/activity_repository.dart';
 import '../../../core/widgets/ik_ui.dart';
@@ -30,7 +33,7 @@ class ActivityLogScreen extends ConsumerWidget {
       body: RefreshIndicator(
         onRefresh: () => ref.refresh(activityProvider.future),
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(AppSpacing.m, AppSpacing.xs, AppSpacing.m, AppSpacing.xxl),
+          padding: ikPagePadding(context, top: AppSpacing.xs, bottom: AppSpacing.xxl),
           children: [
             SingleChildScrollView(
               scrollDirection: Axis.horizontal,
@@ -41,7 +44,7 @@ class ActivityLogScreen extends ConsumerWidget {
                       materialTapTargetSize: MaterialTapTargetSize.padded,
                       // Ikon sama dengan ikon keputusan di kartu; centang bawaan
                       // dihilangkan supaya tidak ada dua ikon.
-                      avatar: Icon(_filterIcon(f), size: 16, color: context.ikatera.textSecondary),
+                      avatar: Icon(_filterIcon(f), size: 16, color: context.ikatara.textSecondary),
                       showCheckmark: false,
                       label: Text(f.label, style: const TextStyle(fontSize: 14)),
                       selected: f == selected,
@@ -65,7 +68,10 @@ class ActivityLogScreen extends ConsumerWidget {
                     // Dikelompokkan per hari (createdAt dari backend, jam lokal).
                     for (final (day, items) in _groupByDay(value.items)) ...[
                       _DayHeader(label: day),
-                      for (final item in items) ...[_ActivityTile(item: item), const SizedBox(height: AppSpacing.xs)],
+                      for (final item in items) ...[
+                        _ActivityTile(item: item, onUndo: item.canUndo ? () => _undo(context, ref, item) : null),
+                        const SizedBox(height: AppSpacing.xs),
+                      ],
                     ],
                     if (value.hasMore)
                       SizedBox(
@@ -90,17 +96,20 @@ class ActivityLogScreen extends ConsumerWidget {
                   subtitle: error is ApiException ? error.message : 'Coba lagi sebentar lagi.',
                   onRetry: () => ref.invalidate(activityProvider),
                 ),
-              // Jarak vertikal sama dengan EmptyState/ErrorState supaya layar tidak melompat.
-              _ => const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 40),
-                  child: Center(child: IkProgress()),
-                ),
+              _ => const IkListSkeleton(),
             },
           ],
         ),
       ),
     );
   }
+}
+
+/// Pembatalan diputuskan di chat: server mengirim kartu persetujuannya ke sana.
+void _undo(BuildContext context, WidgetRef ref, ActivityItem item) {
+  if (ref.read(chatControllerProvider).sending) return showIkToast(context, 'Tunggu jawaban di chat selesai dulu.');
+  ref.read(chatControllerProvider.notifier).undoAutoAction(item.id, item.summary).ignore();
+  context.go(AppRoutes.chat);
 }
 
 /// Ikon chip filter = ikon keputusan yang disaring.
@@ -151,14 +160,14 @@ class _DayHeader extends StatelessWidget {
           header: true,
           child: Text(
             label,
-            style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: context.ikatera.textSecondary),
+            style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: context.ikatara.textSecondary),
           ),
         ),
       );
 }
 
 /// Ikon, warna, dan label per keputusan.
-(IconData, Color, String) decisionStyle(ActivityDecision d, IkateraColors c, {required bool byAgent}) => switch (d) {
+(IconData, Color, String) decisionStyle(ActivityDecision d, IkataraColors c, {required bool byAgent}) => switch (d) {
       ActivityDecision.autoByRule => (FLucideIcons.circleCheckBig, c.riskLow, 'Otomatis sesuai aturanmu'),
       ActivityDecision.approvedBySeller => (FLucideIcons.thumbsUp, c.primary, 'Kamu setujui'),
       ActivityDecision.rejectedBySeller => (FLucideIcons.circleX, c.textSecondary, 'Kamu tolak'),
@@ -170,13 +179,16 @@ class _DayHeader extends StatelessWidget {
     };
 
 class _ActivityTile extends StatelessWidget {
-  const _ActivityTile({required this.item});
+  const _ActivityTile({required this.item, this.onUndo});
 
   final ActivityItem item;
 
+  /// null = bukan aksi otomatis atau sudah lewat batas waktunya.
+  final VoidCallback? onUndo;
+
   @override
   Widget build(BuildContext context) {
-    final c = context.ikatera;
+    final c = context.ikatara;
     final (icon, color, label) = decisionStyle(item.decision, c, byAgent: item.byAgent);
     final local = item.createdAt.toLocal();
     String two(int v) => v.toString().padLeft(2, '0');
@@ -212,6 +224,10 @@ class _ActivityTile extends StatelessWidget {
                     for (final m in item.marketplaces) MarketplaceChip(marketplace: m),
                   ],
                 ),
+                if (onUndo != null) ...[
+                  const SizedBox(height: AppSpacing.xs),
+                  IkButton(variant: IkButtonVariant.outline, onPressed: onUndo, child: const Text('Batalkan')),
+                ],
               ],
             ),
           ),

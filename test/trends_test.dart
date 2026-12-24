@@ -103,7 +103,7 @@ void main() {
       await container.read(sessionProvider.future);
       await tester.pumpWidget(UncontrolledProviderScope(
         container: container,
-        child: MaterialApp(builder: ikateraAppBuilder, theme: AppTheme.light(), home: const ChatScreen()),
+        child: MaterialApp(builder: ikataraAppBuilder, theme: AppTheme.light(), home: const ChatScreen()),
       ));
       await tester.pumpAndSettle();
       return fakes;
@@ -148,8 +148,8 @@ void main() {
       await openDraft(tester, fakes);
 
       expect(find.text('Dibuat dengan bantuan AI'), findsOneWidget);
-      expect(find.textContaining('Saran Rp250.000–Rp450.000 (Observasi tim (sintetis))'), findsOneWidget);
-      final publish = find.widgetWithText(IkButton, 'Pasang ke marketplace');
+      expect(find.textContaining('Saran Rp250.000–Rp450.000 · Observasi tim (sintetis)'), findsOneWidget);
+      final publish = find.widgetWithText(IkButton, 'Pasang');
       expect(tester.widget<IkButton>(publish).onPressed, isNull);
       expect(find.text('Isi harga jual.'), findsOneWidget);
 
@@ -184,8 +184,8 @@ void main() {
       fakes.drafts.current = {...draftJson, 'price': 300000, 'initialStock': 4};
       await openDraft(tester, fakes);
       fakes.chat.replies.add(const ApiException(code: 'CONFLICT', message: 'Outer Tenun Modern sudah dipasang di Tenun Mama Ria.'));
-      await tester.ensureVisible(find.text('Pasang ke marketplace'));
-      await tester.tap(find.text('Pasang ke marketplace'));
+      await tester.ensureVisible(find.text('Pasang'));
+      await tester.tap(find.text('Pasang'));
       await tester.pumpAndSettle();
       expect(find.text('Outer Tenun Modern sudah dipasang di Tenun Mama Ria.'), findsOneWidget);
       expect(find.text('Draf produk'), findsOneWidget);
@@ -194,10 +194,10 @@ void main() {
     testWidgets('buang draf dengan konfirmasi', (tester) async {
       final fakes = await pump(tester);
       await openDraft(tester, fakes);
-      await tester.ensureVisible(find.text('Buang draf'));
-      await tester.tap(find.text('Buang draf'));
+      await tester.ensureVisible(find.text('Buang'));
+      await tester.tap(find.text('Buang'));
       await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(IkButton, 'Buang'));
+      await tester.tap(find.widgetWithText(IkButton, 'Buang').last);
       await tester.pumpAndSettle();
       expect(fakes.drafts.discarded, ['d1']);
       expect(find.text('Draf produk'), findsNothing);
@@ -209,7 +209,7 @@ void main() {
       fakes.drafts.current = {...draftJson, 'status': 'PUBLISHED', 'price': 300000, 'initialStock': 4};
       await openDraft(tester, fakes);
       expect(find.text('Sudah dipasang.'), findsOneWidget);
-      expect(find.text('Pasang ke marketplace'), findsNothing);
+      expect(find.text('Pasang'), findsNothing);
     });
   });
 }

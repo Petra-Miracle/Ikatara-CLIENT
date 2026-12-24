@@ -6,6 +6,7 @@ import '../../../../app/routes.dart';
 import '../../../../app/theme.dart';
 import '../../../../core/network/api_exception.dart';
 import '../../application/session_controller.dart';
+import '../../data/google_auth.dart';
 import 'auth_text_field.dart';
 import 'social_button.dart';
 import 'package:forui/forui.dart';
@@ -15,29 +16,56 @@ import '../../../../core/widgets/ik_ui.dart';
 String authErrorMessage(Object error) =>
     error is ApiException ? error.message : 'Ada kendala. Coba lagi.';
 
-/// Baris "ATAU LANJUT DENGAN" + Google (dipakai di Masuk & Daftar).
-class AlternativeSignIn extends StatelessWidget {
-  const AlternativeSignIn({super.key});
+/// Baris "ATAU LANJUT DENGAN" + Google (dipakai di Masuk & Daftar). Tanpa
+/// Client ID Google di build ini, seluruh baris tidak ditampilkan.
+class AlternativeSignIn extends ConsumerStatefulWidget {
+  const AlternativeSignIn({super.key, this.remember = true, this.onError});
+
+  final bool remember;
+  final ValueChanged<String?>? onError;
 
   @override
-  Widget build(BuildContext context) => Column(
-    children: [
-      const AuthDivider(),
-      const SizedBox(height: 16),
-      SocialButton(
-        label: 'Google',
-        // Huruf biasa, bukan logo resmi (AGENTS.md §17: tanpa merek perusahaan lain).
-        symbol: ExcludeSemantics(
-          child: Text(
-            'G',
-            textScaler: TextScaler.noScaling,
-            style: TextStyle(fontSize: 26, fontWeight: FontWeight.w700, color: context.ikatera.primary),
+  ConsumerState<AlternativeSignIn> createState() => _AlternativeSignInState();
+}
+
+class _AlternativeSignInState extends ConsumerState<AlternativeSignIn> {
+  var _googleBusy = false;
+
+  Future<void> _google() async {
+    setState(() => _googleBusy = true);
+    widget.onError?.call(null);
+    try {
+      await ref.read(sessionProvider.notifier).googleLogin(remember: widget.remember);
+    } catch (e) {
+      widget.onError?.call(authErrorMessage(e));
+    } finally {
+      if (mounted) setState(() => _googleBusy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!ref.watch(googleAuthProvider).available) return const SizedBox.shrink();
+    return Column(
+      children: [
+        const AuthDivider(),
+        const SizedBox(height: 16),
+        SocialButton(
+          label: 'Google',
+          // Huruf biasa, bukan logo resmi (AGENTS.md: tanpa merek perusahaan lain).
+          symbol: ExcludeSemantics(
+            child: Text(
+              'G',
+              textScaler: TextScaler.noScaling,
+              style: TextStyle(fontSize: 26, fontWeight: FontWeight.w700, color: context.ikatara.primary),
+            ),
           ),
+          busy: _googleBusy,
+          onPressed: _google,
         ),
-        onPressed: () => showIkToast(context, 'Masuk dengan Google segera hadir.'),
-      ),
-    ],
-  );
+      ],
+    );
+  }
 }
 
 /// Teks "Baru di Ikatara? Daftar" / "Sudah punya akun? Masuk".
@@ -50,7 +78,7 @@ class AuthSwitchPrompt extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.ikatera;
+    final c = context.ikatara;
     return Center(
       child: IkButton(
         variant: IkButtonVariant.ghost,
@@ -101,7 +129,7 @@ class _SignInFormState extends ConsumerState<SignInForm> {
   Future<void> _submit() async {
     if (_busy) return;
     setState(() => _error = null);
-    if (!(_form.currentState?.validate() ?? false)) return;
+    if (!validateAndReveal(_form)) return;
     setState(() => _busy = true);
     try {
       await ref.read(sessionProvider.notifier).login(_email.text, _password.text, remember: _remember);
@@ -115,7 +143,7 @@ class _SignInFormState extends ConsumerState<SignInForm> {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.ikatera;
+    final c = context.ikatara;
     return Form(
       key: _form,
       child: AutofillGroup(
@@ -186,7 +214,7 @@ class _SignInFormState extends ConsumerState<SignInForm> {
             if (_error != null) ...[AuthErrorBanner(message: _error!), const SizedBox(height: 12)],
             AuthPrimaryButton(label: 'Masuk', busy: _busy, onPressed: _submit),
             const SizedBox(height: 20),
-            const AlternativeSignIn(),
+            AlternativeSignIn(remember: _remember, onError: (m) => setState(() => _error = m)),
             const SizedBox(height: 8),
             AuthSwitchPrompt(question: 'Baru di Ikatara? ', action: 'Daftar', onTap: widget.onSwitchToSignUp),
           ],

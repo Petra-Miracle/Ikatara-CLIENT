@@ -12,6 +12,23 @@ import '../../../core/widgets/agent_step_timeline.dart';
 
 enum ChatRole { seller, agent }
 
+/// Jempol penjual pada jawaban agen (`PUT /messages/:id/feedback`).
+enum MessageFeedback {
+  up('UP'),
+  down('DOWN');
+
+  const MessageFeedback(this.apiValue);
+
+  final String apiValue;
+
+  static MessageFeedback? tryFromApi(Object? value) {
+    for (final f in values) {
+      if (f.apiValue == value) return f;
+    }
+    return null;
+  }
+}
+
 class ChatMessage {
   const ChatMessage({
     required this.id,
@@ -24,6 +41,7 @@ class ChatMessage {
     this.isProactive = false,
     this.failed = false,
     this.retryText,
+    this.feedback,
   });
 
   final String id;
@@ -49,6 +67,26 @@ class ChatMessage {
   /// Teks yang dikirim ulang saat "Coba lagi" ditekan (hanya bila [failed]).
   final String? retryText;
 
+  /// Jempol yang sudah diberikan; null = belum.
+  final MessageFeedback? feedback;
+
+  /// Pesan buatan aplikasi (belum/tidak tersimpan di server) tidak bisa dinilai.
+  bool get canRate => role == ChatRole.agent && !failed && id.isNotEmpty && !id.startsWith('local-');
+
+  ChatMessage withFeedback(MessageFeedback? value) => ChatMessage(
+        id: id,
+        role: role,
+        text: text,
+        cards: cards,
+        steps: steps,
+        stepsSummary: stepsSummary,
+        followUps: followUps,
+        isProactive: isProactive,
+        failed: failed,
+        retryText: retryText,
+        feedback: value,
+      );
+
   /// Lampirkan timeline langkah agen (dari `steps` di respons `POST /chat`).
   ChatMessage withSteps(List<AgentStepView> steps, String? summary) => ChatMessage(
         id: id,
@@ -61,6 +99,7 @@ class ChatMessage {
         isProactive: isProactive,
         failed: failed,
         retryText: retryText,
+        feedback: feedback,
       );
 
   ChatMessage copyWith({List<AgentCard>? cards, String? text}) => ChatMessage(
@@ -74,6 +113,7 @@ class ChatMessage {
         isProactive: isProactive,
         failed: failed,
         retryText: retryText,
+        feedback: feedback,
       );
 }
 
@@ -253,7 +293,9 @@ class StockQuestionCardData extends AgentCard {
   final Marketplace marketplace;
   final String productName;
   final int quantity;
-  final int recordedStock;
+
+  /// null = tidak tercatat di toko.
+  final int? recordedStock;
 
   /// Mis. "Budi, Surabaya" (fiktif).
   final String buyerLabel;
@@ -277,6 +319,25 @@ class StockQuestionCardData extends AgentCard {
 
 enum ApprovalState { pending, approved, rejected, expired }
 
+/// Satu angka usulan yang boleh diganti lewat tombol "Ubah" (dari backend).
+class EditableField {
+  const EditableField({
+    required this.key,
+    required this.label,
+    required this.value,
+    required this.min,
+    required this.max,
+    this.isRupiah = false,
+  });
+
+  final String key;
+  final String label;
+  final int value;
+  final int min;
+  final int max;
+  final bool isRupiah;
+}
+
 /// Kartu persetujuan (`approval`). Eksekusi hanya terjadi di backend
 /// setelah `POST /approvals/:id/approve`.
 class ApprovalCardData extends AgentCard {
@@ -290,6 +351,7 @@ class ApprovalCardData extends AgentCard {
     this.state = ApprovalState.pending,
     this.expiresAt,
     this.busy = false,
+    this.editable = const [],
     super.isSimulated,
   });
 
@@ -305,6 +367,9 @@ class ApprovalCardData extends AgentCard {
   /// Sedang dikirim ke server: tombol dinonaktifkan (cegah klik ganda).
   final bool busy;
 
+  /// Kosong = tidak ada yang bisa diubah, tombol "Ubah" tidak tampil.
+  final List<EditableField> editable;
+
   ApprovalCardData copyWith({ApprovalState? state, bool? busy}) => ApprovalCardData(
         id: id,
         riskLevel: riskLevel,
@@ -315,6 +380,7 @@ class ApprovalCardData extends AgentCard {
         state: state ?? this.state,
         expiresAt: expiresAt,
         busy: busy ?? this.busy,
+        editable: editable,
         isSimulated: isSimulated,
       );
 
@@ -335,6 +401,7 @@ class TrendItem {
     required this.reason,
     required this.sourceLabel,
     required this.checkedAt,
+    this.growthPct,
     this.history = const [],
   });
 
@@ -343,8 +410,11 @@ class TrendItem {
   /// null = lintas marketplace.
   final Marketplace? marketplace;
 
-  /// Mis. "Penjualan kategori naik 40% dalam 30 hari" (angka dari backend).
+  /// Mis. "Naik 40% · Nov 2026" (angka dari backend).
   final String indicator;
+
+  /// Arah tren untuk ikon; null = dianggap naik.
+  final double? growthPct;
   final String reason;
   final String sourceLabel;
   final DateTime checkedAt;
@@ -469,13 +539,27 @@ class ProactiveAlertItem {
 }
 
 class AutoActionCardData extends AgentCard {
-  const AutoActionCardData({required this.text, required this.ruleLabel, this.canUndo = true, super.isSimulated});
+  const AutoActionCardData({
+    required this.text,
+    required this.ruleLabel,
+    this.auditLogId,
+    this.canUndo = true,
+    this.undoableUntil,
+    super.isSimulated,
+  });
+
+  /// Id catatan aktivitas untuk `POST /activity/:id/undo`; null = data contoh.
+  final String? auditLogId;
 
   final String text;
 
   /// Aturan yang mengizinkan, mis. "pesanan ≤ 2 barang".
   final String ruleLabel;
   final bool canUndo;
+  final DateTime? undoableUntil;
+
+  /// Tombol "Batalkan" hilang sendiri setelah batas waktunya lewat.
+  bool get undoable => canUndo && (undoableUntil == null || undoableUntil!.isAfter(DateTime.now()));
 }
 
 class RuleBlockedCardData extends AgentCard {
@@ -529,6 +613,7 @@ class OrderRow {
     required this.itemsLabel,
     this.buyerCity,
     this.shipBy,
+    this.question,
   });
 
   final String number;
@@ -540,6 +625,9 @@ class OrderRow {
   final String itemsLabel;
   final String? buyerCity;
   final DateTime? shipBy;
+
+  /// Terisi hanya untuk pesanan baru: pertanyaan stok yang dibuka tombol "Proses".
+  final StockQuestionCardData? question;
 }
 
 /// Stok tercatat (`stock_list`). Bisa berbeda dengan stok fisik.

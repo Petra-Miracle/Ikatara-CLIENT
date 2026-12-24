@@ -41,7 +41,7 @@ Marketplace? _mpFromSlug(String s) {
 List<String> slashSuggestions(String input, {SlashCatalog catalog = SlashCatalog.demo}) {
   final text = input.trimLeft();
   if (!text.startsWith('/')) return const [];
-  const base = '/ikatera';
+  const base = '/ikatara';
   if (!text.contains('@')) {
     if (!base.startsWith(text.toLowerCase()) && text.toLowerCase() != base) return const [];
     return [base, '$base@semua', for (final s in _mpSlug.values) '$base@$s'];

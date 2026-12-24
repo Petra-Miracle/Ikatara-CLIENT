@@ -34,11 +34,15 @@ void main() {
 
   testWidgets('kartu prediksi: "Perkiraan", dasar hitungan, dan status terlambat', (tester) async {
     await tester.pumpWidget(wrap(AgentCardView(card: DemoFixtures.forecast)));
-    // Badge "Perkiraan" + legenda garis perkiraan di grafik.
-    expect(find.text('Perkiraan'), findsNWidgets(2));
-    expect(find.byType(IkForecastChart), findsOneWidget);
+    // Wajib terlihat tanpa membuka rincian: label perkiraan + dasar hitungan.
+    expect(find.text('Perkiraan'), findsOneWidget);
+    expect(find.text('Habis ±10 hari lagi'), findsOneWidget);
     expect(find.textContaining('Dasar: rata-rata 14 hari terakhir'), findsOneWidget);
     expect(find.textContaining('Terlambat 14 hari'), findsOneWidget);
+    expect(find.byType(IkForecastChart), findsNothing);
+    await tester.tap(find.text('Rincian'));
+    await tester.pumpAndSettle();
+    expect(find.byType(IkForecastChart), findsOneWidget);
     expect(find.textContaining('12 selendang'), findsOneWidget);
   });
 
@@ -56,7 +60,7 @@ void main() {
 
   testWidgets('aksi otomatis berlabel + tombol Batalkan', (tester) async {
     var undone = 0;
-    await tester.pumpWidget(wrap(AgentCardView(card: DemoFixtures.autoAction, actions: CardActions(onUndo: () => undone++))));
+    await tester.pumpWidget(wrap(AgentCardView(card: DemoFixtures.autoAction, actions: CardActions(onUndo: (_) => undone++))));
     expect(find.text('Otomatis sesuai aturanmu'), findsOneWidget);
     await tester.tap(find.text('Batalkan'));
     await tester.pump(const Duration(milliseconds: 200)); // timer tekan FTappable

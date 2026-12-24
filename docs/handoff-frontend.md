@@ -1,4 +1,4 @@
-# Handoff Frontend Ikatera
+# Handoff Frontend Ikatara
 
 > Salin seluruh isi file ini sebagai prompt pertama ke AI coding agent kamu (Claude Code, Cursor, Gemini CLI, dll.), atau baca sendiri sebelum mulai.
 
@@ -6,7 +6,7 @@
 
 ## Peranmu
 
-Kamu sekarang memegang **frontend Flutter** Ikatera di `D:\Ikatara-CLIENT` (atau lokasi clone kamu). Backend (`Ikatara-BACKEND`) tetap dipegang pemilik backend. **Jangan mengubah kode backend.** Kalau butuh endpoint atau field baru, minta ke pemilik backend (lihat bagian "Kerja sama dengan backend").
+Kamu sekarang memegang **frontend Flutter** Ikatara di `D:\Ikatara-CLIENT` (atau lokasi clone kamu). Backend (`Ikatara-BACKEND`) tetap dipegang pemilik backend. **Jangan mengubah kode backend.** Kalau butuh endpoint atau field baru, minta ke pemilik backend (lihat bagian "Kerja sama dengan backend").
 
 Sebelum menulis kode apa pun, **baca `AGENTS.md` di root repo sampai habis.** Itu aturan wajib proyek. Kalau permintaan bertentangan dengan `AGENTS.md`, berhenti dan tanyakan dulu.
 
@@ -14,7 +14,7 @@ Sebelum menulis kode apa pun, **baca `AGENTS.md` di root repo sampai habis.** It
 
 ## Gambaran singkat aplikasi
 
-Ikatera adalah asisten agen AI berbasis chat untuk penjual UMKM di Shopee, Tokopedia, dan TikTok Shop. Layar utama adalah room chat layar penuh; jawaban agen berupa teks singkat + **kartu** (omzet, produk terlaris, pesanan, pertanyaan stok, tren, draf produk, persetujuan, prediksi stok, dll.). Menu lain ada di side drawer (☰).
+Ikatara adalah asisten agen AI berbasis chat untuk penjual UMKM di Shopee, Tokopedia, dan TikTok Shop. Layar utama adalah room chat layar penuh; jawaban agen berupa teks singkat + **kartu** (omzet, produk terlaris, pesanan, pertanyaan stok, tren, draf produk, persetujuan, prediksi stok, dll.). Menu lain ada di side drawer (☰).
 
 Data marketplace memakai **simulator** di backend. Semua data demo sintetis.
 
@@ -49,6 +49,8 @@ flutter run --dart-define=API_BASE_URL=https://ikatara-backend.vercel.app
 | dio | 5.11.1 | HTTP |
 | forui | 0.25.0 | Komponen UI (tombol, dialog, sheet, tile, field, switch, badge, ikon `FLucideIcons`) |
 | fl_chart | 1.3.2 | Grafik |
+| speech_to_text | 7.5.0 | Tombol mikrofon di chat (ucapan jadi teks) |
+| google_sign_in | 7.2.0 | Masuk dengan Google |
 | intl | 0.20.2 | Format Rupiah, persen, tanggal (id_ID) |
 
 Jangan menaikkan versi tanpa alasan kuat; Forui 0.25 dipilih karena cocok dengan Flutter 3.44. Sebelum memakai API library yang belum ada di kode, **cek dokumentasi resmi versi tersebut**.
@@ -85,7 +87,7 @@ lib/
 4. Badge risiko selalu **warna + ikon + label**. Chip marketplace: titik warna + teks, **tanpa logo marketplace**.
 5. **Jangan menambah bentuk sparkle/bintang baru** di UI.
 6. Pakai komponen Forui lewat pembungkus `ik_ui.dart`. Beberapa bagian sengaja tetap Material (input pill chat, toggle Masuk/Daftar, badge lonceng, AppBar, Drawer); alasannya ada di komentar kode, jangan diganti tanpa diskusi.
-7. Label wajib tidak boleh dihapus walau sedang memangkas teks: "Mode simulasi", "Data impor · <tanggal>", "Perkiraan" + dasar hitungan, sumber + tanggal tren, "Dibuat dengan bantuan AI", "Otomatis sesuai aturanmu", konfirmasi ganda untuk aksi HIGH, dan teks "Ikatera bisa keliru…" di bawah input chat.
+7. Label wajib tidak boleh dihapus walau sedang memangkas teks: "Mode simulasi", "Data impor · <tanggal>", "Perkiraan" + dasar hitungan, sumber + tanggal tren, "Dibuat dengan bantuan AI", "Otomatis sesuai aturanmu", konfirmasi ganda untuk aksi HIGH, dan teks "Ikatara bisa keliru…" di bawah input chat.
 
 ---
 
@@ -95,7 +97,10 @@ Sudah selesai di frontend:
 - Migrasi komponen ke Forui + tema dari token `AGENTS.md`.
 - 6 widget grafik fl_chart, dipasang di kartu omzet, produk terlaris, tren, prediksi, dan layar Ringkasan.
 - Pemangkasan teks di seluruh aplikasi.
+- **Penyederhanaan UI semua halaman** (17 Des 2026). Polanya ada di `lib/core/widgets/ik_layout.dart`: `IkGroup` + `IkRow` (daftar dalam satu kartu), `IkSectionHeader`, `IkSegmented`, `IkExpander` (rincian tertutup), `IkLimitedList` ("Lihat N lainnya"). Pakai pola ini untuk layar baru: satu angka/aksi utama per kartu, keterangan maks. satu baris, rincian dibuka bila perlu, "Mode simulasi" cukup sekali per layar.
 - Daftar peringatan proaktif yang ringkas (maks. 3 baris + "Lihat N lainnya", kembar disembunyikan).
+- **Semua tombol dan isian berfungsi** (17 Des 2026): mikrofon, masuk dengan Google, "Batalkan" aksi otomatis (chat + riwayat), "Ubah" angka usulan, jempol jawaban, pemilih toko di top bar, "Proses" pesanan baru, draf produk, sakelar peringatan, ubah aturan. Semuanya butuh backend versi yang sama (`docs/api.md`). Test: `test/buttons_test.dart`.
+- Plugin native dibungkus provider supaya bisa dites: `speechInputProvider`, `googleAuthProvider`.
 - Chat menunggu jawaban agen sampai 90 detik; status "Masih memproses…" setelah 10 detik; pesan "Asisten sedang sibuk" saat habis waktu.
 
 **Penting:** beberapa perubahan backend yang dibutuhkan frontend **belum dideploy ke produksi** saat handoff ini ditulis (deret grafik harian/bulanan, garis prediksi, sparkline tren, jalur cepat chat, model cadangan). Sampai backend dideploy, grafik itu memang tidak muncul di APK. Itu bukan bug frontend; tanyakan status deploy ke pemilik backend sebelum mendebug.

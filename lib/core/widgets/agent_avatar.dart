@@ -24,17 +24,25 @@ class _AgentAvatarState extends State<AgentAvatar> with SingleTickerProviderStat
   AnimationController _ensureSpin() =>
       _spin ??= AnimationController(vsync: this, duration: const Duration(seconds: 2));
 
+  /// Putar hanya bila agen sedang bekerja DAN pengguna tidak meminta
+  /// pengurangan animasi (aksesibilitas, prefers-reduced-motion).
+  bool get _shouldSpin => widget.working && !MediaQuery.disableAnimationsOf(context);
+
+  void _syncSpin() {
+    if (_shouldSpin && !(_spin?.isAnimating ?? false)) _ensureSpin().repeat();
+    if (!_shouldSpin) _spin?.stop();
+  }
+
   @override
-  void initState() {
-    super.initState();
-    if (widget.working) _ensureSpin().repeat();
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _syncSpin();
   }
 
   @override
   void didUpdateWidget(AgentAvatar old) {
     super.didUpdateWidget(old);
-    if (widget.working && !(_spin?.isAnimating ?? false)) _ensureSpin().repeat();
-    if (!widget.working) _spin?.stop();
+    _syncSpin();
   }
 
   @override
@@ -45,11 +53,11 @@ class _AgentAvatarState extends State<AgentAvatar> with SingleTickerProviderStat
 
   @override
   Widget build(BuildContext context) {
-    final mark = CustomPaint(size: Size.square(widget.size), painter: _DiamondPainter(context.ikatera.surface));
+    final mark = CustomPaint(size: Size.square(widget.size), painter: _DiamondPainter(context.ikatara.surface));
     return Semantics(
       label: widget.working ? 'Ikatara sedang bekerja' : 'Ikatara',
       excludeSemantics: true,
-      child: widget.working ? RotationTransition(turns: _ensureSpin(), child: mark) : mark,
+      child: _shouldSpin ? RotationTransition(turns: _ensureSpin(), child: mark) : mark,
     );
   }
 }

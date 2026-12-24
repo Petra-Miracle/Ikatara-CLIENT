@@ -7,6 +7,7 @@ import '../../../core/marketplace.dart';
 import '../../../core/network/api_exception.dart';
 import '../application/imports_controller.dart';
 import '../data/imports_repository.dart';
+import '../../../core/widgets/ik_layout.dart';
 import '../../../core/widgets/ik_ui.dart';
 
 /// Konfirmasi sebelum impor: toko tujuan + pemetaan kolom (AGENTS.md §2.3 butir 2).
@@ -23,6 +24,8 @@ class ImportReviewScreen extends ConsumerStatefulWidget {
 
 class _ImportReviewScreenState extends ConsumerState<ImportReviewScreen> {
   late final Map<String, String> _mapping = Map.of(widget.preview.mapping);
+  /// Dicatat sekali di awal supaya tampilan tidak berpindah saat memilih kolom.
+  late final bool _startedComplete;
   final _storeName = TextEditingController();
   Marketplace? _marketplace;
   bool _submitting = false;
@@ -31,6 +34,7 @@ class _ImportReviewScreenState extends ConsumerState<ImportReviewScreen> {
   @override
   void initState() {
     super.initState();
+    _startedComplete = _missing.isEmpty;
     _storeName.addListener(() => setState(() {}));
   }
 
@@ -78,13 +82,23 @@ class _ImportReviewScreenState extends ConsumerState<ImportReviewScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.ikatera;
+    final c = context.ikatara;
     final p = widget.preview;
     final missing = _missing;
+    final fieldRows = [
+      for (final f in p.fields)
+        _FieldRow(
+          field: f,
+          headers: p.selectableHeaders,
+          selected: _mapping[f.key],
+          sample: _mapping[f.key] == null ? null : p.sampleOf(_mapping[f.key]!),
+          onChanged: (h) => _setField(f.key, h),
+        ),
+    ];
     return Scaffold(
       appBar: AppBar(title: const Text('Periksa laporan')),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(AppSpacing.m, AppSpacing.xs, AppSpacing.m, AppSpacing.xxl),
+        padding: ikPagePadding(context, top: AppSpacing.xs, bottom: AppSpacing.xxl),
         children: [
           IkCard(
             child: Row(
@@ -145,20 +159,19 @@ class _ImportReviewScreenState extends ConsumerState<ImportReviewScreen> {
               icon: FLucideIcons.circleAlert,
               text: 'Belum dipilih: ${missing.join(', ')}.',
             ),
-          for (final f in p.fields)
-            _FieldRow(
-              field: f,
-              headers: p.selectableHeaders,
-              selected: _mapping[f.key],
-              sample: _mapping[f.key] == null ? null : p.sampleOf(_mapping[f.key]!),
-              onChanged: (h) => _setField(f.key, h),
-            ),
+          // Semua kolom wajib sudah dikenali → pemetaan cukup dibuka bila perlu.
+          if (_startedComplete)
+            IkExpander(label: 'Cek ${p.fields.length} kolom', child: Column(children: fieldRows))
+          else ...[
+            const IkSectionHeader('Cocokkan kolom'),
+            ...fieldRows,
+          ],
           if (p.personalColumns.isNotEmpty) ...[
             const SizedBox(height: AppSpacing.xs),
             _Notice(
               color: c.riskLow,
               icon: FLucideIcons.shieldCheck,
-              text: 'Kolom data pembeli tidak dibaca dan tidak disimpan: ${p.personalColumns.join(', ')}.',
+              text: 'Tidak disimpan: ${p.personalColumns.join(', ')}',
             ),
           ],
           if (_error case final error?) ...[
@@ -193,7 +206,7 @@ class _StepTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.ikatera;
+    final c = context.ikatara;
     return Semantics(
       header: true,
       label: 'Langkah $number: $title',
@@ -226,7 +239,7 @@ class _FieldRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.ikatera;
+    final c = context.ikatara;
     final optional = !field.required && field.key != 'unitPrice' && field.key != 'total';
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 6),
@@ -265,7 +278,7 @@ class _Notice extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.ikatera;
+    final c = context.ikatara;
     return Container(
       width: double.infinity,
       margin: const EdgeInsets.symmetric(vertical: 4),
@@ -292,7 +305,7 @@ class ImportResultDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.ikatera;
+    final c = context.ikatara;
     final r = result;
     final lines = <String>[
       if (r.ordersAlreadyImported > 0) '${r.ordersAlreadyImported} pesanan sudah ada, dilewati.',

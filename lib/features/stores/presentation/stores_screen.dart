@@ -7,6 +7,7 @@ import '../../../app/routes.dart';
 import '../../../app/theme.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/widgets/data_badges.dart';
+import '../../../core/widgets/ik_layout.dart';
 import '../../../core/widgets/state_views.dart';
 import '../data/account_repository.dart';
 import '../../../core/widgets/ik_ui.dart';
@@ -26,13 +27,12 @@ class StoresScreen extends ConsumerWidget {
       body: RefreshIndicator(
         onRefresh: () => ref.refresh(storesProvider.future),
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(AppSpacing.m, AppSpacing.xs, AppSpacing.m, AppSpacing.xxl),
+          padding: ikPagePadding(context, top: AppSpacing.xs, bottom: AppSpacing.xxl),
           children: [
             switch (stores) {
               AsyncData(:final value) when value == null || value.stores.isEmpty => const EmptyState(
                   icon: FLucideIcons.store,
                   title: 'Belum ada toko',
-                  subtitle: 'Tokomu muncul di sini.',
                 ),
               AsyncData(:final value?) => Column(
                   children: [
@@ -40,15 +40,11 @@ class StoresScreen extends ConsumerWidget {
                   ],
                 ),
               AsyncError(:final error) => ErrorState(
-                  title: 'Daftar toko belum bisa dimuat',
+                  title: 'Gagal memuat',
                   subtitle: error is ApiException ? error.message : 'Coba lagi sebentar lagi.',
                   onRetry: () => ref.invalidate(storesProvider),
                 ),
-              // Jarak vertikal sama dengan EmptyState/ErrorState supaya layar tidak melompat.
-              _ => const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 40),
-                  child: Center(child: IkProgress()),
-                ),
+              _ => const IkListSkeleton(),
             },
             const SizedBox(height: AppSpacing.xs),
             // Keterangan + jalan ke data asli dalam satu kartu, tidak menggantung.
@@ -63,7 +59,7 @@ class StoresScreen extends ConsumerWidget {
                       Expanded(
                         child: Text(
                           'Toko simulasi untuk demo.',
-                          style: TextStyle(fontSize: 14, color: context.ikatera.textSecondary),
+                          style: TextStyle(fontSize: 14, color: context.ikatara.textSecondary),
                         ),
                       ),
                     ],
@@ -92,7 +88,7 @@ class _StoreTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.ikatera;
+    final c = context.ikatara;
     final (modeText, canAct) = switch (store.mode) {
       StoreMode.simulated => ('Aksi lewat persetujuanmu.', true),
       StoreMode.imported => ('Hanya data laporan.', false),
@@ -145,7 +141,7 @@ class _IconLine extends StatelessWidget {
             child: Icon(icon, size: 16, color: color),
           ),
           const SizedBox(width: 6),
-          Expanded(child: Text(text, style: TextStyle(fontSize: 14, color: context.ikatera.textSecondary))),
+          Expanded(child: Text(text, style: TextStyle(fontSize: 14, color: context.ikatara.textSecondary))),
         ],
       );
 }

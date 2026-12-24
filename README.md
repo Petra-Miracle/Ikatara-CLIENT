@@ -17,7 +17,7 @@ Dibuat untuk Tech League 2026 (GDGoC IPB), cabang Software Development. Nama rep
 
 ## 2. Fitur utama
 
-1. **Ringkasan omzet & produk terlaris** per marketplace atau gabungan, lewat chat atau perintah `/ikatera@shopee/TenunMamaRia`.
+1. **Ringkasan omzet & produk terlaris** per marketplace atau gabungan, lewat chat atau perintah `/ikatara@shopee/TenunMamaRia`.
 2. **Pesanan masuk real-time:** agen bertanya "Barangnya ada?" (Ada / Habis / Ada sebagian), lalu menyusun rencana yang menunggu persetujuan.
 3. **Tren pasar & draf produk baru**, selalu dengan sumber + tanggal data.
 4. **Agen proaktif:** peringatan batas kirim, penjualan turun/naik, stok menipis.
@@ -36,6 +36,8 @@ Antarmuka: room chat layar penuh tanpa bottom navigation; menu lain di side draw
 | dio | 5.11.1 |
 | flutter_secure_storage | 11.2.0 |
 | file_picker | 13.6.1 |
+| speech_to_text | 7.5.0 |
+| google_sign_in | 7.2.0 |
 | lucide_icons_flutter | 4.0.5 |
 | intl | 0.20.2 |
 | flutter_lints | 6.0.0 |
@@ -56,6 +58,7 @@ Aplikasi **tidak menyimpan secret apa pun** (API key Gemini hanya ada di backend
 | Nama | Contoh | Keterangan |
 |---|---|---|
 | `API_BASE_URL` | `http://10.0.2.2:3000` | Alamat backend (`10.0.2.2` = localhost dari emulator Android) |
+| `GOOGLE_SERVER_CLIENT_ID` | `123-abc.apps.googleusercontent.com` | Opsional. Client ID Google tipe *Web application* (bukan secret). Kosong = tombol Google tidak tampil. Cara membuat: [docs/build-install-apk.md](docs/build-install-apk.md) |
 
 ## 6. Menjalankan secara lokal
 
@@ -75,7 +78,7 @@ flutter build apk --release --dart-define=API_BASE_URL=https://ikatara-backend.v
 ## 7. Contoh penggunaan
 
 1. Masuk dengan akun demo (lihat bagian 8).
-2. Ketuk **"Omzet bulan ini"** atau ketik `/ikatera@shopee/TenunMamaRia` → kartu omzet dari backend.
+2. Ketuk **"Omzet bulan ini"** atau ketik `/ikatara@shopee/TenunMamaRia` → kartu omzet dari backend.
 3. Ketuk **"+" → Picu pesanan simulasi** (atau tunggu pesanan otomatis saat server `DEMO_MODE=true`) → jawab **Ada** → agen menyiapkan usulan → kartu persetujuan → **Setujui**.
 4. Drawer → **Persetujuan** untuk antrean usulan yang belum diputuskan; **Percakapan terakhir** untuk membuka riwayat.
 5. Mode debug: drawer → **Galeri kartu** untuk melihat semua kartu (terang/gelap, offline).

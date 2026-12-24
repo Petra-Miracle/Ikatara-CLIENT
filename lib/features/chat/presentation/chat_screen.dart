@@ -11,6 +11,7 @@ import '../../../core/marketplace.dart';
 import '../../../core/widgets/agent_avatar.dart';
 import '../../../core/network/api_exception.dart';
 import '../../approvals/application/approvals_controller.dart';
+import '../../approvals/presentation/approval_edit_dialog.dart';
 import '../../auth/application/session_controller.dart';
 import '../../listing_drafts/presentation/listing_draft_screen.dart';
 import '../../production/application/production_controller.dart';
@@ -22,6 +23,7 @@ import 'widgets/cards/card_renderer.dart';
 import 'widgets/cards/order_cards.dart';
 import 'widgets/chat_input.dart';
 import 'widgets/message_views.dart';
+import '../../../core/widgets/ik_layout.dart';
 import '../../../core/widgets/ik_ui.dart';
 
 /// Layar utama: room chat layar penuh, tanpa bottom navigation
@@ -47,11 +49,17 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   void _scrollToEnd() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!_scroll.hasClients) return;
-      _scroll.animateTo(_scroll.position.maxScrollExtent, duration: const Duration(milliseconds: 250), curve: Curves.easeOut);
+      final target = _scroll.position.maxScrollExtent;
+      // Hormati pengaturan kurangi animasi: lompat langsung, bukan animasi.
+      if (MediaQuery.disableAnimationsOf(context)) {
+        _scroll.jumpTo(target);
+      } else {
+        _scroll.animateTo(target, duration: const Duration(milliseconds: 250), curve: Curves.easeOut);
+      }
     });
   }
 
-  void _toast(String text) => showIkToast(context, text);
+  void _toast(String text, {bool error = false}) => showIkToast(context, text, error: error);
 
   ChatController get _chat => ref.read(chatControllerProvider.notifier);
 
@@ -83,7 +91,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       await ref.read(alertsProvider.notifier).mute(alert);
       if (mounted) _toast('Dibisukan 24 jam.');
     } catch (e) {
-      if (mounted) _toast(_errorText(e));
+      if (mounted) _toast(_errorText(e), error: true);
     }
   }
 
@@ -94,7 +102,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       final summary = await ref.read(productionPlansProvider.notifier).create(productId);
       if (mounted) _toast(summary);
     } catch (e) {
-      if (mounted) _toast(_errorText(e));
+      if (mounted) _toast(_errorText(e), error: true);
     }
   }
 
@@ -103,6 +111,25 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       MaterialPageRoute(builder: (_) => ListingDraftScreen(draftId: card.draftId!)),
     );
     if (proposed == true && mounted) _toast('Menunggu persetujuanmu.');
+  }
+
+  void _undo(AutoActionCardData card) {
+    final id = card.auditLogId;
+    if (id == null) return _toast('Data contoh tidak bisa dibatalkan.');
+    _chat.undoAutoAction(id, card.text).ignore();
+  }
+
+  Future<void> _editApproval(ApprovalCardData card) async {
+    final values = await showApprovalEditDialog(context, card);
+    if (values != null) await _chat.editApproval(card, values);
+  }
+
+  Future<void> _rate(ChatMessage message, MessageFeedback? value) async {
+    try {
+      await _chat.setFeedback(message, value);
+    } catch (e) {
+      if (mounted) _toast(_errorText(e), error: true);
+    }
   }
 
   CardActions get _actions => CardActions(
@@ -115,7 +142,9 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
         onAlertMute: _muteAlert,
         onSavePlan: _savePlan,
         onPreorder: _chat.proposePreorder,
-        onUndo: () => _toast('Fitur ini segera hadir.'),
+        onUndo: _undo,
+        onEditApproval: _editApproval,
+        onProcessOrder: _chat.askStock,
         onEditRule: () => context.push(AppRoutes.storeRules),
         onEditDraft: _openDraft,
       );
@@ -154,7 +183,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.ikatera;
+    final c = context.ikatara;
     final state = ref.watch(chatControllerProvider);
     final offline = ref.watch(offlineProvider);
     final pendingApprovals = ref.watch(pendingApprovalCountProvider);
@@ -174,9 +203,11 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       if (previous != next) _scrollToEnd();
     });
 
+    final lastQuestion = state.messages.where((m) => m.role == ChatRole.seller).lastOrNull?.text;
+    final lastId = state.messages.lastOrNull?.id;
     final items = <Widget>[
       if (state.isEmpty) _Greeting(name: user?.name, onSuggestion: _send),
-      if (state.loadingHistory) const Padding(padding: EdgeInsets.all(24), child: Center(child: IkProgress())),
+      if (state.loadingHistory) const IkListSkeleton(rows: 3),
       for (final m in state.messages)
         m.role == ChatRole.seller
             ? SellerBubble(text: m.text ?? '')
@@ -185,6 +216,10 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                 actions: _actions,
                 onFollowUp: _send,
                 onRetry: m.failed ? () => _chat.retry(m) : null,
+                onFeedback: (value) => _rate(m, value),
+                showActions: m.id == lastId && !state.sending,
+                announce: m.id == lastId && !state.sending,
+                onRepeat: lastQuestion == null ? null : () => _send(lastQuestion),
               ),
       // Peringatan proaktif (Alur 5): agen menyapa duluan, tepat di atas kolom input.
       if (alerts.isNotEmpty)
@@ -228,9 +263,11 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
           if (user != null)
             Padding(
               padding: const EdgeInsets.only(right: 8),
-              child: Semantics(
-                label: 'Akun ${user.name}',
-                child: FAvatar.raw(
+              child: IconButton(
+                tooltip: 'Akun ${user.name}',
+                padding: EdgeInsets.zero,
+                onPressed: () => context.push(AppRoutes.settings),
+                icon: FAvatar.raw(
                   size: 36,
                   style: .delta(backgroundColor: c.userBubble),
                   child: Text(user.initials, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: c.textPrimary)),
@@ -246,7 +283,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
             child: ListView.separated(
               key: ChatScreen.listKey,
               controller: _scroll,
-              padding: const EdgeInsets.fromLTRB(AppSpacing.m, AppSpacing.m, AppSpacing.m, AppSpacing.l),
+              padding: ikPagePadding(context, top: AppSpacing.m, bottom: AppSpacing.l, safeBottom: false),
               itemCount: items.length,
               separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.xl),
               itemBuilder: (_, i) => items[i],
@@ -304,14 +341,25 @@ class _ScopeTitle extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final c = context.ikatera;
+    final c = context.ikatara;
     final scope = ref.watch(storeScopeProvider);
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text('Ikatara', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+        // HP kecil + teks besar: keduanya boleh menyempit, pemilih toko diutamakan.
+        Flexible(
+          flex: 2,
+          child: Text(
+            'Ikatara',
+            maxLines: 1,
+            softWrap: false,
+            overflow: TextOverflow.fade,
+            style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800),
+          ),
+        ),
         const SizedBox(width: AppSpacing.xs),
         Flexible(
+          flex: 3,
           child: PopupMenuButton<Marketplace?>(
             tooltip: 'Pilih toko',
             initialValue: scope,
@@ -373,7 +421,7 @@ class _Greeting extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.ikatera;
+    final c = context.ikatara;
     Widget pair(int a, int b) => IntrinsicHeight(
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -415,7 +463,7 @@ class _SuggestionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.ikatera;
+    final c = context.ikatara;
     final (icon, label, prompt, hint) = entry;
     final radius = BorderRadius.circular(AppRadius.m);
     return DecoratedBox(
@@ -462,7 +510,7 @@ class _QuickPrompts extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.ikatera;
+    final c = context.ikatara;
     return SizedBox(
       height: 56,
       child: ListView.separated(
@@ -503,7 +551,7 @@ class OfflineBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.ikatera;
+    final c = context.ikatara;
     return Semantics(
       liveRegion: true,
       child: Container(

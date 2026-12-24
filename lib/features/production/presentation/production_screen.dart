@@ -5,6 +5,7 @@ import 'package:forui/assets.dart';
 import '../../../app/theme.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/utils/format.dart';
+import '../../../core/widgets/ik_layout.dart';
 import '../../../core/widgets/state_views.dart';
 import '../application/production_controller.dart';
 import '../data/production_repository.dart';
@@ -27,7 +28,7 @@ class ProductionScreen extends ConsumerWidget {
         AsyncData(:final value) => RefreshIndicator(
             onRefresh: () => ref.refresh(productionPlansProvider.future),
             child: ListView(
-              padding: const EdgeInsets.fromLTRB(AppSpacing.m, AppSpacing.xs, AppSpacing.m, AppSpacing.xxl),
+              padding: ikPagePadding(context, top: AppSpacing.xs, bottom: AppSpacing.xxl),
               children: [
                 if (value.isEmpty) ...[
                   // Jarak atas sama dengan layar Persetujuan.
@@ -50,7 +51,7 @@ class ProductionScreen extends ConsumerWidget {
             subtitle: error is ApiException ? error.message : 'Coba lagi sebentar lagi.',
             onRetry: () => ref.invalidate(productionPlansProvider),
           ),
-        _ => const Center(child: IkProgress()),
+        _ => const IkPageSkeleton(),
       },
     );
   }
@@ -73,7 +74,7 @@ class _PlanCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.ikatera;
+    final c = context.ikatara;
     final started = plan.status == PlanStatus.inProgress;
     return IkCard(
       child: Column(
@@ -152,7 +153,7 @@ class _InfoLine extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.ikatera;
+    final c = context.ikatara;
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -176,7 +177,7 @@ class _LateNote extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.ikatera;
+    final c = context.ikatara;
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: AppSpacing.s, vertical: AppSpacing.xs),
@@ -206,7 +207,7 @@ class _StatusBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.ikatera;
+    final c = context.ikatara;
     final (IconData icon, Color fg) = switch (status) {
       PlanStatus.inProgress => (FLucideIcons.hammer, c.riskLow),
       PlanStatus.done => (FLucideIcons.check, c.riskLow),

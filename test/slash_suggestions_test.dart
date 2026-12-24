@@ -8,27 +8,27 @@ void main() {
   });
 
   test('"/" dan "/ika" → perintah dasar + marketplace', () {
-    for (final input in ['/', '/ika', '/ikatera']) {
-      expect(slashSuggestions(input), containsAll(['/ikatera', '/ikatera@semua', '/ikatera@shopee', '/ikatera@tiktok']));
+    for (final input in ['/', '/ika', '/ikatara']) {
+      expect(slashSuggestions(input), containsAll(['/ikatara', '/ikatara@semua', '/ikatara@shopee', '/ikatara@tiktok']));
     }
   });
 
   test('marketplace sebagian → marketplace yang cocok', () {
-    expect(slashSuggestions('/ikatera@sho'), ['/ikatera@shopee']);
-    expect(slashSuggestions('/ikatera@ti'), ['/ikatera@tiktok']);
+    expect(slashSuggestions('/ikatara@sho'), ['/ikatara@shopee']);
+    expect(slashSuggestions('/ikatara@ti'), ['/ikatara@tiktok']);
   });
 
   test('marketplace lengkap → toko (tidak peka huruf besar)', () {
-    expect(slashSuggestions('/ikatera@Shopee'), contains('/ikatera@shopee/TenunMamaRia'));
-    expect(slashSuggestions('/ikatera@tiktokshop'), isNotEmpty);
+    expect(slashSuggestions('/ikatara@Shopee'), contains('/ikatara@shopee/TenunMamaRia'));
+    expect(slashSuggestions('/ikatara@tiktokshop'), isNotEmpty);
   });
 
   test('toko lengkap → produk; produk sebagian → produk cocok', () {
-    expect(slashSuggestions('/ikatera@shopee/TenunMamaRia'), contains('/ikatera@shopee/TenunMamaRia/Selendang Tenun Sumba'));
-    expect(slashSuggestions('/ikatera@shopee/TenunMamaRia/kopi'), ['/ikatera@shopee/TenunMamaRia/Kopi Flores Bajawa 250 g']);
+    expect(slashSuggestions('/ikatara@shopee/TenunMamaRia'), contains('/ikatara@shopee/TenunMamaRia/Selendang Tenun Sumba'));
+    expect(slashSuggestions('/ikatara@shopee/TenunMamaRia/kopi'), ['/ikatara@shopee/TenunMamaRia/Kopi Flores Bajawa 250 g']);
   });
 
   test('marketplace tidak dikenal → kosong', () {
-    expect(slashSuggestions('/ikatera@lazada/x'), isEmpty);
+    expect(slashSuggestions('/ikatara@lazada/x'), isEmpty);
   });
 }

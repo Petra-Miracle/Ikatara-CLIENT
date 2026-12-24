@@ -72,7 +72,7 @@ class StatRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.ikatera;
+    final c = context.ikatara;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
       child: Row(
@@ -113,7 +113,7 @@ class MetricStrip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.ikatera;
+    final c = context.ikatara;
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
       decoration: BoxDecoration(color: c.surfaceMuted, borderRadius: BorderRadius.circular(AppRadius.s)),
@@ -129,10 +129,15 @@ class MetricStrip extends StatelessWidget {
                   children: [
                     Text(m.label, textAlign: TextAlign.center, style: TextStyle(fontSize: 14, color: c.textSecondary)),
                     const SizedBox(height: 2),
-                    Text(
-                      m.value,
-                      textAlign: TextAlign.center,
-                      style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: m.color ?? c.textPrimary),
+                    // Teks besar: angka mengecil seperlunya, tidak menimpa kolom sebelah.
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        m.value,
+                        maxLines: 1,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: m.color ?? c.textPrimary),
+                      ),
                     ),
                   ],
                 ),

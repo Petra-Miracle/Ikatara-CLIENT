@@ -25,7 +25,7 @@ void main() {
       await container.read(sessionProvider.future);
       await tester.pumpWidget(UncontrolledProviderScope(
         container: container,
-        child: MaterialApp(builder: ikateraAppBuilder, theme: dark ? AppTheme.dark() : AppTheme.light(), home: const HelpScreen()),
+        child: MaterialApp(builder: ikataraAppBuilder, theme: dark ? AppTheme.dark() : AppTheme.light(), home: const HelpScreen()),
       ));
       await tester.pumpAndSettle();
 
@@ -59,14 +59,14 @@ void main() {
 
   testWidgets('contoh diketuk → pindah ke chat, kolom chat terisi, tidak dikirim', (tester) async {
     final fakes = await openHelp(tester);
-    await tester.tap(find.text('/ikatera@shopee'));
+    await tester.tap(find.text('/ikatara@shopee'));
     await tester.pumpAndSettle();
 
     expect(find.byType(ChatScreen), findsOneWidget);
     expect(find.byType(HelpScreen, skipOffstage: false), findsNothing);
     final context = tester.element(find.byType(ChatScreen));
-    expect(ProviderScope.containerOf(context).read(chatDraftProvider), '/ikatera@shopee');
-    expect(find.widgetWithText(TextField, '/ikatera@shopee'), findsOneWidget);
+    expect(ProviderScope.containerOf(context).read(chatDraftProvider), '/ikatara@shopee');
+    expect(find.widgetWithText(TextField, '/ikatara@shopee'), findsOneWidget);
     expect(fakes.chat.sent, isEmpty);
   });
 

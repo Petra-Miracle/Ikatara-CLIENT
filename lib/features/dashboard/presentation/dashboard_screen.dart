@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:forui/assets.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../app/theme.dart';
 
 import '../../../core/marketplace.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/widgets/charts/charts.dart';
+import '../../../core/widgets/ik_layout.dart';
 import '../../../core/widgets/state_views.dart';
 import '../../chat/data/chat_models.dart';
 import '../../chat/presentation/widgets/cards/chart_adapters.dart';
@@ -37,7 +39,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
       body: RefreshIndicator(
         onRefresh: () => ref.refresh(dashboardProvider(_marketplace).future),
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(AppSpacing.m, AppSpacing.xs, AppSpacing.m, AppSpacing.xxl),
+          padding: ikPagePadding(context, top: AppSpacing.xs, bottom: AppSpacing.xxl),
           children: [
             SingleChildScrollView(
               scrollDirection: Axis.horizontal,
@@ -47,8 +49,8 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                     materialTapTargetSize: MaterialTapTargetSize.padded,
                     // Titik warna + nama (bukan logo marketplace); "Semua" ikon netral.
                     avatar: m == null
-                        ? Icon(FLucideIcons.layers, size: 16, color: context.ikatera.textSecondary)
-                        :_MarketplaceDot(marketplace: m),
+                        ? Icon(FLucideIcons.layers, size: 16, color: context.ikatara.textSecondary)
+                        : _MarketplaceDot(marketplace: m),
                     showCheckmark: false,
                     label: Text(m?.label ?? 'Semua', style: const TextStyle(fontSize: 14)),
                     selected: m == _marketplace,
@@ -61,21 +63,23 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
             const SizedBox(height: AppSpacing.s),
             switch (summary) {
               AsyncData(:final value) when value is SalesSummaryCardData => _DashboardBody(data: value, marketplace: _marketplace),
-              AsyncData() => const EmptyState(
+              AsyncData() => EmptyState(
                   icon: FLucideIcons.chartColumn,
                   title: 'Belum ada data omzet',
                   subtitle: 'Unggah laporan atau hubungkan toko.',
+                  action: IkButton(
+                    variant: IkButtonVariant.outline,
+                    icon: FLucideIcons.fileSpreadsheet,
+                    onPressed: () => context.push(AppRoutes.imports),
+                    child: const Text('Unggah laporan'),
+                  ),
                 ),
               AsyncError(:final error) => ErrorState(
                   title: 'Ringkasan belum bisa dimuat',
                   subtitle: error is ApiException ? error.message : 'Coba lagi sebentar lagi.',
                   onRetry: () => ref.invalidate(dashboardProvider(_marketplace)),
                 ),
-              // Jarak vertikal sama dengan EmptyState/ErrorState supaya layar tidak melompat.
-              _ => const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 40),
-                  child: Center(child: IkProgress()),
-                ),
+              _ => const IkListSkeleton(),
             },
           ],
         ),
@@ -162,7 +166,7 @@ class _ChartSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.ikatera;
+    final c = context.ikatara;
     return Padding(
       padding: const EdgeInsets.only(top: AppSpacing.m),
       child: IkCard(
@@ -214,7 +218,7 @@ class _MarketplaceDot extends StatelessWidget {
         child: Container(
           width: 10,
           height: 10,
-          decoration: BoxDecoration(color: marketplace.dotColor(context.ikatera), shape: BoxShape.circle),
+          decoration: BoxDecoration(color: marketplace.dotColor(context.ikatara), shape: BoxShape.circle),
         ),
       ),
     );

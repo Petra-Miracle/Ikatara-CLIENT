@@ -13,8 +13,8 @@ double contrast(Color a, Color b) {
 
 void main() {
   for (final (name, c, brightness) in [
-    ('terang', IkateraColors.light, Brightness.light),
-    ('gelap', IkateraColors.dark, Brightness.dark),
+    ('terang', IkataraColors.light, Brightness.light),
+    ('gelap', IkataraColors.dark, Brightness.dark),
   ]) {
     group('kontras WCAG AA ($name)', () {
       // Setiap pasangan teks/latar yang benar-benar dipakai di UI.
@@ -83,10 +83,10 @@ void main() {
   }
 
   test('nilai token sesuai AGENTS.md §11.2', () {
-    expect(IkateraColors.light.primary, const Color(0xFF2B67E3));
-    expect(IkateraColors.dark.primary, const Color(0xFF46A4E8));
-    expect(IkateraColors.light.riskHigh, const Color(0xFFB3261E));
-    expect(IkateraColors.dark.riskLow, const Color(0xFF2DD4A7));
+    expect(IkataraColors.light.primary, const Color(0xFF2B67E3));
+    expect(IkataraColors.dark.primary, const Color(0xFF46A4E8));
+    expect(IkataraColors.light.riskHigh, const Color(0xFFB3261E));
+    expect(IkataraColors.dark.riskLow, const Color(0xFF2DD4A7));
     expect(BrandGradient.linear.colors, const [Color(0xFF46A4E8), Color(0xFF4E48DC), Color(0xFFEE762F)]);
   });
 }

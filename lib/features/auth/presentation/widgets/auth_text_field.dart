@@ -47,7 +47,7 @@ class _AuthTextFieldState extends State<AuthTextField> {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.ikatera;
+    final c = context.ikatara;
     final palette = AuthPalette(c);
     OutlineInputBorder border(Color color, [double width = 1.5]) => SoftInputBorder(
       shadows: palette.raisedShadow,
@@ -211,4 +211,19 @@ class AuthValidators {
     if (value.length < min) return '$label minimal $min huruf.';
     return null;
   }
+}
+
+/// Validasi semua isian. Bila ada yang salah, gulir ke isian salah pertama
+/// supaya penjual langsung melihat yang perlu diperbaiki.
+bool validateAndReveal(GlobalKey<FormState> form) {
+  final invalid = form.currentState?.validateGranularly();
+  if (invalid == null) return false;
+  if (invalid.isEmpty) return true;
+  final target = invalid.first.context;
+  Scrollable.ensureVisible(
+    target,
+    alignment: 0.2,
+    duration: MediaQuery.disableAnimationsOf(target) ? Duration.zero : const Duration(milliseconds: 200),
+  );
+  return false;
 }

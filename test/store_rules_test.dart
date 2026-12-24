@@ -27,7 +27,7 @@ void main() {
     await container.read(sessionProvider.future);
     await tester.pumpWidget(UncontrolledProviderScope(
       container: container,
-      child: MaterialApp(builder: ikateraAppBuilder, theme: dark ? AppTheme.dark() : AppTheme.light(), home: const StoreRulesScreen()),
+      child: MaterialApp(builder: ikataraAppBuilder, theme: dark ? AppTheme.dark() : AppTheme.light(), home: const StoreRulesScreen()),
     ));
     await tester.pumpAndSettle();
     return (container, fakes);
@@ -114,12 +114,16 @@ void main() {
 
   testWidgets('hapus aturan perlu konfirmasi', (tester) async {
     final (_, fakes) = await pump(tester);
-    await tester.tap(find.byTooltip('Hapus aturan').first);
+    await tester.tap(find.byTooltip('Pilihan aturan').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Hapus aturan'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Batal'));
     await tester.pumpAndSettle();
     expect(fakes.rules.calls, isEmpty);
-    await tester.tap(find.byTooltip('Hapus aturan').first);
+    await tester.tap(find.byTooltip('Pilihan aturan').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Hapus aturan'));
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(IkButton, 'Hapus'));
     await tester.pumpAndSettle();

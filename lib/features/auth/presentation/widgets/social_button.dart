@@ -6,23 +6,24 @@ import 'auth_hero.dart';
 
 /// Tombol kotak timbul (Google) dengan nama di bawahnya.
 class SocialButton extends StatelessWidget {
-  const SocialButton({super.key, required this.label, required this.symbol, required this.onPressed});
+  const SocialButton({super.key, required this.label, required this.symbol, required this.onPressed, this.busy = false});
 
   final String label;
 
   /// Ikon atau huruf di dalam kotak.
   final Widget symbol;
   final VoidCallback? onPressed;
+  final bool busy;
 
   @override
   Widget build(BuildContext context) {
-    final c = context.ikatera;
+    final c = context.ikatara;
     return MergeSemantics(
       child: Semantics(
         button: true,
         child: InkWell(
           borderRadius: BorderRadius.circular(AppRadius.l),
-          onTap: onPressed,
+          onTap: busy ? null : onPressed,
           child: Padding(
             padding: const EdgeInsets.all(6),
             child: Column(
@@ -30,7 +31,7 @@ class SocialButton extends StatelessWidget {
               children: [
                 AuthRaisedBox(
                   radius: AppRadius.l,
-                  child: SizedBox.square(dimension: 60, child: Center(child: symbol)),
+                  child: SizedBox.square(dimension: 60, child: Center(child: busy ? const FCircularProgress(semanticsLabel: 'Memproses') : symbol)),
                 ),
                 const SizedBox(height: 8),
                 Text(
@@ -57,7 +58,7 @@ class AuthPrimaryButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.ikatera;
+    final c = context.ikatara;
     final palette = AuthPalette(c);
     final radius = BorderRadius.circular(AppRadius.pill);
     return Semantics(
@@ -109,7 +110,7 @@ class AuthDivider extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.ikatera;
+    final c = context.ikatara;
     final line = Expanded(child: Divider(color: c.textSecondary.withValues(alpha: 0.35)));
     // Label mendapat ruang dulu (satu baris), garis mengisi sisanya. Saat teks
     // diperbesar label turun baris, tidak meluap.
@@ -144,7 +145,7 @@ class AuthErrorBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.ikatera;
+    final c = context.ikatara;
     return Semantics(
       liveRegion: true,
       child: Container(

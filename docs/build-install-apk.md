@@ -1,6 +1,6 @@
-# Build & Install APK Ikatera ke HP Android
+# Build & Install APK Ikatara ke HP Android
 
-Panduan memasang versi terbaru aplikasi Ikatera ke HP Android yang tersambung lewat kabel USB.
+Panduan memasang versi terbaru aplikasi Ikatara ke HP Android yang tersambung lewat kabel USB.
 Semua perintah dijalankan di **PowerShell**, dari folder `D:\Ikatara-CLIENT`.
 
 > Ringkas (kalau semua sudah siap):
@@ -95,7 +95,7 @@ adb install -r build\app\outputs\flutter-apk\app-release.apk
 
 ## 7. Buka aplikasi
 
-Ketuk ikon **Ikatera** di HP, atau dari komputer:
+Ketuk ikon **Ikatara** di HP, atau dari komputer:
 
 ```powershell
 adb shell monkey -p com.ikatara.ikatara -c android.intent.category.LAUNCHER 1
@@ -106,7 +106,7 @@ Login dengan akun demo (lihat README bagian *Demo credentials*).
 ## 8. Cek cepat setelah update
 
 1. Layar chat terbuka, sapaan + kartu saran tampil.
-2. Ketik `/ikatera` → kartu omzet tampil dengan grafik omzet harian dan porsi per marketplace.
+2. Ketik `/ikatara` → kartu omzet tampil dengan grafik omzet harian dan porsi per marketplace.
 3. Buka ☰ → **Ringkasan** → grafik omzet per bulan & produk terlaris.
 4. Tanya "Lagi tren apa?" → kartu tren dengan sumber + tanggal cek.
 5. Buka ☰ → **Pengaturan** → ganti tema Terang/Gelap, tampilan tetap rapi.
@@ -127,6 +127,26 @@ Login dengan akun demo (lihat README bagian *Demo credentials*).
 | Di HP muncul *Diblokir oleh Play Protect*                          | APK di luar Play Store                                                                                    | Ketuk **Detail lainnya → Tetap instal**                                                                      |
 | Aplikasi terbuka tapi "Sedang offline" / gagal memuat                | `API_BASE_URL` salah atau backend sedang tidur                                                          | Cek `https://ikatara-backend.vercel.app/health` di browser HP; build ulang dengan URL yang benar                  |
 | Build gagal setelah `git pull`                                     | Paket berubah                                                                                             | `flutter clean`, `flutter pub get`, lalu build lagi                                                             |
+
+### Build gagal: `PKIX path building failed`
+
+Antivirus (mis. AVG Web Shield) memindai HTTPS memakai sertifikatnya sendiri. Windows mempercayainya, Java tidak, jadi Gradle gagal mengunduh paket baru. Matikan **pemindaian HTTPS** di antivirus selama build pertama, lalu nyalakan lagi. Setelah paket terunduh, build berikutnya tidak terganggu. Jangan mematikan verifikasi sertifikat di Gradle.
+
+### Mengaktifkan "Masuk dengan Google" (opsional)
+
+Tanpa langkah ini aplikasi tetap jalan; tombol Google hanya tidak ditampilkan.
+
+1. Di [Google Cloud Console](https://console.cloud.google.com/) buat proyek, lalu isi **OAuth consent screen**.
+2. **Credentials → Create credentials → OAuth client ID → Web application**. Salin Client ID-nya. Client secret tidak dipakai.
+3. Buat satu lagi bertipe **Android**: package `com.ikatara.ikatara` dan SHA-1 kunci penanda tangan APK. Untuk kunci debug komputer ini:
+
+   ```powershell
+   & "C:\Program Files\Android\Android Studio\jbr\bin\keytool" -list -v -keystore "$env:USERPROFILE\.android\debug.keystore" -alias androiddebugkey -storepass android
+   ```
+
+   Setiap kunci berbeda (komputer lain, keystore rilis) butuh client Android sendiri.
+4. Di backend isi env `GOOGLE_CLIENT_ID` dengan Client ID **Web** tadi, lalu deploy ulang.
+5. Build dengan tambahan `--dart-define=GOOGLE_SERVER_CLIENT_ID=<Client ID Web yang sama>`.
 
 ### Tentang tanda tangan APK
 

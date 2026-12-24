@@ -26,7 +26,7 @@ final realtimeStatusProvider = NotifierProvider<RealtimeStatusNotifier, Realtime
 /// - Aktif hanya saat ada sesi dan API_BASE_URL diatur.
 /// - Berhenti saat aplikasi ke latar belakang (hemat baterai & kuota),
 ///   menyambung lagi saat dibuka, dan melanjutkan dari Last-Event-ID.
-/// Ditonton oleh root widget ([IkateraApp]).
+/// Ditonton oleh root widget ([IkataraApp]).
 final realtimeBridgeProvider = Provider<void>((ref) {
   final userId = ref.watch(currentUserProvider.select((u) => u?.id));
   if (userId == null || !AppConfig.hasApiBaseUrl) return;

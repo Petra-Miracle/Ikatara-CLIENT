@@ -47,7 +47,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.ikatera;
+    final c = context.ikatara;
     final dark = c.isDark;
     final safe = MediaQuery.paddingOf(context);
     final (title, subtitle) = _titles[_tab];

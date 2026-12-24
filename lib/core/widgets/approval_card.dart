@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:forui/assets.dart';
 
 import '../../app/theme.dart';
@@ -59,23 +60,25 @@ class ApprovalCard extends StatelessWidget {
       final confirmed = await showHighRiskConfirmDialog(context, title: title, impact: impact);
       if (!confirmed) return;
     }
+    HapticFeedback.mediumImpact();
     onApprove();
   }
 
   @override
   Widget build(BuildContext context) {
-    final c = context.ikatera;
+    final c = context.ikatara;
     final riskFg = RiskBadge.fgFor(c, riskLevel);
     final secondary = TextStyle(fontSize: 14, color: c.textSecondary);
 
     return IkCard(
-      borderColor: decision == null ? riskFg : c.border,
+      borderColor: decision == null && riskLevel.needsDoubleConfirmation ? riskFg : null,
+      padding: const EdgeInsets.all(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           RiskBadge(level: riskLevel),
           const SizedBox(height: 10),
-          Text(title, style: Theme.of(context).textTheme.titleSmall),
+          Text(title, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, height: 1.3, color: c.textPrimary)),
           if (steps.isNotEmpty) ...[
             const SizedBox(height: 10),
             for (var i = 0; i < steps.length; i++)
@@ -90,13 +93,10 @@ class ApprovalCard extends StatelessWidget {
                 ),
               ),
           ],
-          const SizedBox(height: 8),
-          Text(impact, style: secondary),
+          if (impact.isNotEmpty) ...[const SizedBox(height: 6), Text(impact, style: secondary.copyWith(height: 1.5))],
           if (affectedMarketplaces.isNotEmpty) ...[
             const SizedBox(height: 10),
-            Text('Toko terdampak', style: secondary),
-            const SizedBox(height: 6),
-            MarketplaceChipList(marketplaces: affectedMarketplaces),
+            Semantics(label: 'Toko terdampak', child: MarketplaceChipList(marketplaces: affectedMarketplaces)),
           ],
           if (timeLabel != null || expiryLabel != null) ...[
             const SizedBox(height: 10),
@@ -105,30 +105,33 @@ class ApprovalCard extends StatelessWidget {
               runSpacing: 4,
               children: [
                 if (timeLabel != null) Text(timeLabel!, style: secondary),
-                if (expiryLabel != null)
-                  Text(expiryLabel!, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: c.riskHigh)),
+                if (expiryLabel != null) Text(expiryLabel!, style: secondary),
               ],
             ),
           ],
-          const SizedBox(height: 12),
+          const SizedBox(height: 14),
           if (decision != null)
             _DecisionRow(decision: decision!)
           else ...[
+            // Satu aksi utama selebar kartu; pilihan lain di bawahnya. Tiga
+            // tombol sebaris terlalu sempit di HP kecil atau teks besar.
+            SizedBox(
+              width: double.infinity,
+              child: IkButton(
+                onPressed: busy ? null : () => _handleApprove(context),
+                loading: busy,
+                child: const Text('Setujui'),
+              ),
+            ),
+            const SizedBox(height: 8),
             Row(
               children: [
-                Expanded(
-                  child: IkButton(
-                    onPressed: busy ? null : () => _handleApprove(context),
-                    child: const Text('Setujui'),
-                  ),
-                ),
                 if (onEdit != null) ...[
-                  const SizedBox(width: 8),
                   Expanded(
                     child: IkButton(variant: IkButtonVariant.outline, onPressed: busy ? null : onEdit, child: const Text('Ubah')),
                   ),
+                  const SizedBox(width: 8),
                 ],
-                const SizedBox(width: 8),
                 Expanded(
                   child: IkButton(variant: IkButtonVariant.outline, onPressed: busy ? null : onReject, child: const Text('Tolak')),
                 ),
@@ -170,7 +173,7 @@ class _DecisionRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.ikatera;
+    final c = context.ikatara;
     final fg = decision.approved ? c.riskLow : c.textSecondary;
     final (IconData icon, String label) = decision.expired
         ? (FLucideIcons.clock, 'Kedaluwarsa')

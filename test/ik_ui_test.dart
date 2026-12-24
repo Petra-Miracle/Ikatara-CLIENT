@@ -6,7 +6,7 @@ import 'package:ikatara/app/theme/forui_scope.dart';
 import 'package:ikatara/core/widgets/ik_ui.dart';
 
 Widget app(Widget home, {bool dark = false}) => MaterialApp(
-  builder: ikateraAppBuilder,
+  builder: ikataraAppBuilder,
   theme: dark ? AppTheme.dark() : AppTheme.light(),
   home: Scaffold(body: Center(child: home)),
 );

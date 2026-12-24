@@ -34,7 +34,7 @@ void main() {
       final card = mapCard('approval', approvalPayload()) as ApprovalCardData;
       expect(card.id, 'apr-1');
       expect(card.riskLevel, RiskLevel.medium);
-      expect(card.impact, 'SHP-00412 · total Rp420.000\n2× Selendang Tenun Sumba (stok tercatat 3)');
+      expect(card.impact, 'SHP-00412 · Rp420.000\n2× Selendang Tenun Sumba · stok 3');
       expect(card.state, ApprovalState.pending);
 
       final expired = mapCard('approval', {...approvalPayload(), 'expiresAt': '2020-01-01T00:00:00Z'}) as ApprovalCardData;
@@ -45,12 +45,8 @@ void main() {
       final card = mapCard('approval', approvalPayload(withStock: true)) as ApprovalCardData;
       expect(
         card.impact,
-        'SHP-00412 · total Rp420.000\n'
-        '2× Selendang Tenun Sumba (stok tercatat 3)\n'
-        'Stok disamakan di semua toko:\n'
-        '• Shopee · TenunMamaRia: 3 → 1\n'
-        '• Tokopedia · TenunMamaRia: 3 → 1\n'
-        '• TikTok Shop · tenunmamaria: 2 → 1',
+        'SHP-00412 · Rp420.000\n'
+        'Stok jadi 1 di 3 toko',
       );
       expect(card.affectedMarketplaces, [Marketplace.shopee, Marketplace.tokopedia, Marketplace.tiktokShop]);
       expect(
@@ -61,7 +57,7 @@ void main() {
             {'storeName': 'Impor', 'marketplace': 'SHOPEE', 'from': 2, 'to': 0, 'manual': true},
           ],
         }),
-        'Pesanan dibatalkan.\nSHP-1\nStok disamakan di semua toko:\n• Shopee · Impor: 2 → 0 (ubah sendiri, data impor)',
+        'Pesanan dibatalkan.\nSHP-1\nUbah sendiri (data impor): Impor jadi 0',
       );
     });
 

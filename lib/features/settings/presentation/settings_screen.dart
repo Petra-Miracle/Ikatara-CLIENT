@@ -5,18 +5,22 @@ import 'package:forui/forui.dart';
 import '../../../app/routes.dart';
 import '../../../app/theme.dart';
 import '../../../app/theme_mode.dart';
+import '../../../core/network/api_exception.dart';
 import '../../../core/network/health.dart';
+import '../../../core/widgets/ik_layout.dart';
 import '../../../core/widgets/ik_ui.dart';
 import '../../auth/application/session_controller.dart';
+import '../../chat/application/alerts_controller.dart';
+import '../../chat/data/chat_models.dart';
 import '../../chat/presentation/widgets/app_drawer.dart';
 
-/// Pengaturan: akun, tema, dan status koneksi ke Ikatara.
+/// Pengaturan: akun, tema, jenis peringatan, dan status koneksi ke Ikatara.
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final c = context.ikatera;
+    final c = context.ikatara;
     final mode = ref.watch(themeModeProvider);
     final health = ref.watch(serverHealthProvider);
     final user = ref.watch(currentUserProvider);
@@ -32,7 +36,7 @@ class SettingsScreen extends ConsumerWidget {
       drawer: const AppDrawer(current: AppRoutes.settings),
       appBar: AppBar(leading: const IkMenuButton(), title: const Text('Pengaturan')),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(AppSpacing.m, AppSpacing.xs, AppSpacing.m, AppSpacing.xxl),
+        padding: ikPagePadding(context, top: AppSpacing.xs, bottom: AppSpacing.xxl),
         children: [
           // Akun (baris akun tidak lagi di drawer, jadi tampil paling atas).
           _Section(
@@ -115,6 +119,7 @@ class SettingsScreen extends ConsumerWidget {
               ],
             ),
           ),
+          const _AlertSettings(),
           const SizedBox(height: AppSpacing.m),
           // "Koneksi", bukan "Server": istilah teknis tidak tampil ke penjual (AGENTS.md §11.1).
           _Section(
@@ -139,6 +144,69 @@ class SettingsScreen extends ConsumerWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Peringatan proaktif yang boleh dikirim agen (Alur 5 butir 3).
+class _AlertSettings extends ConsumerWidget {
+  const _AlertSettings();
+
+  static const _rows = [
+    (ProactiveAlertKind.shippingDeadline, FLucideIcons.clock, 'Batas kirim'),
+    (ProactiveAlertKind.lowStock, FLucideIcons.package, 'Stok menipis'),
+    (ProactiveAlertKind.salesAnomaly, FLucideIcons.trendingDown, 'Penjualan berubah'),
+  ];
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = context.ikatara;
+    // Gagal dimuat (mis. offline) → bagian ini disembunyikan, bukan sakelar yang salah.
+    final muted = ref.watch(mutedAlertsProvider).value;
+    if (muted == null) return const SizedBox.shrink();
+
+    Future<void> set(ProactiveAlertKind kind, bool enabled) async {
+      try {
+        await ref.read(mutedAlertsProvider.notifier).setEnabled(kind, enabled);
+      } catch (e) {
+        if (context.mounted) showIkToast(context, e is ApiException ? e.message : 'Belum tersimpan. Coba lagi.', error: true);
+      }
+    }
+
+    return Padding(
+      padding: const EdgeInsets.only(top: AppSpacing.m),
+      child: _Section(
+        icon: FLucideIcons.bell,
+        title: 'Peringatan',
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (final (kind, icon, label) in _rows)
+              Semantics(
+                toggled: !muted.contains(kind),
+                label: label,
+                excludeSemantics: true,
+                child: InkWell(
+                  onTap: () => set(kind, muted.contains(kind)),
+                  borderRadius: BorderRadius.circular(AppRadius.s),
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(minHeight: IkButton.minHeight),
+                    child: Row(
+                      children: [
+                        Icon(icon, size: 20, color: c.textSecondary),
+                        const SizedBox(width: AppSpacing.xs),
+                        Expanded(
+                          child: Text(label, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: c.textPrimary)),
+                        ),
+                        FSwitch(value: !muted.contains(kind), onChange: (v) => set(kind, v)),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }

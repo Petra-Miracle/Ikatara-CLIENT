@@ -3,10 +3,10 @@ import 'package:flutter/material.dart';
 /// Token warna Ikatara v2 (AGENTS.md §11.2), diturunkan dari logo di
 /// `assets/icons/`. Semua pasangan teks/latar lolos WCAG AA (dites di
 /// `test/theme_contrast_test.dart`). Widget TIDAK boleh hard-code warna:
-/// ambil dari `context.ikatera` atau `Theme.of(context).colorScheme`.
+/// ambil dari `context.ikatara` atau `Theme.of(context).colorScheme`.
 @immutable
-class IkateraColors extends ThemeExtension<IkateraColors> {
-  const IkateraColors({
+class IkataraColors extends ThemeExtension<IkataraColors> {
+  const IkataraColors({
     required this.bg,
     required this.surface,
     required this.surfaceMuted,
@@ -106,7 +106,7 @@ class IkateraColors extends ThemeExtension<IkateraColors> {
       ? const []
       : [BoxShadow(color: textPrimary.withValues(alpha: 0.08), blurRadius: 24, offset: const Offset(0, 8))];
 
-  static const light = IkateraColors(
+  static const light = IkataraColors(
     bg: Color(0xFFF6F7FB),
     surface: Color(0xFFFFFFFF),
     surfaceMuted: Color(0xFFEEF1F8),
@@ -128,7 +128,7 @@ class IkateraColors extends ThemeExtension<IkateraColors> {
     forecast: Color(0xFF6E72A8),
   );
 
-  static const dark = IkateraColors(
+  static const dark = IkataraColors(
     bg: Color(0xFF0C1121),
     surface: Color(0xFF151B2E),
     surfaceMuted: Color(0xFF1B2238),
@@ -151,7 +151,7 @@ class IkateraColors extends ThemeExtension<IkateraColors> {
   );
 
   @override
-  IkateraColors copyWith({
+  IkataraColors copyWith({
     Color? bg,
     Color? surface,
     Color? surfaceMuted,
@@ -172,7 +172,7 @@ class IkateraColors extends ThemeExtension<IkateraColors> {
     Color? seriesTotal,
     Color? forecast,
   }) {
-    return IkateraColors(
+    return IkataraColors(
       bg: bg ?? this.bg,
       surface: surface ?? this.surface,
       surfaceMuted: surfaceMuted ?? this.surfaceMuted,
@@ -196,10 +196,10 @@ class IkateraColors extends ThemeExtension<IkateraColors> {
   }
 
   @override
-  IkateraColors lerp(ThemeExtension<IkateraColors>? other, double t) {
-    if (other is! IkateraColors) return this;
+  IkataraColors lerp(ThemeExtension<IkataraColors>? other, double t) {
+    if (other is! IkataraColors) return this;
     Color l(Color a, Color b) => Color.lerp(a, b, t)!;
-    return IkateraColors(
+    return IkataraColors(
       bg: l(bg, other.bg),
       surface: l(surface, other.surface),
       surfaceMuted: l(surfaceMuted, other.surfaceMuted),
@@ -247,7 +247,7 @@ class IkateraColors extends ThemeExtension<IkateraColors> {
   @override
   bool operator ==(Object other) {
     if (identical(this, other)) return true;
-    if (other is! IkateraColors) return false;
+    if (other is! IkataraColors) return false;
     final a = _all, b = other._all;
     for (var i = 0; i < a.length; i++) {
       if (a[i] != b[i]) return false;
@@ -294,11 +294,11 @@ class BrandGradient {
 
 /// Layar Masuk/Daftar bergaya "soft 3D": latar bergradasi lembut, elemen
 /// timbul (kotak logo, isian, tombol) dengan bayangan + kilau. Semua warna
-/// diturunkan dari [IkateraColors] sehingga ikut mode terang & gelap.
+/// diturunkan dari [IkataraColors] sehingga ikut mode terang & gelap.
 class AuthPalette {
   AuthPalette(this.c);
 
-  final IkateraColors c;
+  final IkataraColors c;
 
   bool get _dark => c.isDark;
 
@@ -490,8 +490,8 @@ class _IkPageTransitionState extends State<_IkPageTransition> {
   }
 }
 
-extension IkateraThemeX on BuildContext {
-  IkateraColors get ikatera => Theme.of(this).extension<IkateraColors>()!;
+extension IkataraThemeX on BuildContext {
+  IkataraColors get ikatara => Theme.of(this).extension<IkataraColors>()!;
 }
 
 class AppTheme {
@@ -506,7 +506,7 @@ class AppTheme {
   static ThemeData dark() => _build(Brightness.dark);
 
   static ThemeData _build(Brightness brightness) {
-    final c = brightness == Brightness.dark ? IkateraColors.dark : IkateraColors.light;
+    final c = brightness == Brightness.dark ? IkataraColors.dark : IkataraColors.light;
 
     final scheme = ColorScheme(
       brightness: brightness,
@@ -643,7 +643,9 @@ class AppTheme {
         backgroundColor: c.surface,
         selectedColor: c.tint(c.primary),
         checkmarkColor: c.primary,
-        side: BorderSide(color: c.border),
+        side: WidgetStateBorderSide.resolveWith(
+          (s) => BorderSide(color: s.contains(WidgetState.selected) ? c.primary : c.border, width: s.contains(WidgetState.selected) ? 1.5 : 1),
+        ),
         labelStyle: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: c.textPrimary, fontFamily: fontFamily),
         shape: pill,
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),

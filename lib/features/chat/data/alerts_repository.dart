@@ -22,9 +22,17 @@ class AlertsRepository {
         parse: (_) {},
       );
 
-  /// Menu "Bisukan 24 jam".
-  Future<void> mute(ProactiveAlertKind kind) =>
-      _api.post('/alerts/mute', body: {'type': kind.apiValue, 'duration': '1d'}, parse: (_) {});
+  /// Menu "Bisukan 24 jam"; [forever] = dimatikan dari Pengaturan.
+  Future<void> mute(ProactiveAlertKind kind, {bool forever = false}) =>
+      _api.post('/alerts/mute', body: {'type': kind.apiValue, 'duration': forever ? 'forever' : '1d'}, parse: (_) {});
+
+  Future<void> unmute(ProactiveAlertKind kind) => _api.delete('/alerts/mute/${kind.apiValue}', parse: (_) {});
+
+  /// Jenis yang sedang dibisukan.
+  Future<Set<ProactiveAlertKind>> mutes() => _api.get(
+        '/alerts',
+        parse: (d) => {for (final m in asJsonList(asJson(d)['mutes'])) ?ProactiveAlertKind.tryFromApi(m['type'])},
+      );
 }
 
 final alertsRepositoryProvider = Provider<AlertsRepository>((ref) => AlertsRepository(ref.watch(apiClientProvider)));

@@ -19,7 +19,7 @@ class OnboardingScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final c = context.ikatera;
+    final c = context.ikatara;
     final user = ref.watch(currentUserProvider);
     final stores = ref.watch(storesProvider).value?.stores ?? const [];
     void finish([String? next]) {

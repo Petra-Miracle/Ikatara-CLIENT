@@ -77,7 +77,7 @@ void main() {
       await container.read(sessionProvider.future);
       await tester.pumpWidget(UncontrolledProviderScope(
         container: container,
-        child: MaterialApp(builder: ikateraAppBuilder, theme: dark ? AppTheme.dark() : AppTheme.light(), home: const ImportsScreen()),
+        child: MaterialApp(builder: ikataraAppBuilder, theme: dark ? AppTheme.dark() : AppTheme.light(), home: const ImportsScreen()),
       ));
       await tester.pumpAndSettle();
       return fakes;
@@ -107,7 +107,7 @@ void main() {
         await container.read(sessionProvider.future);
         await tester.pumpWidget(UncontrolledProviderScope(
           container: container,
-          child: MaterialApp(builder: ikateraAppBuilder, theme: dark ? AppTheme.dark() : AppTheme.light(), home: const ImportsScreen()),
+          child: MaterialApp(builder: ikataraAppBuilder, theme: dark ? AppTheme.dark() : AppTheme.light(), home: const ImportsScreen()),
         ));
         await tester.pumpAndSettle();
 
@@ -146,7 +146,7 @@ void main() {
 
       expect(find.text('Periksa laporan'), findsOneWidget);
       expect(find.text('Belum dipilih: Tanggal pesanan.'), findsOneWidget);
-      expect(find.textContaining('tidak dibaca dan tidak disimpan: Nama Pembeli'), findsOneWidget);
+      expect(find.textContaining('Tidak disimpan: Nama Pembeli'), findsOneWidget);
       expect(find.text('Contoh: Selendang Tenun Sumba'), findsOneWidget);
       final importButton = find.widgetWithText(IkButton, 'Impor 4 baris');
       expect(tester.widget<IkButton>(importButton).onPressed, isNull);
