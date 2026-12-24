@@ -1,4 +1,4 @@
-# Ikatera
+# Ikatara
 
 **Asisten toko berbasis chat untuk pengrajin & UMKM NTT yang berjualan di beberapa marketplace sekaligus** (Shopee, Tokopedia, TikTok Shop). Dari satu percakapan, penjual bisa melihat omzet, produk terlaris, menerima pesanan masuk, mendapat saran produk yang sedang tren, dan menyuruh agen bertindak, dengan **keputusan tetap di tangan penjual**.
 
@@ -8,7 +8,7 @@
 >
 > ⚠️ **Semua data di aplikasi ini sintetis.** Tidak ada nama, nomor HP, atau alamat asli.
 
-Dibuat untuk Tech League 2026 (GDGoC IPB), cabang Software Development. Nama repositori tetap `Ikatara-CLIENT`; nama produk **Ikatera**.
+Dibuat untuk Tech League 2026 (GDGoC IPB), cabang Software Development. Nama repositori tetap `Ikatara-CLIENT`; nama produk **Ikatara**.
 
 ## 1. Header
 
@@ -47,7 +47,7 @@ Tech stack backend ada di README [Ikatara-BACKEND](https://github.com/Petra-Mira
 
 - Windows 10/11 (PowerShell), Flutter 3.44.0 (stable), Android SDK
 - HP Android atau emulator
-- Backend Ikatera berjalan (lokal atau produksi); wajib untuk login dan chat
+- Backend Ikatara berjalan (lokal atau produksi); wajib untuk login dan chat
 
 ## 5. Environment variables
 

@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/misc.dart' show Override;
+import 'package:ikatara/app/theme_mode.dart';
 import 'package:ikatara/core/marketplace.dart';
 import 'package:ikatara/core/network/api_exception.dart';
 import 'package:ikatara/core/utils/json.dart';
@@ -470,9 +471,11 @@ class Fakes {
   /// File yang "dipilih" penjual (null = batal).
   ReportFile? pickedFile;
   final MemorySessionStorage storage;
+  final themeStorage = MemoryThemeModeStorage();
 
   List<Override> get overrides => [
         sessionStorageProvider.overrideWithValue(storage),
+        themeModeStorageProvider.overrideWithValue(themeStorage),
         chatRepositoryProvider.overrideWithValue(chat),
         approvalsRepositoryProvider.overrideWithValue(approvals),
         demoRepositoryProvider.overrideWithValue(FakeDemoRepository()),

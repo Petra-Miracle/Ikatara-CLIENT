@@ -84,7 +84,7 @@ class _AppDrawerState extends ConsumerState<AppDrawer> {
                   children: [
                     const AgentAvatar(size: 28),
                     const SizedBox(width: 10),
-                    Text('Ikatera', style: Theme.of(context).textTheme.titleLarge),
+                    Text('Ikatara', style: Theme.of(context).textTheme.titleLarge),
                   ],
                 ),
               ),

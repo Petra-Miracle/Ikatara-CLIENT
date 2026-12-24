@@ -13,7 +13,7 @@ import 'card_frame.dart';
 import '../../../../../core/widgets/ik_ui.dart';
 
 /// Kartu tren yang bisa digeser horizontal (AGENTS.md §4 Alur 3).
-/// Setiap kartu WAJIB menampilkan sumber + tanggal cek.
+/// Sumber + tanggal cek WAJIB bisa dilihat (§9.2 butir 3): lewat ikon info.
 class TrendsCard extends StatelessWidget {
   const TrendsCard({super.key, required this.data, this.onCreateDraft});
 
@@ -42,7 +42,7 @@ class TrendsCard extends StatelessWidget {
   }
 }
 
-class _TrendTile extends StatelessWidget {
+class _TrendTile extends StatefulWidget {
   const _TrendTile({required this.card, required this.item, this.onCreateDraft});
 
   final TrendsCardData card;
@@ -50,43 +50,49 @@ class _TrendTile extends StatelessWidget {
   final ValueChanged<TrendItem>? onCreateDraft;
 
   @override
+  State<_TrendTile> createState() => _TrendTileState();
+}
+
+class _TrendTileState extends State<_TrendTile> {
+  var _showSource = false;
+
+  @override
   Widget build(BuildContext context) {
     final c = context.ikatera;
+    final item = widget.item;
+    final onCreateDraft = widget.onCreateDraft;
     return CardFrame(
-      data: card,
+      data: widget.card,
       title: item.title,
       icon: FLucideIcons.trendingUp,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (item.marketplace != null) MarketplaceChip(marketplace: item.marketplace!) else Text('Semua marketplace', style: TextStyle(fontSize: 14, color: c.textSecondary)),
-          const SizedBox(height: 8),
           Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Expanded(
                 child: Text(item.indicator, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: c.riskLow)),
               ),
-              if (item.history.length >= 2) ...[
-                const SizedBox(width: 8),
-                IkTrendSparkline(
-                  values: item.history,
-                  marketplace: item.marketplace,
-                  width: 72,
-                  semanticsLabel: 'Riwayat skor tren: ${item.history.join(', ')}',
-                ),
-              ],
+              IconButton(
+                tooltip: _showSource ? 'Sembunyikan sumber data' : 'Lihat sumber data',
+                constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+                icon: Icon(FLucideIcons.info, size: 20, color: c.textSecondary),
+                onPressed: () => setState(() => _showSource = !_showSource),
+              ),
             ],
           ),
-          const SizedBox(height: 6),
-          Text(item.reason, style: const TextStyle(fontSize: 14), maxLines: 2, overflow: TextOverflow.ellipsis),
-          const SizedBox(height: 8),
-          Text('Sumber: ${item.sourceLabel} · Dicek: ${formatShortDate(item.checkedAt)}', style: TextStyle(fontSize: 14, color: c.textSecondary)),
-          const SizedBox(height: 8),
+          // Alasan tampil utuh (tidak dipotong "…"); tinggi kartu mengikuti isi.
+          Text(item.reason, style: const TextStyle(fontSize: 14)),
+          if (_showSource) ...[
+            const SizedBox(height: 8),
+            Text('Sumber: ${item.sourceLabel} · Dicek: ${formatShortDate(item.checkedAt)}', style: TextStyle(fontSize: 14, color: c.textSecondary)),
+          ],
+          const SizedBox(height: 12),
           SizedBox(
             width: double.infinity,
             child: IkButton(variant: IkButtonVariant.outline,
-              onPressed: onCreateDraft == null ? null : () => onCreateDraft!(item),
+              onPressed: onCreateDraft == null ? null : () => onCreateDraft(item),
               child: const Text('Buatkan draf produk'),
             ),
           ),

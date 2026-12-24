@@ -128,8 +128,16 @@ void main() {
       final fakes = await pump(tester);
       fakes.chat.replies.add(reply([agentCard('trends', trendsPayload, text: 'Ini tren yang belum kamu jual.')]));
       await ask(tester, 'Lagi tren apa?');
+      // Alasan panjang tidak dipotong.
+      final reason = tester.widget<Text>(find.text((trendsPayload['items']! as List).cast<Map<String, dynamic>>().first['reason'] as String));
+      expect(reason.maxLines, isNull);
+      expect(reason.overflow, isNull);
+      await tester.ensureVisible(find.byTooltip('Lihat sumber data'));
+      await tester.tap(find.byTooltip('Lihat sumber data'));
+      await tester.pumpAndSettle();
       expect(find.textContaining('Sumber: Observasi tim (sintetis) · Dicek:'), findsOneWidget);
       expect(find.text('Tren tanpa sumber'), findsNothing);
+      await tester.ensureVisible(find.text('Buatkan draf produk'));
       await tester.tap(find.text('Buatkan draf produk'));
       await tester.pumpAndSettle();
       expect(fakes.chat.sent.last, 'Buatkan draf produk Tas anyaman mini');

@@ -5,7 +5,7 @@ import 'package:ikatara/app/theme.dart';
 import 'package:ikatara/app/theme/forui_theme.dart';
 
 void main() {
-  test('warna Forui dipetakan dari token Ikatera (terang & gelap)', () {
+  test('warna Forui dipetakan dari token Ikatara (terang & gelap)', () {
     for (final (theme, tokens) in [(lightTheme, IkateraColors.light), (darkTheme, IkateraColors.dark)]) {
       final c = theme.colors;
       expect(c.background, tokens.bg);

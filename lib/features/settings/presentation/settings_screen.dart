@@ -10,7 +10,7 @@ import '../../../core/widgets/ik_ui.dart';
 import '../../auth/application/session_controller.dart';
 import '../../chat/presentation/widgets/app_drawer.dart';
 
-/// Pengaturan: akun, tema, dan status koneksi ke Ikatera.
+/// Pengaturan: akun, tema, dan status koneksi ke Ikatara.
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
 

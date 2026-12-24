@@ -57,7 +57,7 @@ class ActivityLogScreen extends ConsumerWidget {
               AsyncData(:final value) when value.items.isEmpty => const EmptyState(
                   icon: FLucideIcons.history,
                   title: 'Belum ada aktivitas',
-                  subtitle: 'Aksi Ikatera tercatat di sini.',
+                  subtitle: 'Aksi Ikatara tercatat di sini.',
                 ),
               AsyncData(:final value) => Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -163,9 +163,9 @@ class _DayHeader extends StatelessWidget {
       ActivityDecision.approvedBySeller => (FLucideIcons.thumbsUp, c.primary, 'Kamu setujui'),
       ActivityDecision.rejectedBySeller => (FLucideIcons.circleX, c.textSecondary, 'Kamu tolak'),
       ActivityDecision.blockedByRule => (FLucideIcons.shieldAlert, c.riskHigh, 'Ditolak aturan toko'),
-      ActivityDecision.notRequired => (FLucideIcons.bot, c.secondary, 'Dikerjakan Ikatera'),
+      ActivityDecision.notRequired => (FLucideIcons.bot, c.secondary, 'Dikerjakan Ikatara'),
       ActivityDecision.none => byAgent
-          ? (FLucideIcons.bot, c.secondary, 'Dikerjakan Ikatera')
+          ? (FLucideIcons.bot, c.secondary, 'Dikerjakan Ikatara')
           : (FLucideIcons.user, c.textSecondary, 'Kamu'),
     };
 

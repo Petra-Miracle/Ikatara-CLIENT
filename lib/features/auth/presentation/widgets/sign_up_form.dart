@@ -180,7 +180,7 @@ class _SignUpFormState extends ConsumerState<SignUpForm> {
             if (_error != null) ...[AuthErrorBanner(message: _error!), const SizedBox(height: 12)],
             AuthPrimaryButton(label: 'Buat akun', busy: _busy, onPressed: _submit),
             const SizedBox(height: 20),
-            AlternativeSignIn(onError: (m) => setState(() => _error = m)),
+            const AlternativeSignIn(),
             const SizedBox(height: 8),
             AuthSwitchPrompt(question: 'Sudah punya akun? ', action: 'Masuk', onTap: widget.onSwitchToSignIn),
           ],

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-/// Token warna Ikatera v2 (AGENTS.md §11.2), diturunkan dari logo di
+/// Token warna Ikatara v2 (AGENTS.md §11.2), diturunkan dari logo di
 /// `assets/icons/`. Semua pasangan teks/latar lolos WCAG AA (dites di
 /// `test/theme_contrast_test.dart`). Widget TIDAK boleh hard-code warna:
 /// ambil dari `context.ikatera` atau `Theme.of(context).colorScheme`.
@@ -292,23 +292,64 @@ class BrandGradient {
         );
 }
 
-/// Layar Masuk/Daftar: hero selalu gelap (terang maupun gelap). Teks di atas
-/// hero memakai token teks mode gelap supaya kontras ≥ AA.
-class AuthHeroColors {
-  const AuthHeroColors._();
+/// Layar Masuk/Daftar bergaya "soft 3D": latar bergradasi lembut, elemen
+/// timbul (kotak logo, isian, tombol) dengan bayangan + kilau. Semua warna
+/// diturunkan dari [IkateraColors] sehingga ikut mode terang & gelap.
+class AuthPalette {
+  AuthPalette(this.c);
 
-  static const top = Color(0xFF141A33);
-  static const bottom = Color(0xFF0B0E1A);
-  static const text = Color(0xFFEEF1F8); // = IkateraColors.dark.textPrimary
-  static const textMuted = Color(0xFFA9B0C6); // = IkateraColors.dark.textSecondary (8,9:1 di atas #0B0E1A)
+  final IkateraColors c;
 
-  /// Garis tenun bercahaya: satu warna brand (bukan gradasi, AGENTS.md §11.2 butir 1).
-  static const weave = BrandGradient.sky;
+  bool get _dark => c.isDark;
 
-  static const background = LinearGradient(
+  LinearGradient get background => LinearGradient(
     begin: Alignment.topCenter,
     end: Alignment.bottomCenter,
-    colors: [top, bottom],
+    // Terang: 70% menuju surfaceMuted, supaya tautan `primary` tetap ≥4,5:1.
+    colors: _dark ? [c.surface, c.bg] : [c.bg, Color.lerp(c.bg, c.surfaceMuted, 0.7)!],
+  );
+
+  /// Permukaan elemen timbul.
+  Color get raised => _dark ? c.surfaceMuted : c.bg;
+  LinearGradient get raisedGradient => LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: _dark ? [c.userBubble, c.surface] : [c.surface, c.surfaceMuted],
+  );
+
+  /// Garis tepi tipis yang menangkap cahaya.
+  Color get rim => _dark ? c.textPrimary.withValues(alpha: 0.10) : c.surface;
+
+  List<BoxShadow> get raisedShadow => [
+    BoxShadow(
+      color: _dark ? c.bg.withValues(alpha: 0.9) : c.primary.withValues(alpha: 0.20),
+      blurRadius: 18,
+      offset: const Offset(0, 8),
+    ),
+    BoxShadow(
+      color: _dark ? c.primary.withValues(alpha: 0.06) : c.surface,
+      blurRadius: 10,
+      offset: const Offset(-3, -4),
+    ),
+  ];
+
+  /// Tombol utama: biru → violet (token `primary` → `secondary`), BUKAN
+  /// gradasi brand yang khusus untuk logo (AGENTS.md §11.2 butir 1).
+  LinearGradient get button => LinearGradient(colors: [c.primary, c.secondary]);
+  List<BoxShadow> get buttonShadow => [
+    BoxShadow(color: c.primary.withValues(alpha: _dark ? 0.25 : 0.40), blurRadius: 20, offset: const Offset(0, 8)),
+  ];
+
+  /// Bentuk lengkung di sudut latar: lengkungan biru dengan cakram lembut di atasnya.
+  LinearGradient get arc => LinearGradient(
+    begin: Alignment.topRight,
+    end: Alignment.bottomLeft,
+    colors: [c.primary.withValues(alpha: _dark ? 0.10 : 0.15), c.primary.withValues(alpha: _dark ? 0.55 : 0.85)],
+  );
+  LinearGradient get orb => LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [c.primary.withValues(alpha: _dark ? 0.10 : 0.12), c.primary.withValues(alpha: _dark ? 0.28 : 0.34)],
   );
 }
 
@@ -331,7 +372,7 @@ class AppRadius {
   static const double m = 14;
   static const double l = 20;
 
-  /// Kartu bawah layar Masuk/Daftar.
+  /// Kotak logo layar Masuk/Daftar.
   static const double xl = 32;
   static const double pill = 100;
 }
@@ -352,7 +393,7 @@ class AppSpacing {
   static const EdgeInsets screen = EdgeInsets.symmetric(horizontal: m);
 }
 
-/// Transisi antarhalaman Ikatera: halaman baru masuk sedikit dari kanan
+/// Transisi antarhalaman Ikatara: halaman baru masuk sedikit dari kanan
 /// sambil memudar, halaman lama bergeser sedikit ke kiri; kembali = kebalikannya.
 ///
 /// Dipakai menggantikan transisi bawaan Android Flutter (fade-forwards /

@@ -10,7 +10,7 @@ import '../ik_ui.dart';
 /// Ukuran teks minimum di grafik (AGENTS.md §11.1: ≥14sp, termasuk label grafik).
 const double chartFontSize = 14;
 
-/// Gaya bersama grafik Ikatera: grid samar, tanpa bingkai, teks memakai token teks.
+/// Gaya bersama grafik Ikatara: grid samar, tanpa bingkai, teks memakai token teks.
 class IkChartStyle {
   const IkChartStyle._();
 

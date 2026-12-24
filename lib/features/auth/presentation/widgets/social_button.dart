@@ -2,32 +2,44 @@ import 'package:flutter/material.dart';
 import 'package:forui/forui.dart';
 
 import '../../../../app/theme.dart';
+import 'auth_hero.dart';
 
-/// Tombol outline setengah lebar (Google / Akun Demo), berbasis [FButton].
+/// Tombol kotak timbul (Google) dengan nama di bawahnya.
 class SocialButton extends StatelessWidget {
-  const SocialButton({super.key, required this.label, required this.icon, required this.onPressed, this.busy = false});
+  const SocialButton({super.key, required this.label, required this.symbol, required this.onPressed});
 
   final String label;
-  final IconData icon;
+
+  /// Ikon atau huruf di dalam kotak.
+  final Widget symbol;
   final VoidCallback? onPressed;
-  final bool busy;
 
   @override
   Widget build(BuildContext context) {
-    // Tinggi minimum (bukan tetap): saat teks diperbesar tombol boleh
-    // memanjang dan label turun baris, tidak terpotong "…".
-    return ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: 52),
-      child: FButton(
-        variant: .outline,
-        onPress: busy ? null : onPressed,
-        prefix: busy ? const FCircularProgress(size: .sm, semanticsLabel: 'Memproses') : Icon(icon, size: 20),
-        // Selalu di dalam Expanded (lebar terbatas), jadi Flexible aman.
-        child: Flexible(
-          child: Text(
-            label,
-            textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+    final c = context.ikatera;
+    return MergeSemantics(
+      child: Semantics(
+        button: true,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(AppRadius.l),
+          onTap: onPressed,
+          child: Padding(
+            padding: const EdgeInsets.all(6),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                AuthRaisedBox(
+                  radius: AppRadius.l,
+                  child: SizedBox.square(dimension: 60, child: Center(child: symbol)),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  label,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: c.textPrimary),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -35,7 +47,7 @@ class SocialButton extends StatelessWidget {
   }
 }
 
-/// Tombol utama lebar penuh (tinggi minimal 54, radius 16) dengan status memuat, berbasis [FButton].
+/// Tombol utama berbentuk pil: gradasi biru → violet, dengan status memuat.
 class AuthPrimaryButton extends StatelessWidget {
   const AuthPrimaryButton({super.key, required this.label, required this.onPressed, this.busy = false});
 
@@ -45,20 +57,45 @@ class AuthPrimaryButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Tinggi minimum (bukan tetap), supaya label tidak terpotong saat teks diperbesar.
-    return ConstrainedBox(
-      constraints: const BoxConstraints(minWidth: double.infinity, minHeight: 54),
-      child: FButton(
-        onPress: busy ? null : onPressed,
-        child: busy
-            ? const FCircularProgress(semanticsLabel: 'Memproses')
-            : Flexible(
-                child: Text(
-                  label,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+    final c = context.ikatera;
+    final palette = AuthPalette(c);
+    final radius = BorderRadius.circular(AppRadius.pill);
+    return Semantics(
+      button: true,
+      enabled: !busy && onPressed != null,
+      child: DecoratedBox(
+        decoration: BoxDecoration(gradient: palette.button, borderRadius: radius, boxShadow: palette.buttonShadow),
+        child: Material(
+          type: MaterialType.transparency,
+          child: InkWell(
+            borderRadius: radius,
+            onTap: busy ? null : onPressed,
+            // Tinggi minimum (bukan tetap), supaya label tidak terpotong saat teks diperbesar.
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minWidth: double.infinity, minHeight: 58),
+              child: Center(
+                heightFactor: 1,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 10),
+                  child: busy
+                      ? SizedBox.square(
+                          dimension: 24,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2.5,
+                            color: c.onPrimary,
+                            semanticsLabel: 'Memproses',
+                          ),
+                        )
+                      : Text(
+                          label,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: c.onPrimary),
+                        ),
                 ),
               ),
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -73,23 +110,27 @@ class AuthDivider extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.ikatera;
-    return Row(
-      children: [
-        Expanded(child: Divider(color: c.border)),
-        // Flexible: saat teks diperbesar label turun baris (garis memendek),
-        // tidak meluap ke kanan.
-        Flexible(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            child: Text(
-              label,
-              textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 14, letterSpacing: 1.2, fontWeight: FontWeight.w600, color: c.textSecondary),
+    final line = Expanded(child: Divider(color: c.textSecondary.withValues(alpha: 0.35)));
+    // Label mendapat ruang dulu (satu baris), garis mengisi sisanya. Saat teks
+    // diperbesar label turun baris, tidak meluap.
+    return LayoutBuilder(
+      builder: (context, constraints) => Row(
+        children: [
+          line,
+          ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: constraints.maxWidth * 0.8),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              child: Text(
+                label,
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 14, letterSpacing: 1.6, fontWeight: FontWeight.w500, color: c.textSecondary),
+              ),
             ),
           ),
-        ),
-        Expanded(child: Divider(color: c.border)),
-      ],
+          line,
+        ],
+      ),
     );
   }
 }

@@ -3,9 +3,9 @@ import 'package:forui/forui.dart';
 
 import '../../app/theme.dart';
 
-/// Komponen dasar Ikatera di atas Forui (AGENTS.md §11: UI kit utama Forui).
+/// Komponen dasar Ikatara di atas Forui (AGENTS.md §11: UI kit utama Forui).
 /// Semua layar memakai pembungkus ini, bukan widget Forui mentah, supaya
-/// aturan Ikatera berlaku di satu tempat:
+/// aturan Ikatara berlaku di satu tempat:
 /// * target sentuh ≥48dp (tombol Forui varian touch hanya 44dp),
 /// * teks ≥14sp, warna dari token tema,
 /// * badge selalu ikon + label (tidak hanya warna).
@@ -111,7 +111,7 @@ class IkBadge extends StatelessWidget {
   }
 }
 
-/// Kartu berbasis [FCard] dengan padding Ikatera. [borderColor] dipakai untuk
+/// Kartu berbasis [FCard] dengan padding Ikatara. [borderColor] dipakai untuk
 /// kartu bertema risiko (garis tepi 1,5). Kartu biasa diberi bayangan halus
 /// (`cardShadow`) supaya terpisah dari latar tanpa garis tepi yang tebal.
 class IkCard extends StatelessWidget {

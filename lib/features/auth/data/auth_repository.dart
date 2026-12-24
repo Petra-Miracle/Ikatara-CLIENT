@@ -60,8 +60,6 @@ class AuthRepository {
   Future<Session> register({required String name, required String storeName, required String email, required String password}) =>
       _session('/auth/register', {'name': name.trim(), 'storeName': storeName.trim(), 'email': email.trim(), 'password': password});
 
-  /// `POST /auth/demo`: akun demo juri. Kredensial ada di server, bukan di APK.
-  Future<Session> demoLogin() => _session('/auth/demo', const {});
 
   /// `POST /auth/password/forgot` → pesan dari server (sama, ada akun atau tidak).
   Future<String> requestPasswordReset(String email) => _api.post(

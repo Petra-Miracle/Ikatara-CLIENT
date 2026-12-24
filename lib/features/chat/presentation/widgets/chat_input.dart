@@ -9,7 +9,7 @@ import '../../../stores/data/account_repository.dart';
 import '../../../../core/widgets/ik_ui.dart';
 
 /// Input pill mengambang: "+" · teks · mikrofon/kirim, plus autocomplete
-/// `/ikatera@...` dan teks pengingat di bawahnya.
+/// `/ikatera@...`. Pengingat "bisa keliru" ada di layar Bantuan.
 class ChatInput extends ConsumerStatefulWidget {
   const ChatInput({super.key, required this.onSend, required this.onPlus, this.enabled = true});
 
@@ -106,7 +106,7 @@ class _ChatInputState extends ConsumerState<ChatInput> {
                       maxLines: 4,
                       style: TextStyle(fontSize: 16, color: c.textPrimary),
                       decoration: const InputDecoration(
-                        hintText: 'Tanya Ikatera...',
+                        hintText: 'Tanya Ikatara...',
                         filled: false,
                         border: InputBorder.none,
                         enabledBorder: InputBorder.none,
@@ -135,12 +135,6 @@ class _ChatInputState extends ConsumerState<ChatInput> {
                     ),
                 ],
               ),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              'Ikatera bisa keliru · aksi selalu minta izinmu',
-              textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 14, color: c.textSecondary),
             ),
           ],
         ),

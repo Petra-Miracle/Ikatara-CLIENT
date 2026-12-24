@@ -20,7 +20,7 @@ class ReportFile {
   final Uint8List bytes;
 }
 
-/// Field Ikatera yang bisa dipetakan (daftar dari backend `fields`).
+/// Field Ikatara yang bisa dipetakan (daftar dari backend `fields`).
 class ImportFieldInfo {
   const ImportFieldInfo({required this.key, required this.label, required this.required});
 
@@ -224,7 +224,7 @@ class ImportsRepository {
         parse: (d) => [for (final j in asJsonList(asJson(d)['imports'])) ?ImportJob.fromJson(j)],
       );
 
-  /// Teks template CSV Ikatera.
+  /// Teks template CSV Ikatara.
   Future<String> template() => _api.get('/imports/template', parse: (d) => readString(asJson(d), 'content') ?? '');
 }
 

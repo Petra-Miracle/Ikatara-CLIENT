@@ -593,7 +593,7 @@ class ChoiceOption {
   final String command;
 }
 
-/// Toko mode impor: aksi tidak bisa dijalankan Ikatera, hanya checklist
+/// Toko mode impor: aksi tidak bisa dijalankan Ikatara, hanya checklist
 /// untuk dikerjakan manual di Seller Centre (`manual_action`).
 class ManualActionCardData extends AgentCard {
   const ManualActionCardData({required this.summary, required this.checklist, this.marketplaces = const []}) : super(isSimulated: false);

@@ -270,7 +270,7 @@ class WorkingStatus extends StatefulWidget {
   const WorkingStatus({super.key});
 
   static const slowAfter = Duration(seconds: 10);
-  static const workingText = 'Ikatera sedang bekerja...';
+  static const workingText = 'Ikatara sedang bekerja...';
   static const slowText = 'Masih memproses, tunggu sebentar...';
 
   @override
@@ -298,7 +298,7 @@ class _WorkingStatusState extends State<WorkingStatus> {
       AgentStatusRow(summary: _slow ? WorkingStatus.slowText : WorkingStatus.workingText, working: true);
 }
 
-/// "Ikatera" + pemilih cakupan toko berbentuk chip ("Semua toko ▾").
+/// "Ikatara" + pemilih cakupan toko berbentuk chip ("Semua toko ▾").
 class _ScopeTitle extends ConsumerWidget {
   const _ScopeTitle();
 
@@ -309,7 +309,7 @@ class _ScopeTitle extends ConsumerWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text('Ikatera', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+        Text('Ikatara', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
         const SizedBox(width: AppSpacing.xs),
         Flexible(
           child: PopupMenuButton<Marketplace?>(

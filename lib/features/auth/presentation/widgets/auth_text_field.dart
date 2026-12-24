@@ -1,10 +1,11 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:forui/forui.dart';
 
 import '../../../../app/theme.dart';
 
-/// Field "filled" untuk layar Masuk/Daftar: latar abu, tanpa garis, radius 16,
-/// ikon kiri, opsional tombol mata untuk kata sandi. Error → garis tipis merah
+/// Isian timbul untuk layar Masuk/Daftar: sudut membulat, bayangan lembut, nama
+/// isian sebagai petunjuk di dalam, ikon kiri, opsional tombol mata. Error → garis tipis merah
 /// + teks di bawah field (≥14sp). Validasi saat field ditinggalkan, lalu ulang
 /// setiap isi berubah, sehingga error hilang begitu isinya benar.
 class AuthTextField extends StatefulWidget {
@@ -47,25 +48,26 @@ class _AuthTextFieldState extends State<AuthTextField> {
   @override
   Widget build(BuildContext context) {
     final c = context.ikatera;
-    OutlineInputBorder border(Color? color, [double width = 1]) => OutlineInputBorder(
-      borderRadius: BorderRadius.circular(AppRadius.m),
-      borderSide: color == null ? BorderSide.none : BorderSide(color: color, width: width),
+    final palette = AuthPalette(c);
+    OutlineInputBorder border(Color color, [double width = 1.5]) => SoftInputBorder(
+      shadows: palette.raisedShadow,
+      borderRadius: BorderRadius.circular(AppRadius.l),
+      borderSide: BorderSide(color: color, width: width),
     );
-    return FTextFormField(
+    final field = FTextFormField(
       control: .managed(controller: widget.controller),
-      // Gaya "filled": latar abu, tanpa garis; fokus = garis primary 2,
-      // error = garis merah (sama seperti tampilan sebelumnya).
+      // Fokus = garis primary 2, error = garis merah.
       style: .delta(
-        color: .delta([.all(c.surfaceMuted)]),
+        color: .delta([.all(palette.raised)]),
         border: .delta([
-          .all(border(null)),
+          .all(border(palette.rim)),
           .exact({.focused}, border(c.primary, 2)),
           .exact({.error}, border(c.riskHigh)),
           .exact({.error.and(.focused)}, border(c.riskHigh, 2)),
         ]),
-        contentPadding: .value(const EdgeInsets.symmetric(horizontal: 4, vertical: 16)),
+        contentPadding: .value(const EdgeInsets.symmetric(horizontal: 4, vertical: 18)),
       ),
-      label: Text(widget.label),
+      hint: widget.label,
       focusNode: widget.focusNode,
       enabled: widget.enabled,
       obscureText: widget.password && _obscure,
@@ -93,7 +95,92 @@ class _AuthTextFieldState extends State<AuthTextField> {
             )
           : null,
     );
+    // Petunjuk hilang setelah diisi; pembaca layar tetap butuh nama isian.
+    return Semantics(
+      label: widget.label,
+      // Garis tepi dari tema Material (enabledBorder/focusedBorder) dikosongkan
+      // karena selalu menang atas garis tepi di `style` Forui.
+      child: Theme(
+        data: Theme.of(context).copyWith(inputDecorationTheme: const InputDecorationThemeData()),
+        child: field,
+      ),
+    );
   }
+}
+
+/// Garis tepi isian + bayangan timbul. Bayangan digambar di luar bentuk isian
+/// saja, jadi tidak menimpa latar dan tidak ikut membungkus teks error.
+class SoftInputBorder extends OutlineInputBorder {
+  const SoftInputBorder({required this.shadows, super.borderSide, super.borderRadius, super.gapPadding});
+
+  final List<BoxShadow> shadows;
+
+  @override
+  SoftInputBorder copyWith({BorderSide? borderSide, BorderRadius? borderRadius, double? gapPadding}) => SoftInputBorder(
+    shadows: shadows,
+    borderSide: borderSide ?? this.borderSide,
+    borderRadius: borderRadius ?? this.borderRadius,
+    gapPadding: gapPadding ?? this.gapPadding,
+  );
+
+  @override
+  SoftInputBorder scale(double t) => SoftInputBorder(
+    shadows: [for (final s in shadows) s.scale(t)],
+    borderSide: borderSide.scale(t),
+    borderRadius: borderRadius * t,
+    gapPadding: gapPadding * t,
+  );
+
+  @override
+  ShapeBorder? lerpFrom(ShapeBorder? a, double t) => a is SoftInputBorder ? _lerp(a, this, t) : super.lerpFrom(a, t);
+
+  @override
+  ShapeBorder? lerpTo(ShapeBorder? b, double t) => b is SoftInputBorder ? _lerp(this, b, t) : super.lerpTo(b, t);
+
+  static SoftInputBorder _lerp(SoftInputBorder a, SoftInputBorder b, double t) => SoftInputBorder(
+    shadows: BoxShadow.lerpList(a.shadows, b.shadows, t)!,
+    borderSide: BorderSide.lerp(a.borderSide, b.borderSide, t),
+    borderRadius: BorderRadius.lerp(a.borderRadius, b.borderRadius, t)!,
+    gapPadding: b.gapPadding,
+  );
+
+  @override
+  void paint(
+    Canvas canvas,
+    Rect rect, {
+    double? gapStart,
+    double gapExtent = 0,
+    double gapPercentage = 0,
+    TextDirection? textDirection,
+  }) {
+    final shape = borderRadius.resolve(textDirection).toRRect(rect);
+    canvas
+      ..save()
+      ..clipPath(
+        Path()
+          ..fillType = PathFillType.evenOdd
+          ..addRect(rect.inflate(48))
+          ..addRRect(shape),
+      );
+    for (final s in shadows) {
+      canvas.drawRRect(shape.shift(s.offset), s.toPaint());
+    }
+    canvas.restore();
+    super.paint(
+      canvas,
+      rect,
+      gapStart: gapStart,
+      gapExtent: gapExtent,
+      gapPercentage: gapPercentage,
+      textDirection: textDirection,
+    );
+  }
+
+  @override
+  bool operator ==(Object other) => super == other && other is SoftInputBorder && listEquals(other.shadows, shadows);
+
+  @override
+  int get hashCode => Object.hash(super.hashCode, Object.hashAll(shadows));
 }
 
 /// Validasi bersama (pesan bahasa Indonesia sederhana).

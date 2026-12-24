@@ -15,57 +15,32 @@ import '../../../../core/widgets/ik_ui.dart';
 String authErrorMessage(Object error) =>
     error is ApiException ? error.message : 'Ada kendala. Coba lagi.';
 
-/// Baris "ATAU LANJUT DENGAN" + Google & Akun Demo (dipakai di kedua tab).
-class AlternativeSignIn extends ConsumerStatefulWidget {
-  const AlternativeSignIn({super.key, this.remember = true, this.onError});
-
-  final bool remember;
-  final ValueChanged<String?>? onError;
-
-  @override
-  ConsumerState<AlternativeSignIn> createState() => _AlternativeSignInState();
-}
-
-class _AlternativeSignInState extends ConsumerState<AlternativeSignIn> {
-  var _demoBusy = false;
-
-  Future<void> _demo() async {
-    setState(() => _demoBusy = true);
-    widget.onError?.call(null);
-    try {
-      await ref.read(sessionProvider.notifier).demoLogin(remember: widget.remember);
-    } catch (e) {
-      widget.onError?.call(authErrorMessage(e));
-    } finally {
-      if (mounted) setState(() => _demoBusy = false);
-    }
-  }
+/// Baris "ATAU LANJUT DENGAN" + Google (dipakai di Masuk & Daftar).
+class AlternativeSignIn extends StatelessWidget {
+  const AlternativeSignIn({super.key});
 
   @override
   Widget build(BuildContext context) => Column(
     children: [
       const AuthDivider(),
       const SizedBox(height: 16),
-      Row(
-        children: [
-          Expanded(
-            child: SocialButton(
-              label: 'Google',
-              icon: FLucideIcons.circleUserRound,
-              onPressed: () => showIkToast(context, 'Masuk dengan Google segera hadir.'),
-            ),
+      SocialButton(
+        label: 'Google',
+        // Huruf biasa, bukan logo resmi (AGENTS.md §17: tanpa merek perusahaan lain).
+        symbol: ExcludeSemantics(
+          child: Text(
+            'G',
+            textScaler: TextScaler.noScaling,
+            style: TextStyle(fontSize: 26, fontWeight: FontWeight.w700, color: context.ikatera.primary),
           ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: SocialButton(label: 'Akun Demo', icon: FLucideIcons.keyRound, busy: _demoBusy, onPressed: _demo),
-          ),
-        ],
+        ),
+        onPressed: () => showIkToast(context, 'Masuk dengan Google segera hadir.'),
       ),
     ],
   );
 }
 
-/// Teks "Baru di Ikatera? Buat akun" / "Sudah punya akun? Masuk".
+/// Teks "Baru di Ikatara? Daftar" / "Sudah punya akun? Masuk".
 class AuthSwitchPrompt extends StatelessWidget {
   const AuthSwitchPrompt({super.key, required this.question, required this.action, required this.onTap});
 
@@ -175,20 +150,30 @@ class _SignInFormState extends ConsumerState<SignInForm> {
               alignment: WrapAlignment.spaceBetween,
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
-                ConstrainedBox(
-                  constraints: const BoxConstraints(minHeight: IkButton.minHeight),
-                  child: Align(
-                    alignment: AlignmentDirectional.centerStart,
-                    widthFactor: 1,
-                    child: FCheckbox(
-                      value: _remember,
-                      onChange: (v) => setState(() => _remember = v),
-                      label: Text('Ingat saya', style: TextStyle(fontSize: 15, color: c.textPrimary)),
+                // Label dibuat terpisah: label bawaan FCheckbox memakan satu baris penuh.
+                MergeSemantics(
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () => setState(() => _remember = !_remember),
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(minHeight: IkButton.minHeight),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const SizedBox(width: 4),
+                          FCheckbox(value: _remember, onChange: (v) => setState(() => _remember = v)),
+                          const SizedBox(width: 10),
+                          Text('Ingat saya', style: TextStyle(fontSize: 15, color: c.textPrimary)),
+                        ],
+                      ),
                     ),
                   ),
                 ),
-                IkButton(
-                  variant: IkButtonVariant.ghost,
+                TextButton(
+                  style: TextButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(horizontal: 4),
+                    minimumSize: const Size(IkButton.minHeight, IkButton.minHeight),
+                  ),
                   onPressed: () => context.push(AppRoutes.forgotPassword, extra: _email.text.trim()),
                   child: Text(
                     'Lupa kata sandi?',
@@ -201,9 +186,9 @@ class _SignInFormState extends ConsumerState<SignInForm> {
             if (_error != null) ...[AuthErrorBanner(message: _error!), const SizedBox(height: 12)],
             AuthPrimaryButton(label: 'Masuk', busy: _busy, onPressed: _submit),
             const SizedBox(height: 20),
-            AlternativeSignIn(remember: _remember, onError: (m) => setState(() => _error = m)),
+            const AlternativeSignIn(),
             const SizedBox(height: 8),
-            AuthSwitchPrompt(question: 'Baru di Ikatera? ', action: 'Buat akun', onTap: widget.onSwitchToSignUp),
+            AuthSwitchPrompt(question: 'Baru di Ikatara? ', action: 'Daftar', onTap: widget.onSwitchToSignUp),
           ],
         ),
       ),

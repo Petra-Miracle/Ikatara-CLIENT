@@ -65,7 +65,7 @@ class AgentMessageView extends StatelessWidget {
           children: [
             const AgentAvatar(size: 22),
             const SizedBox(width: AppSpacing.xs),
-            Text('Ikatera', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: c.textPrimary)),
+            Text('Ikatara', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: c.textPrimary)),
             if (message.isProactive) ...[
               const SizedBox(width: AppSpacing.xs),
               Flexible(

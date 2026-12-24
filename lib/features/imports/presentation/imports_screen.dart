@@ -67,7 +67,7 @@ class _ImportsScreenState extends ConsumerState<ImportsScreen> {
     if (!mounted) return;
     await showIkDialog<void>(
       context: context,
-      title: 'Format template Ikatera',
+      title: 'Format template Ikatara',
       body: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,

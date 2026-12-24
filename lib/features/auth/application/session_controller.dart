@@ -43,7 +43,6 @@ class SessionController extends AsyncNotifier<Session?> {
   Future<void> register({required String name, required String storeName, required String email, required String password}) async =>
       _start(await _repo.register(name: name, storeName: storeName, email: email, password: password), remember: true);
 
-  Future<void> demoLogin({bool remember = true}) async => _start(await _repo.demoLogin(), remember: remember);
 
   Future<void> resetPassword({required String email, required String code, required String password}) async =>
       _start(await _repo.resetPassword(email: email, code: code, password: password), remember: true);

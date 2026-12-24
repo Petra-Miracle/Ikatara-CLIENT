@@ -65,6 +65,9 @@ flutter:
   # the material Icons class.
   uses-material-design: true
 
+  assets:
+    - assets/Icons/Logo-Marks/logo-k.png
+
   fonts:
     - family: PlusJakartaSans
       fonts:

@@ -66,7 +66,7 @@ class HelpScreen extends ConsumerWidget {
                         style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: c.textPrimary),
                       ),
                       const SizedBox(height: AppSpacing.xxs),
-                      Text('Tanya lewat chat, Ikatera yang cek datanya.', style: secondary),
+                      Text('Tanya lewat chat, Ikatara yang cek datanya.', style: secondary),
                     ],
                   ),
                 ),
@@ -131,7 +131,7 @@ class HelpScreen extends ConsumerWidget {
           ),
           const SizedBox(height: AppSpacing.l),
           Text(
-            'Ikatera bisa keliru. Aksi ke tokomu selalu menunggu persetujuanmu.',
+            'Ikatara bisa keliru. Aksi ke tokomu selalu menunggu persetujuanmu.',
             textAlign: TextAlign.center,
             style: secondary,
           ),

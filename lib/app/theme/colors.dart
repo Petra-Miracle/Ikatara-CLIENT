@@ -1,6 +1,6 @@
 part of 'forui_theme.dart';
 
-/// Pemetaan token Ikatera → `FColors`. Tidak ada kode warna baru di file ini.
+/// Pemetaan token Ikatara → `FColors`. Tidak ada kode warna baru di file ini.
 FColors _fromIkatera(IkateraColors c, Brightness brightness) => FColors(
   brightness: brightness,
   // Ikon status bar gelap di tema terang, terang di tema gelap.
@@ -20,7 +20,7 @@ FColors _fromIkatera(IkateraColors c, Brightness brightness) => FColors(
   errorForeground: c.onPrimary,
   card: c.surface,
   border: c.border,
-  // Token tambahan Ikatera (risiko, marketplace, dst.) ikut di FColors supaya
+  // Token tambahan Ikatara (risiko, marketplace, dst.) ikut di FColors supaya
   // bisa diakses lewat `context.theme.colors.app`.
   extensions: [c],
 );
@@ -29,7 +29,7 @@ final FColors lightColors = _fromIkatera(IkateraColors.light, Brightness.light);
 
 final FColors darkColors = _fromIkatera(IkateraColors.dark, Brightness.dark);
 
-/// Akses token Ikatera dari tema Forui:
+/// Akses token Ikatara dari tema Forui:
 ///
 /// ```dart
 /// final risk = context.theme.colors.app.riskHigh;

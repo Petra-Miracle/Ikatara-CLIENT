@@ -42,9 +42,16 @@ void main() {
     expect(find.textContaining('12 selendang'), findsOneWidget);
   });
 
-  testWidgets('kartu tren menyebut sumber + tanggal', (tester) async {
+  testWidgets('kartu tren: sumber + tanggal muncul lewat ikon info', (tester) async {
     await tester.pumpWidget(wrap(AgentCardView(card: DemoFixtures.trends)));
-    expect(find.textContaining('Sumber: Observasi tim (sintetis) · Dicek: 8 Des 2026'), findsWidgets);
+    final source = find.textContaining('Sumber: Observasi tim (sintetis) · Dicek: 8 Des 2026');
+    expect(source, findsNothing);
+    await tester.tap(find.byTooltip('Lihat sumber data').first);
+    await tester.pump();
+    expect(source, findsOneWidget);
+    await tester.tap(find.byTooltip('Sembunyikan sumber data'));
+    await tester.pump();
+    expect(source, findsNothing);
   });
 
   testWidgets('aksi otomatis berlabel + tombol Batalkan', (tester) async {

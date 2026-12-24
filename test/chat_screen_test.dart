@@ -32,14 +32,14 @@ void main() {
 
   final chatList = find.descendant(of: find.byKey(ChatScreen.listKey), matching: find.byType(Scrollable)).first;
 
-  testWidgets('layar awal: sapaan dengan nama akun, 4 kartu saran, input, disclaimer, tanpa bottom nav', (tester) async {
+  testWidgets('layar awal: sapaan dengan nama akun, 4 kartu saran, input, tanpa bottom nav', (tester) async {
     await pump(tester);
     expect(find.text('Halo, Mama Ria'), findsOneWidget);
     for (final s in ['Omzet bulan ini', 'Pesanan baru', 'Produk terlaris', 'Lagi tren apa?']) {
       expect(find.text(s), findsOneWidget);
     }
-    expect(find.text('Tanya Ikatera...'), findsOneWidget);
-    expect(find.text('Ikatera bisa keliru · aksi selalu minta izinmu'), findsOneWidget);
+    expect(find.text('Tanya Ikatara...'), findsOneWidget);
+    expect(find.textContaining('bisa keliru'), findsNothing);
     expect(find.text('MR'), findsOneWidget);
     expect(find.byType(NavigationBar), findsNothing);
     expect(find.byType(BottomNavigationBar), findsNothing);

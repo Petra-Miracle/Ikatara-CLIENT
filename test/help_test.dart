@@ -43,7 +43,7 @@ void main() {
       for (final label in ['Mode simulasi', 'Data impor · tanggal unggah', 'Dibuat dengan bantuan AI', 'Perkiraan']) {
         expect(find.text(label), findsOneWidget);
       }
-      expect(find.text('Ikatera bisa keliru. Aksi ke tokomu selalu menunggu persetujuanmu.'), findsOneWidget);
+      expect(find.text('Ikatara bisa keliru. Aksi ke tokomu selalu menunggu persetujuanmu.'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   }
