@@ -2,7 +2,9 @@
 // (artboard "Animasi loading chat"). Tiga fase:
 //   1. Berpikir          : percikan di avatar berputar + berpendar, teks status berkilau, tiga titik.
 //   2. Menjalankan tool  : langkah agen muncul satu per satu (ikon berputar → centang).
-//   3. Menyiapkan kartu  : kerangka kartu berkilau (skeleton) di tempat kartu jawaban.
+//   3. Menyiapkan kartu  : kerangka berkilau (skeleton) sesuai bentuk jawaban yang
+//                          diperkirakan ([ThinkingPreview]): teks, daftar, atau grafik.
+//                          Sapaan singkat tidak memunculkan kerangka.
 // Saat "kurangi animasi" aktif di HP, semua animasi berhenti dan tampil statis.
 // Warna lewat token tema (AGENTS.md §11.2), kecuali warna monogram dan titik
 // (kunyit, warna logo).
@@ -14,6 +16,7 @@ import 'package:forui/assets.dart';
 
 import '../../../../app/theme.dart';
 import '../../../../core/widgets/agent_avatar.dart';
+import '../../application/thinking_preview.dart';
 
 /// Satu langkah kerja agen yang ditampilkan saat loading.
 class ThinkingStep {
@@ -25,11 +28,20 @@ class ThinkingStep {
 
 /// Gelembung loading lengkap: avatar + status + langkah + skeleton.
 class IkataraThinkingIndicator extends StatelessWidget {
-  const IkataraThinkingIndicator({super.key, required this.status, this.steps = const [], this.showSkeleton = false});
+  const IkataraThinkingIndicator({
+    super.key,
+    required this.status,
+    this.steps = const [],
+    this.showSkeleton = false,
+    this.preview = ThinkingPreview.text,
+  });
 
   final String status;
   final List<ThinkingStep> steps;
   final bool showSkeleton;
+
+  /// Bentuk kerangka; [ThinkingPreview.none] = tanpa kerangka sama sekali.
+  final ThinkingPreview preview;
 
   @override
   Widget build(BuildContext context) {
@@ -67,8 +79,8 @@ class IkataraThinkingIndicator extends StatelessWidget {
                 AnimatedSize(
                   duration: const Duration(milliseconds: 250),
                   alignment: Alignment.topCenter,
-                  child: showSkeleton
-                      ? const Padding(padding: EdgeInsets.only(top: AppSpacing.s), child: _SkeletonCard())
+                  child: showSkeleton && preview != ThinkingPreview.none
+                      ? Padding(padding: const EdgeInsets.only(top: AppSpacing.s), child: _Skeleton(preview: preview))
                       : const SizedBox(width: double.infinity),
                 ),
               ],
@@ -245,15 +257,17 @@ class _StepsCard extends StatelessWidget {
   }
 }
 
-/// Kerangka kartu jawaban yang berkilau.
-class _SkeletonCard extends StatefulWidget {
-  const _SkeletonCard();
+/// Kerangka jawaban yang berkilau, bentuknya mengikuti [preview].
+class _Skeleton extends StatefulWidget {
+  const _Skeleton({required this.preview});
+
+  final ThinkingPreview preview;
 
   @override
-  State<_SkeletonCard> createState() => _SkeletonCardState();
+  State<_Skeleton> createState() => _SkeletonState();
 }
 
-class _SkeletonCardState extends State<_SkeletonCard> with SingleTickerProviderStateMixin, _LoopingAnimation<_SkeletonCard> {
+class _SkeletonState extends State<_Skeleton> with SingleTickerProviderStateMixin, _LoopingAnimation<_Skeleton> {
   @override
   Duration get loopDuration => const Duration(milliseconds: 1400);
 
@@ -262,16 +276,57 @@ class _SkeletonCardState extends State<_SkeletonCard> with SingleTickerProviderS
     final c = context.ikatara;
     Widget bar(double widthFactor, double height) =>
         FractionallySizedBox(widthFactor: widthFactor, child: _ShimmerBox(animation: loop, height: height));
-    return ExcludeSemantics(
-      child: Container(
-        width: double.infinity,
-        padding: const EdgeInsets.all(AppSpacing.m),
-        decoration: BoxDecoration(
-          color: c.surface,
-          border: Border.all(color: c.border),
-          borderRadius: BorderRadius.circular(AppRadius.l),
+    Widget card(Widget child) => Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(AppSpacing.m),
+          decoration: BoxDecoration(
+            color: c.surface,
+            border: Border.all(color: c.border),
+            borderRadius: BorderRadius.circular(AppRadius.l),
+          ),
+          child: child,
+        );
+
+    final Widget body = switch (widget.preview) {
+      // Seperti agen sedang mengetik paragraf: baris teks tanpa kartu.
+      ThinkingPreview.text || ThinkingPreview.none => Column(
+          key: const ValueKey('skeleton-text'),
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            bar(0.92, 12),
+            const SizedBox(height: 10),
+            bar(0.84, 12),
+            const SizedBox(height: 10),
+            bar(0.55, 12),
+          ],
         ),
-        child: Column(
+      // Daftar kartu: ikon bulat + dua baris per item.
+      ThinkingPreview.list => card(Column(
+          key: const ValueKey('skeleton-list'),
+          children: [
+            for (var i = 0; i < 3; i++) ...[
+              if (i > 0) const SizedBox(height: AppSpacing.m),
+              Row(
+                children: [
+                  SizedBox.square(
+                    dimension: 32,
+                    child: ClipOval(child: _ShimmerBox(animation: loop, height: 32)),
+                  ),
+                  const SizedBox(width: AppSpacing.s),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [bar(i == 1 ? 0.6 : 0.75, 12), const SizedBox(height: 8), bar(0.4, 10)],
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ],
+        )),
+      // Ringkasan angka + grafik batang.
+      ThinkingPreview.chart => card(Column(
+          key: const ValueKey('skeleton-chart'),
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             bar(0.4, 10),
@@ -291,9 +346,9 @@ class _SkeletonCardState extends State<_SkeletonCard> with SingleTickerProviderS
               ),
             ),
           ],
-        ),
-      ),
-    );
+        )),
+    };
+    return ExcludeSemantics(child: body);
   }
 }
 

@@ -10,13 +10,13 @@ import '../../../app/theme.dart';
 import '../../../core/marketplace.dart';
 import '../../../core/widgets/agent_avatar.dart';
 import '../../../core/network/api_exception.dart';
-import '../../approvals/application/approvals_controller.dart';
 import '../../approvals/presentation/approval_edit_dialog.dart';
 import '../../auth/application/session_controller.dart';
 import '../../listing_drafts/presentation/listing_draft_screen.dart';
 import '../../production/application/production_controller.dart';
 import '../application/alerts_controller.dart';
 import '../application/chat_controller.dart';
+import '../application/thinking_preview.dart';
 import '../data/chat_models.dart';
 import 'widgets/app_drawer.dart';
 import 'widgets/cards/card_renderer.dart';
@@ -25,6 +25,7 @@ import 'widgets/chat_input.dart';
 import 'widgets/ikatara_thinking_indicator.dart';
 import 'widgets/plus_menu.dart';
 import 'widgets/message_views.dart';
+import 'widgets/notifications_sheet.dart';
 import '../../../core/widgets/ik_layout.dart';
 import '../../../core/widgets/ik_ui.dart';
 
@@ -32,6 +33,9 @@ import '../../../core/widgets/ik_ui.dart';
 /// (AGENTS.md §11.1 butir 3–4).
 class ChatScreen extends ConsumerStatefulWidget {
   const ChatScreen({super.key});
+
+  /// Pesan singkat saat peringatan proaktif baru masuk ke lonceng.
+  static const newAlertText = 'Ada notifikasi baru';
 
   static const listKey = ValueKey('chat-list');
 
@@ -62,6 +66,31 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   }
 
   void _toast(String text, {bool error = false}) => showIkToast(context, text, error: error);
+
+  /// Pesan "Ada notifikasi baru" + tombol "Lihat" yang langsung membuka
+  /// lonceng (toast muncul di atas, menutupi lonceng).
+  void _toastNewAlert() {
+    final c = context.ikatara;
+    showFToast(
+      context: context,
+      title: const Text(ChatScreen.newAlertText),
+      duration: const Duration(seconds: 5),
+      suffixBuilder: (_, entry) => TextButton(
+        onPressed: () {
+          entry.dismiss();
+          _openNotifications();
+        },
+        style: TextButton.styleFrom(
+          minimumSize: const Size(64, 48),
+          foregroundColor: c.primary,
+          textStyle: Theme.of(context).textTheme.labelLarge?.copyWith(fontSize: 15, fontWeight: FontWeight.w700),
+        ),
+        child: const Text('Lihat'),
+      ),
+    );
+  }
+
+  void _openNotifications() => showNotificationsSheet(context, onAction: _actOnAlert, onMute: _muteAlert);
 
   ChatController get _chat => ref.read(chatControllerProvider.notifier);
 
@@ -181,9 +210,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     final c = context.ikatara;
     final state = ref.watch(chatControllerProvider);
     final offline = ref.watch(offlineProvider);
-    final pendingApprovals = ref.watch(pendingApprovalCountProvider);
+    final notifications = ref.watch(notificationCountProvider);
     final user = ref.watch(currentUserProvider);
-    final alerts = ref.watch(alertsProvider).value ?? const <ProactiveAlertItem>[];
     final draft = ref.watch(chatDraftProvider);
     // Chip saran cepat di atas input: saat input kosong, agen tidak sedang
     // bekerja, dan keyboard tertutup (supaya daftar pesan tidak makin sempit).
@@ -193,6 +221,16 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
         MediaQuery.viewInsetsOf(context).bottom == 0;
 
     // Pesan baru (jawaban agen, pesanan masuk) → gulir ke bawah.
+    // Peringatan baru masuk (SSE alert.created / muat ulang): beri tahu singkat,
+    // isinya ada di lonceng. Pemuatan pertama dan peringatan yang sama tidak diberi tahu.
+    ref.listen(alertsProvider, (previous, next) {
+      final before = previous?.value;
+      final after = next.value;
+      if (before == null || after == null) return;
+      final known = {for (final a in before) a.sameAsKey};
+      if (after.any((a) => !known.contains(a.sameAsKey))) _toastNewAlert();
+    });
+
     ref.listen(chatControllerProvider.select((s) => (s.messages.length, s.sending)), (previous, next) {
       if (previous != next) _scrollToEnd();
     });
@@ -200,7 +238,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     final lastQuestion = state.messages.where((m) => m.role == ChatRole.seller).lastOrNull?.text;
     final lastId = state.messages.lastOrNull?.id;
     // Percakapan baru tanpa apa pun untuk ditampilkan: sapaan di tengah layar.
-    final centeredGreeting = state.isEmpty && !state.loadingHistory && alerts.isEmpty && !state.sending;
+    final centeredGreeting = state.isEmpty && !state.loadingHistory && !state.sending;
     final items = <Widget>[
       if (state.isEmpty && !centeredGreeting) _Greeting(name: user?.name),
       if (state.loadingHistory) const IkListSkeleton(rows: 3),
@@ -217,20 +255,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                 announce: m.id == lastId && !state.sending,
                 onRepeat: lastQuestion == null ? null : () => _send(lastQuestion),
               ),
-      // Peringatan proaktif (Alur 5): agen menyapa duluan, tepat di atas kolom input.
-      if (alerts.isNotEmpty)
-        AgentMessageView(
-          message: ChatMessage(
-            id: 'proactive-alerts',
-            role: ChatRole.agent,
-            text: 'Ada yang perlu kamu cek:',
-            cards: [ProactiveAlertsCardData(alerts: alerts)],
-            isProactive: true,
-          ),
-          actions: _actions,
-          onFollowUp: _send,
-        ),
-      if (state.sending) const WorkingStatus(),
+      // Peringatan proaktif (Alur 5) ada di lonceng notifikasi, bukan di chat.
+      if (state.sending) WorkingStatus(prompt: lastQuestion),
     ];
 
     return Scaffold(
@@ -257,12 +283,12 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
         actions: [
           const SizedBox(width: AppSpacing.xxs),
           _RoundButton(
-            tooltip: pendingApprovals == 0 ? 'Persetujuan' : 'Persetujuan: $pendingApprovals menunggu',
-            onPressed: () => context.push(AppRoutes.approvals),
+            tooltip: notifications == 0 ? 'Notifikasi' : 'Notifikasi: $notifications baru',
+            onPressed: _openNotifications,
             // Badge Material dipertahankan: Forui 0.25 belum punya badge yang menempel di pojok ikon.
             icon: Badge(
-              isLabelVisible: pendingApprovals > 0,
-              label: Text('$pendingApprovals'),
+              isLabelVisible: notifications > 0,
+              label: Text(notifications > 99 ? '99+' : '$notifications'),
               backgroundColor: c.riskHigh,
               textColor: c.surface,
               child: const Icon(FLucideIcons.bell),
@@ -318,8 +344,13 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
 /// Setelah [skeletonAfter] muncul kerangka jawaban; setelah [slowAfter] teksnya
 /// berganti supaya penjual tahu aplikasi tidak macet (agen bisa butuh
 /// beberapa panggilan AI).
+/// Bentuk kerangka mengikuti kalimat penjual ([thinkingPreviewFor]): sapaan
+/// tanpa kerangka, pertanyaan omzet = kerangka grafik, dst.
 class WorkingStatus extends StatefulWidget {
-  const WorkingStatus({super.key});
+  const WorkingStatus({super.key, this.prompt});
+
+  /// Kalimat terakhir penjual yang sedang dijawab.
+  final String? prompt;
 
   static const skeletonAfter = Duration(seconds: 3);
   static const slowAfter = Duration(seconds: 10);
@@ -355,6 +386,7 @@ class _WorkingStatusState extends State<WorkingStatus> {
   Widget build(BuildContext context) => IkataraThinkingIndicator(
         status: _slow ? WorkingStatus.slowText : WorkingStatus.workingText,
         showSkeleton: _skeleton,
+        preview: thinkingPreviewFor(widget.prompt),
       );
 }
 

@@ -95,13 +95,27 @@ void main() {
       return (container, fakes);
     }
 
-    testWidgets('agen menyapa dengan peringatan; ketuk → kirim kalimat aksi + tandai ditindaklanjuti', (tester) async {
+    final bell = find.byTooltip(RegExp('^Notifikasi'));
+    Future<void> openBell(WidgetTester tester) async {
+      await tester.tap(bell);
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('peringatan ada di lonceng, bukan di chat; ketuk → sheet tertutup, kirim kalimat aksi', (tester) async {
       final (container, fakes) = await pump(tester, alerts: [lowStockAlert, anomalyAlert]);
-      expect(find.text('Ada yang perlu kamu cek:'), findsOneWidget);
+      expect(find.text(lowStockAlert.title), findsNothing);
+      // Peringatan yang sudah ada saat aplikasi dibuka tidak memunculkan pesan.
+      expect(find.text(ChatScreen.newAlertText), findsNothing);
+      expect(find.byTooltip('Notifikasi: 2 baru'), findsOneWidget);
+
+      await openBell(tester);
+      expect(find.text('Perlu kamu cek'), findsOneWidget);
+      expect(find.text('Tidak ada yang menunggu'), findsOneWidget);
       expect(find.text(lowStockAlert.title), findsOneWidget);
 
       await tester.tap(find.text(lowStockAlert.title));
       await tester.pumpAndSettle();
+      expect(find.text('Perlu kamu cek'), findsNothing);
       expect(fakes.chat.sent, [lowStockAlert.actionCommand]);
       expect(fakes.alerts.calls, ['dismiss:a1:true']);
       expect(container.read(alertsProvider).value, [anomalyAlert]);
@@ -109,21 +123,27 @@ void main() {
 
     testWidgets('bisukan 24 jam lewat menu ⋮', (tester) async {
       final (container, fakes) = await pump(tester, alerts: [anomalyAlert]);
+      await openBell(tester);
       await tester.tap(find.byTooltip('Pilihan lain'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Bisukan 24 jam'));
       await tester.pumpAndSettle();
       expect(fakes.alerts.calls, ['mute:SALES_ANOMALY']);
-      expect(find.text('Ada yang perlu kamu cek:'), findsNothing);
+      expect(find.textContaining('Belum ada. Ikatara akan memberi tahu'), findsOneWidget);
       expect(find.text('Dibisukan 24 jam.'), findsOneWidget);
     });
 
     testWidgets('event alert.created menambah peringatan tanpa duplikat', (tester) async {
       final (container, _) = await pump(tester);
-      expect(find.text('Ada yang perlu kamu cek:'), findsNothing);
+      expect(find.byTooltip('Notifikasi'), findsOneWidget);
       container.read(alertsProvider.notifier)
         ..addFromEvent(lowStockAlert)
         ..addFromEvent(lowStockAlert);
+      await tester.pumpAndSettle();
+      expect(find.byTooltip('Notifikasi: 1 baru'), findsOneWidget);
+      expect(find.text(ChatScreen.newAlertText), findsOneWidget);
+      // "Lihat" di pesan itu langsung membuka lonceng.
+      await tester.tap(find.widgetWithText(TextButton, 'Lihat'));
       await tester.pumpAndSettle();
       expect(find.text(lowStockAlert.title), findsOneWidget);
     });
@@ -157,6 +177,7 @@ void main() {
         ship,
       ]);
       expect(container.read(alertsProvider).value, hasLength(4));
+      await openBell(tester);
       expect(find.text('Shopee · turun 44,2%'), findsOneWidget);
       expect(find.text('Habis ±14 hari · telat produksi'), findsOneWidget);
       expect(find.text('Kirim 3 pesanan Shopee'), findsNothing);
