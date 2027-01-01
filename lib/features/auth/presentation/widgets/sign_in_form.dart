@@ -1,27 +1,28 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:forui/forui.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../app/routes.dart';
 import '../../../../app/theme.dart';
 import '../../../../core/network/api_exception.dart';
 import '../../application/session_controller.dart';
+import '../../data/facebook_auth.dart';
 import '../../data/google_auth.dart';
 import 'auth_text_field.dart';
 import 'social_button.dart';
-import 'package:forui/forui.dart';
-import '../../../../core/widgets/ik_ui.dart';
 
 /// Pesan ramah untuk error server/jaringan.
 String authErrorMessage(Object error) =>
     error is ApiException ? error.message : 'Ada kendala. Coba lagi.';
 
-/// Baris "ATAU LANJUT DENGAN" + Google (dipakai di Masuk & Daftar). Tanpa
-/// Client ID Google di build ini, seluruh baris tidak ditampilkan.
+/// Pemisah + tombol Google & Facebook (dipakai di Masuk & Daftar). Tombol yang
+/// belum dikonfigurasi di build ini tidak ditampilkan; bila keduanya belum,
+/// seluruh bagian ini hilang.
 class AlternativeSignIn extends ConsumerStatefulWidget {
-  const AlternativeSignIn({super.key, this.remember = true, this.onError});
+  const AlternativeSignIn({super.key, required this.dividerLabel, this.onError});
 
-  final bool remember;
+  final String dividerLabel;
   final ValueChanged<String?>? onError;
 
   @override
@@ -29,81 +30,59 @@ class AlternativeSignIn extends ConsumerStatefulWidget {
 }
 
 class _AlternativeSignInState extends ConsumerState<AlternativeSignIn> {
-  var _googleBusy = false;
+  SocialProvider? _busy;
 
-  Future<void> _google() async {
-    setState(() => _googleBusy = true);
+  Future<void> _signIn(SocialProvider provider) async {
+    if (_busy != null) return;
+    setState(() => _busy = provider);
     widget.onError?.call(null);
+    final session = ref.read(sessionProvider.notifier);
     try {
-      await ref.read(sessionProvider.notifier).googleLogin(remember: widget.remember);
+      switch (provider) {
+        case SocialProvider.google:
+          await session.googleLogin();
+        case SocialProvider.facebook:
+          await session.facebookLogin();
+      }
     } catch (e) {
       widget.onError?.call(authErrorMessage(e));
     } finally {
-      if (mounted) setState(() => _googleBusy = false);
+      if (mounted) setState(() => _busy = null);
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    if (!ref.watch(googleAuthProvider).available) return const SizedBox.shrink();
+    final providers = [
+      if (ref.watch(googleAuthProvider).available) SocialProvider.google,
+      if (ref.watch(facebookAuthProvider).available) SocialProvider.facebook,
+    ];
+    if (providers.isEmpty) return const SizedBox.shrink();
+    final buttons = [
+      for (final p in providers) SocialButton(provider: p, busy: _busy == p, onPressed: () => _signIn(p)),
+    ];
+    // Berdampingan; bila huruf diperbesar (tidak muat), bertumpuk.
+    final stacked = MediaQuery.textScalerOf(context).scale(16) > 22;
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const AuthDivider(),
-        const SizedBox(height: 16),
-        SocialButton(
-          label: 'Google',
-          // Huruf biasa, bukan logo resmi (AGENTS.md: tanpa merek perusahaan lain).
-          symbol: ExcludeSemantics(
-            child: Text(
-              'G',
-              textScaler: TextScaler.noScaling,
-              style: TextStyle(fontSize: 26, fontWeight: FontWeight.w700, color: context.ikatara.primary),
-            ),
+        AuthDivider(label: widget.dividerLabel),
+        const SizedBox(height: 20),
+        if (stacked)
+          for (final (i, b) in buttons.indexed) ...[if (i > 0) const SizedBox(height: 12), b]
+        else
+          Row(
+            children: [
+              for (final (i, b) in buttons.indexed) ...[if (i > 0) const SizedBox(width: 12), Expanded(child: b)],
+            ],
           ),
-          busy: _googleBusy,
-          onPressed: _google,
-        ),
       ],
     );
   }
 }
 
-/// Teks "Baru di Ikatara? Daftar" / "Sudah punya akun? Masuk".
-class AuthSwitchPrompt extends StatelessWidget {
-  const AuthSwitchPrompt({super.key, required this.question, required this.action, required this.onTap});
-
-  final String question;
-  final String action;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.ikatara;
-    return Center(
-      child: IkButton(
-        variant: IkButtonVariant.ghost,
-        onPressed: onTap,
-        child: Text.rich(
-          TextSpan(
-            style: TextStyle(fontSize: 15, color: c.textSecondary, fontWeight: FontWeight.w400),
-            children: [
-              TextSpan(text: question),
-              TextSpan(
-                text: action,
-                style: TextStyle(color: c.primary, fontWeight: FontWeight.w700),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 class SignInForm extends ConsumerStatefulWidget {
-  const SignInForm({super.key, required this.onSwitchToSignUp});
-
-  final VoidCallback onSwitchToSignUp;
+  const SignInForm({super.key});
 
   @override
   ConsumerState<SignInForm> createState() => _SignInFormState();
@@ -114,7 +93,6 @@ class _SignInFormState extends ConsumerState<SignInForm> {
   final _email = TextEditingController();
   final _password = TextEditingController();
   final _passwordFocus = FocusNode();
-  var _remember = true;
   var _busy = false;
   String? _error;
 
@@ -132,7 +110,7 @@ class _SignInFormState extends ConsumerState<SignInForm> {
     if (!validateAndReveal(_form)) return;
     setState(() => _busy = true);
     try {
-      await ref.read(sessionProvider.notifier).login(_email.text, _password.text, remember: _remember);
+      await ref.read(sessionProvider.notifier).login(_email.text, _password.text);
       // Router otomatis pindah ke room chat.
     } catch (e) {
       if (mounted) setState(() => _error = authErrorMessage(e));
@@ -171,52 +149,22 @@ class _SignInFormState extends ConsumerState<SignInForm> {
               validator: (v) => AuthValidators.required(v, 'Kata sandi'),
               onSubmitted: (_) => _submit(),
             ),
-            const SizedBox(height: 4),
-            // Wrap (bukan Row): bila teks diperbesar dan tidak muat satu baris,
-            // "Lupa kata sandi?" turun ke baris berikutnya, tidak meluap.
-            Wrap(
-              alignment: WrapAlignment.spaceBetween,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                // Label dibuat terpisah: label bawaan FCheckbox memakan satu baris penuh.
-                MergeSemantics(
-                  child: GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTap: () => setState(() => _remember = !_remember),
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(minHeight: IkButton.minHeight),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const SizedBox(width: 4),
-                          FCheckbox(value: _remember, onChange: (v) => setState(() => _remember = v)),
-                          const SizedBox(width: 10),
-                          Text('Ingat saya', style: TextStyle(fontSize: 15, color: c.textPrimary)),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-                TextButton(
-                  style: TextButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(horizontal: 4),
-                    minimumSize: const Size(IkButton.minHeight, IkButton.minHeight),
-                  ),
-                  onPressed: () => context.push(AppRoutes.forgotPassword, extra: _email.text.trim()),
-                  child: Text(
-                    'Lupa kata sandi?',
-                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: c.primary),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 20),
             if (_error != null) ...[AuthErrorBanner(message: _error!), const SizedBox(height: 12)],
             AuthPrimaryButton(label: 'Masuk', busy: _busy, onPressed: _submit),
-            const SizedBox(height: 20),
-            AlternativeSignIn(remember: _remember, onError: (m) => setState(() => _error = m)),
             const SizedBox(height: 8),
-            AuthSwitchPrompt(question: 'Baru di Ikatara? ', action: 'Daftar', onTap: widget.onSwitchToSignUp),
+            Center(
+              child: TextButton(
+                style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
+                onPressed: () => context.push(AppRoutes.forgotPassword, extra: _email.text.trim()),
+                child: Text(
+                  'Lupa kata sandi?',
+                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: c.primary),
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
+            AlternativeSignIn(dividerLabel: 'atau masuk dengan', onError: (m) => setState(() => _error = m)),
           ],
         ),
       ),

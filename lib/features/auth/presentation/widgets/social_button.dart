@@ -1,45 +1,66 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:forui/forui.dart';
 
 import '../../../../app/theme.dart';
-import 'auth_hero.dart';
 
-/// Tombol kotak timbul (Google) dengan nama di bawahnya.
-class SocialButton extends StatelessWidget {
-  const SocialButton({super.key, required this.label, required this.symbol, required this.onPressed, this.busy = false});
+/// Penyedia masuk dengan akun lain. Logo resmi dipakai sesuai panduan merek
+/// masing-masing (lihat ASSETS_CREDITS.md); selain logo, semua warna dari token.
+enum SocialProvider {
+  google('Google', 'assets/Icons/Brands/google.svg'),
+  facebook('Facebook', 'assets/Icons/Brands/facebook.svg');
+
+  const SocialProvider(this.label, this.logo);
 
   final String label;
+  final String logo;
+}
 
-  /// Ikon atau huruf di dalam kotak.
-  final Widget symbol;
+/// Tombol bergaris "[logo] Google" / "[logo] Facebook".
+class SocialButton extends StatelessWidget {
+  const SocialButton({super.key, required this.provider, required this.onPressed, this.busy = false});
+
+  final SocialProvider provider;
   final VoidCallback? onPressed;
   final bool busy;
 
   @override
   Widget build(BuildContext context) {
     final c = context.ikatara;
-    return MergeSemantics(
-      child: Semantics(
-        button: true,
+    final radius = BorderRadius.circular(AppRadius.m);
+    return Semantics(
+      button: true,
+      enabled: !busy && onPressed != null,
+      label: 'Masuk dengan ${provider.label}',
+      excludeSemantics: true,
+      child: Material(
+        color: c.surface,
+        shape: RoundedRectangleBorder(borderRadius: radius, side: BorderSide(color: c.border, width: 1.2)),
         child: InkWell(
-          borderRadius: BorderRadius.circular(AppRadius.l),
+          borderRadius: radius,
           onTap: busy ? null : onPressed,
-          child: Padding(
-            padding: const EdgeInsets.all(6),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                AuthRaisedBox(
-                  radius: AppRadius.l,
-                  child: SizedBox.square(dimension: 60, child: Center(child: busy ? const FCircularProgress(semanticsLabel: 'Memproses') : symbol)),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  label,
-                  textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: c.textPrimary),
-                ),
-              ],
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 56),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  SizedBox.square(
+                    dimension: 22,
+                    child: busy
+                        ? const FCircularProgress(semanticsLabel: 'Memproses')
+                        : SvgPicture.asset(provider.logo, width: 22, height: 22),
+                  ),
+                  const SizedBox(width: 10),
+                  Flexible(
+                    child: Text(
+                      provider.label,
+                      style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: c.textPrimary),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
@@ -48,7 +69,7 @@ class SocialButton extends StatelessWidget {
   }
 }
 
-/// Tombol utama berbentuk pil: gradasi biru → violet, dengan status memuat.
+/// Tombol utama: gradasi biru → violet, dengan status memuat.
 class AuthPrimaryButton extends StatelessWidget {
   const AuthPrimaryButton({super.key, required this.label, required this.onPressed, this.busy = false});
 
@@ -60,7 +81,7 @@ class AuthPrimaryButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.ikatara;
     final palette = AuthPalette(c);
-    final radius = BorderRadius.circular(AppRadius.pill);
+    final radius = BorderRadius.circular(AppRadius.m);
     return Semantics(
       button: true,
       enabled: !busy && onPressed != null,
@@ -73,7 +94,7 @@ class AuthPrimaryButton extends StatelessWidget {
             onTap: busy ? null : onPressed,
             // Tinggi minimum (bukan tetap), supaya label tidak terpotong saat teks diperbesar.
             child: ConstrainedBox(
-              constraints: const BoxConstraints(minWidth: double.infinity, minHeight: 58),
+              constraints: const BoxConstraints(minWidth: double.infinity, minHeight: 56),
               child: Center(
                 heightFactor: 1,
                 child: Padding(
@@ -102,16 +123,16 @@ class AuthPrimaryButton extends StatelessWidget {
   }
 }
 
-/// Pemisah "ATAU LANJUT DENGAN".
+/// Pemisah "atau masuk dengan".
 class AuthDivider extends StatelessWidget {
-  const AuthDivider({super.key, this.label = 'ATAU LANJUT DENGAN'});
+  const AuthDivider({super.key, required this.label});
 
   final String label;
 
   @override
   Widget build(BuildContext context) {
     final c = context.ikatara;
-    final line = Expanded(child: Divider(color: c.textSecondary.withValues(alpha: 0.35)));
+    final line = Expanded(child: Divider(color: c.border));
     // Label mendapat ruang dulu (satu baris), garis mengisi sisanya. Saat teks
     // diperbesar label turun baris, tidak meluap.
     return LayoutBuilder(
@@ -125,7 +146,7 @@ class AuthDivider extends StatelessWidget {
               child: Text(
                 label,
                 textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 14, letterSpacing: 1.6, fontWeight: FontWeight.w500, color: c.textSecondary),
+                style: TextStyle(fontSize: 14, color: c.textSecondary),
               ),
             ),
           ),

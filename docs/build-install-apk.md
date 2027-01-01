@@ -148,6 +148,22 @@ Tanpa langkah ini aplikasi tetap jalan; tombol Google hanya tidak ditampilkan.
 4. Di backend isi env `GOOGLE_CLIENT_ID` dengan Client ID **Web** tadi, lalu deploy ulang.
 5. Build dengan tambahan `--dart-define=GOOGLE_SERVER_CLIENT_ID=<Client ID Web yang sama>`.
 
+### Mengaktifkan "Masuk dengan Facebook" (opsional)
+
+Tanpa langkah ini aplikasi tetap jalan; tombol Facebook hanya tidak ditampilkan.
+
+1. Di [Meta for Developers](https://developers.facebook.com/apps/) buat aplikasi bertipe **Consumer**, lalu tambahkan produk **Facebook Login**.
+2. **App settings → Basic**: salin **App ID** dan **App Secret**, isi **Privacy Policy URL**. **App settings → Advanced → Security**: salin **Client token**.
+3. **Facebook Login → Settings / Quickstart Android**: package `com.ikatara.ikatara`, class `com.ikatara.ikatara.MainActivity`, dan **key hash** kunci penanda tangan APK. Untuk kunci debug komputer ini (butuh OpenSSL, mis. dari Git for Windows):
+
+   ```powershell
+   & "C:\Program Files\Android\Android Studio\jbr\bin\keytool" -exportcert -alias androiddebugkey -keystore "$env:USERPROFILE\.android\debug.keystore" -storepass android | & "C:\Program Files\Git\usr\bin\openssl.exe" sha1 -binary | & "C:\Program Files\Git\usr\bin\openssl.exe" base64
+   ```
+
+4. Izin `email` dan `public_profile` cukup akses standar. Selama aplikasi Meta masih **Development**, hanya akun yang ditambahkan di **App roles** yang bisa masuk; ubah ke **Live** untuk semua orang.
+5. Di backend isi env `FACEBOOK_APP_ID` dan `FACEBOOK_APP_SECRET`, lalu deploy ulang. **App Secret hanya di backend**, jangan pernah di APK.
+6. Build dengan tambahan `--dart-define=FACEBOOK_APP_ID=<App ID> --dart-define=FACEBOOK_CLIENT_TOKEN=<Client token>`. Keduanya bukan rahasia (memang ikut di APK).
+
 ### Tentang tanda tangan APK
 
 Saat ini build release memakai **kunci debug** komputer yang membangunnya

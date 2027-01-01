@@ -12,9 +12,7 @@ import 'package:forui/forui.dart';
 import '../../../../core/widgets/ik_ui.dart';
 
 class SignUpForm extends ConsumerStatefulWidget {
-  const SignUpForm({super.key, required this.onSwitchToSignIn});
-
-  final VoidCallback onSwitchToSignIn;
+  const SignUpForm({super.key});
 
   @override
   ConsumerState<SignUpForm> createState() => _SignUpFormState();
@@ -26,7 +24,6 @@ class _SignUpFormState extends ConsumerState<SignUpForm> {
   final _store = TextEditingController();
   final _email = TextEditingController();
   final _password = TextEditingController();
-  final _confirm = TextEditingController();
   late final _termsTap = TapGestureRecognizer()..onTap = () => showLegalSheet(context, LegalDoc.terms);
   late final _privacyTap = TapGestureRecognizer()..onTap = () => showLegalSheet(context, LegalDoc.privacy);
   var _agreed = false;
@@ -36,7 +33,7 @@ class _SignUpFormState extends ConsumerState<SignUpForm> {
 
   @override
   void dispose() {
-    for (final c in [_name, _store, _email, _password, _confirm]) {
+    for (final c in [_name, _store, _email, _password]) {
       c.dispose();
     }
     _termsTap.dispose();
@@ -106,20 +103,9 @@ class _SignUpFormState extends ConsumerState<SignUpForm> {
               label: 'Kata sandi',
               icon: FLucideIcons.lock,
               password: true,
+              textInputAction: TextInputAction.done,
               autofillHints: const [AutofillHints.newPassword],
               validator: AuthValidators.password,
-            ),
-            gap,
-            AuthTextField(
-              controller: _confirm,
-              label: 'Ulangi kata sandi',
-              icon: FLucideIcons.lockKeyhole,
-              password: true,
-              textInputAction: TextInputAction.done,
-              validator: (v) {
-                if ((v ?? '').isEmpty) return 'Ulangi kata sandi wajib diisi.';
-                return v == _password.text ? null : 'Kata sandi tidak sama.';
-              },
               onSubmitted: (_) => _submit(),
             ),
             const SizedBox(height: 4),
@@ -180,9 +166,7 @@ class _SignUpFormState extends ConsumerState<SignUpForm> {
             if (_error != null) ...[AuthErrorBanner(message: _error!), const SizedBox(height: 12)],
             AuthPrimaryButton(label: 'Buat akun', busy: _busy, onPressed: _submit),
             const SizedBox(height: 20),
-            AlternativeSignIn(onError: (m) => setState(() => _error = m)),
-            const SizedBox(height: 8),
-            AuthSwitchPrompt(question: 'Sudah punya akun? ', action: 'Masuk', onTap: widget.onSwitchToSignIn),
+            AlternativeSignIn(dividerLabel: 'atau daftar dengan', onError: (m) => setState(() => _error = m)),
           ],
         ),
       ),

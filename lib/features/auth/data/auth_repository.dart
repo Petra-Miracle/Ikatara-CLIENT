@@ -78,6 +78,9 @@ class AuthRepository {
   /// `POST /auth/google`: token diperiksa server ke Google.
   Future<Session> googleLogin(String idToken) => _session('/auth/google', {'idToken': idToken});
 
+  /// `POST /auth/facebook`: token diperiksa server ke Graph API Facebook.
+  Future<Session> facebookLogin(String accessToken) => _session('/auth/facebook', {'accessToken': accessToken});
+
   /// `POST /auth/password/forgot` → pesan dari server (sama, ada akun atau tidak).
   Future<String> requestPasswordReset(String email) => _api.post(
         '/auth/password/forgot',

@@ -59,6 +59,7 @@ Aplikasi **tidak menyimpan secret apa pun** (API key Gemini hanya ada di backend
 |---|---|---|
 | `API_BASE_URL` | `http://10.0.2.2:3000` | Alamat backend (`10.0.2.2` = localhost dari emulator Android) |
 | `GOOGLE_SERVER_CLIENT_ID` | `123-abc.apps.googleusercontent.com` | Opsional. Client ID Google tipe *Web application* (bukan secret). Kosong = tombol Google tidak tampil. Cara membuat: [docs/build-install-apk.md](docs/build-install-apk.md) |
+| `FACEBOOK_APP_ID`, `FACEBOOK_CLIENT_TOKEN` | `1234567890`, `abc123…` | Opsional. App ID & client token aplikasi Meta (bukan secret; App Secret hanya di backend). Kosong = tombol Facebook tidak tampil. Cara membuat: [docs/build-install-apk.md](docs/build-install-apk.md) |
 
 ## 6. Menjalankan secara lokal
 

@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/network/api_client.dart';
 import '../data/auth_repository.dart';
+import '../data/facebook_auth.dart';
 import '../data/google_auth.dart';
 import '../data/session.dart';
 
@@ -50,6 +51,14 @@ class SessionController extends AsyncNotifier<Session?> {
     final idToken = await ref.read(googleAuthProvider).idToken();
     if (idToken == null) return false;
     await _start(await _repo.googleLogin(idToken), remember: remember);
+    return true;
+  }
+
+  /// false = penjual membatalkan Facebook Login (bukan kesalahan).
+  Future<bool> facebookLogin({bool remember = true}) async {
+    final accessToken = await ref.read(facebookAuthProvider).accessToken();
+    if (accessToken == null) return false;
+    await _start(await _repo.facebookLogin(accessToken), remember: remember);
     return true;
   }
 

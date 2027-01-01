@@ -46,6 +46,9 @@ class FakeAuthRepository implements AuthRepository {
   Future<Session> googleLogin(String idToken) => _answer('google:$idToken');
 
   @override
+  Future<Session> facebookLogin(String accessToken) => _answer('facebook:$accessToken');
+
+  @override
   Future<String> requestPasswordReset(String email) async {
     calls.add('forgot:$email');
     if (failWith != null) throw failWith!;
@@ -58,7 +61,7 @@ class FakeAuthRepository implements AuthRepository {
 }
 
 /// Belum masuk: penyimpanan sesi kosong.
-Future<(ProviderContainer, FakeAuthRepository, MemorySessionStorage)> pumpAuth(WidgetTester tester, Widget home, {bool dark = false, FakeGoogleAuth? google}) async {
+Future<(ProviderContainer, FakeAuthRepository, MemorySessionStorage)> pumpAuth(WidgetTester tester, Widget home, {bool dark = false, FakeGoogleAuth? google, FakeFacebookAuth? facebook}) async {
   tester.view.physicalSize = const Size(390 * 3, 1100 * 3);
   tester.view.devicePixelRatio = 3;
   addTearDown(tester.view.reset);
@@ -67,6 +70,7 @@ Future<(ProviderContainer, FakeAuthRepository, MemorySessionStorage)> pumpAuth(W
   addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
   final fakes = Fakes();
   if (google != null) fakes.google = google;
+  if (facebook != null) fakes.facebook = facebook;
   final storage = fakes.storage..session = null;
   final auth = FakeAuthRepository();
   final container = ProviderContainer(overrides: [...fakes.overrides, authRepositoryProvider.overrideWithValue(auth)]);
@@ -86,19 +90,20 @@ void main() {
   group('layar Masuk/Daftar', () {
     testWidgets('pindah Masuk ↔ Daftar: judul & form berganti', (tester) async {
       await pumpAuth(tester, const AuthScreen());
-      expect(find.text('Selamat Datang Kembali'), findsOneWidget);
+      expect(find.text('Selamat datang'), findsOneWidget);
+      expect(find.text('Belum punya akun?'), findsOneWidget);
       expect(find.widgetWithText(AuthPrimaryButton, 'Masuk'), findsOneWidget);
 
-      await tester.tap(find.textContaining('Baru di Ikatara?'));
+      await tester.tap(find.text('Daftar'));
       await tester.pumpAndSettle();
-      expect(find.text('Buat Akun Baru'), findsOneWidget);
-      expect(find.text('Selamat Datang Kembali'), findsNothing);
+      expect(find.text('Daftar gratis'), findsOneWidget);
+      expect(find.text('Selamat datang'), findsNothing);
+      expect(find.text('Sudah punya akun?'), findsOneWidget);
       expect(field('Nama toko'), findsOneWidget);
 
-      await tester.ensureVisible(find.textContaining('Sudah punya akun?'));
-      await tester.tap(find.textContaining('Sudah punya akun?'));
+      await tester.tap(find.text('Masuk').first);
       await tester.pumpAndSettle();
-      expect(find.text('Selamat Datang Kembali'), findsOneWidget);
+      expect(find.text('Selamat datang'), findsOneWidget);
     });
 
     testWidgets('validasi: field kosong → pesan error, hilang setelah diisi benar', (tester) async {
@@ -145,17 +150,6 @@ void main() {
       expect(find.byType(Dialog), findsNothing);
     });
 
-    testWidgets('"Ingat saya" dimatikan → sesi tidak disimpan di perangkat', (tester) async {
-      final (container, _, storage) = await pumpAuth(tester, const AuthScreen());
-      await tester.tap(find.text('Ingat saya'));
-      await tester.enterText(field('Email'), 'ina@contoh.test');
-      await tester.enterText(field('Kata sandi'), 'rahasia-123');
-      await tester.tap(find.widgetWithText(AuthPrimaryButton, 'Masuk'));
-      await tester.pumpAndSettle();
-      expect(container.read(sessionProvider).value?.user.name, 'Ina Lewa');
-      expect(storage.session, isNull);
-    });
-
     testWidgets('Google: pemilih akun ditutup → tetap di layar; dipilih → masuk', (tester) async {
       final google = FakeGoogleAuth(available: true)..token = null;
       final (container, auth, _) = await pumpAuth(tester, const AuthScreen(), google: google);
@@ -172,30 +166,47 @@ void main() {
       expect(container.read(sessionProvider).value?.user.name, 'Ina Lewa');
     });
 
+    testWidgets('Facebook: dibatalkan → tetap di layar; berhasil → masuk; berdampingan dengan Google', (tester) async {
+      final facebook = FakeFacebookAuth(available: true)..token = null;
+      final (container, auth, _) = await pumpAuth(tester, const AuthScreen(), google: FakeGoogleAuth(available: true), facebook: facebook);
+      expect(find.text('atau masuk dengan'), findsOneWidget);
+      expect(tester.getCenter(find.text('Google')).dy, tester.getCenter(find.text('Facebook')).dy);
+      await tester.ensureVisible(find.text('Facebook'));
+      await tester.tap(find.text('Facebook'));
+      await tester.pumpAndSettle();
+      expect(auth.calls, isEmpty);
+
+      facebook.token = 'tok-f';
+      await tester.tap(find.text('Facebook'));
+      await tester.pumpAndSettle();
+      expect(auth.calls, ['facebook:tok-f']);
+      expect(container.read(sessionProvider).value, isNotNull);
+    });
+
     testWidgets('tanpa tombol akun demo & panah; Google disembunyikan bila belum dikonfigurasi', (tester) async {
       await pumpAuth(tester, const AuthScreen());
       expect(find.text('Akun Demo'), findsNothing);
       expect(find.byIcon(FLucideIcons.arrowRight), findsNothing);
       expect(find.text('Google'), findsNothing);
-      expect(find.text('ATAU LANJUT DENGAN'), findsNothing);
+      expect(find.text('Facebook'), findsNothing);
+      expect(find.text('atau masuk dengan'), findsNothing);
     });
 
-    testWidgets('daftar: sandi tidak sama & persetujuan wajib; sukses → pengguna baru', (tester) async {
+    testWidgets('daftar: sandi minimal 8 & persetujuan wajib; sukses → pengguna baru', (tester) async {
       final (container, auth, _) = await pumpAuth(tester, const AuthScreen(initialTab: 1));
       auth.isNewUser = true;
       await tester.enterText(field('Nama lengkap'), 'Ina Lewa');
       await tester.enterText(field('Nama toko'), 'Tenun Ina');
       await tester.enterText(field('Email'), 'ina@contoh.test');
-      await tester.enterText(field('Kata sandi'), 'rahasia-123');
-      await tester.enterText(field('Ulangi kata sandi'), 'rahasia-124');
+      await tester.enterText(field('Kata sandi'), 'pendek');
       await tester.ensureVisible(find.widgetWithText(AuthPrimaryButton, 'Buat akun'));
       await tester.tap(find.widgetWithText(AuthPrimaryButton, 'Buat akun'));
       await tester.pumpAndSettle();
-      expect(find.text('Kata sandi tidak sama.'), findsOneWidget);
+      expect(find.text('Kata sandi minimal 8 karakter.'), findsOneWidget);
       expect(find.text('Centang persetujuan dulu.'), findsOneWidget);
       expect(auth.calls, isEmpty);
 
-      await tester.enterText(field('Ulangi kata sandi'), 'rahasia-123');
+      await tester.enterText(field('Kata sandi'), 'rahasia-123');
       await tester.tap(find.byType(FCheckbox));
       await tester.ensureVisible(find.widgetWithText(AuthPrimaryButton, 'Buat akun'));
       await tester.tap(find.widgetWithText(AuthPrimaryButton, 'Buat akun'));
@@ -204,13 +215,13 @@ void main() {
       expect(container.read(sessionProvider).value?.isNewUser, isTrue);
     });
 
-    testWidgets('tombol tema di kanan atas mengganti terang ↔ gelap', (tester) async {
+    testWidgets('tombol tema di kiri atas mengganti terang ↔ gelap', (tester) async {
       final (container, _, _) = await pumpAuth(tester, const AuthScreen());
       await tester.tap(find.byTooltip('Ganti ke mode gelap'));
       expect(container.read(themeModeProvider), ThemeMode.dark);
     });
 
-    test('kontras AA: tautan di latar, teks tombol di kedua ujung gradasi', () {
+    test('kontras AA: teks di atas gradasi kepala & tombol, tautan di lembar', () {
       double ratio(Color a, Color b) {
         final (x, y) = (a.computeLuminance(), b.computeLuminance());
         return ((x > y ? x : y) + 0.05) / ((x > y ? y : x) + 0.05);
@@ -218,12 +229,10 @@ void main() {
 
       for (final c in [IkataraColors.light, IkataraColors.dark]) {
         final p = AuthPalette(c);
-        for (final bg in [...p.background.colors, p.raised]) {
-          for (final fg in [c.primary, c.textPrimary, c.textSecondary]) {
-            expect(ratio(fg, bg), greaterThanOrEqualTo(4.5), reason: '$fg di atas $bg');
-          }
+        for (final fg in [c.primary, c.textPrimary, c.textSecondary]) {
+          expect(ratio(fg, c.surface), greaterThanOrEqualTo(4.5), reason: '$fg di atas lembar');
         }
-        for (final bg in p.button.colors) {
+        for (final bg in [...p.header.colors, ...p.button.colors]) {
           expect(ratio(c.onPrimary, bg), greaterThanOrEqualTo(4.5), reason: 'teks tombol di atas $bg');
         }
       }

@@ -292,65 +292,26 @@ class BrandGradient {
         );
 }
 
-/// Layar Masuk/Daftar bergaya "soft 3D": latar bergradasi lembut, elemen
-/// timbul (kotak logo, isian, tombol) dengan bayangan + kilau. Semua warna
-/// diturunkan dari [IkataraColors] sehingga ikut mode terang & gelap.
+/// Warna layar Masuk/Daftar. Semua dari token; gradasi memakai `primary` →
+/// `secondary` (biru → violet), BUKAN gradasi brand yang khusus untuk logo
+/// (AGENTS.md §11.2 butir 1). Teks di atas gradasi memakai `onPrimary`.
 class AuthPalette {
   AuthPalette(this.c);
 
   final IkataraColors c;
 
-  bool get _dark => c.isDark;
-
-  LinearGradient get background => LinearGradient(
-    begin: Alignment.topCenter,
-    end: Alignment.bottomCenter,
-    // Terang: 70% menuju surfaceMuted, supaya tautan `primary` tetap ≥4,5:1.
-    colors: _dark ? [c.surface, c.bg] : [c.bg, Color.lerp(c.bg, c.surfaceMuted, 0.7)!],
-  );
-
-  /// Permukaan elemen timbul.
-  Color get raised => _dark ? c.surfaceMuted : c.bg;
-  LinearGradient get raisedGradient => LinearGradient(
+  /// Kepala layar (nama Ikatara + ajakan Masuk/Daftar).
+  LinearGradient get header => LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: _dark ? [c.userBubble, c.surface] : [c.surface, c.surfaceMuted],
+    colors: [c.primary, c.secondary],
   );
 
-  /// Garis tepi tipis yang menangkap cahaya.
-  Color get rim => _dark ? c.textPrimary.withValues(alpha: 0.10) : c.surface;
-
-  List<BoxShadow> get raisedShadow => [
-    BoxShadow(
-      color: _dark ? c.bg.withValues(alpha: 0.9) : c.primary.withValues(alpha: 0.20),
-      blurRadius: 18,
-      offset: const Offset(0, 8),
-    ),
-    BoxShadow(
-      color: _dark ? c.primary.withValues(alpha: 0.06) : c.surface,
-      blurRadius: 10,
-      offset: const Offset(-3, -4),
-    ),
-  ];
-
-  /// Tombol utama: biru → violet (token `primary` → `secondary`), BUKAN
-  /// gradasi brand yang khusus untuk logo (AGENTS.md §11.2 butir 1).
+  /// Tombol utama.
   LinearGradient get button => LinearGradient(colors: [c.primary, c.secondary]);
   List<BoxShadow> get buttonShadow => [
-    BoxShadow(color: c.primary.withValues(alpha: _dark ? 0.25 : 0.40), blurRadius: 20, offset: const Offset(0, 8)),
+    BoxShadow(color: c.primary.withValues(alpha: c.isDark ? 0.20 : 0.28), blurRadius: 16, offset: const Offset(0, 6)),
   ];
-
-  /// Bentuk lengkung di sudut latar: lengkungan biru dengan cakram lembut di atasnya.
-  LinearGradient get arc => LinearGradient(
-    begin: Alignment.topRight,
-    end: Alignment.bottomLeft,
-    colors: [c.primary.withValues(alpha: _dark ? 0.10 : 0.15), c.primary.withValues(alpha: _dark ? 0.55 : 0.85)],
-  );
-  LinearGradient get orb => LinearGradient(
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
-    colors: [c.primary.withValues(alpha: _dark ? 0.10 : 0.12), c.primary.withValues(alpha: _dark ? 0.28 : 0.34)],
-  );
 }
 
 /// Lapisan gelap di belakang dialog/sheet Forui (`FColors.barrier`).

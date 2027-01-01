@@ -7,6 +7,7 @@ import 'package:ikatara/features/activity_log/data/activity_repository.dart';
 import 'package:ikatara/features/approvals/data/approvals_repository.dart';
 import 'package:ikatara/features/stores/data/account_repository.dart';
 import 'package:ikatara/features/auth/data/auth_repository.dart';
+import 'package:ikatara/features/auth/data/facebook_auth.dart';
 import 'package:ikatara/features/auth/data/google_auth.dart';
 import 'package:ikatara/features/auth/data/session.dart';
 import 'package:ikatara/features/chat/data/alerts_repository.dart';
@@ -511,6 +512,19 @@ class FakeGoogleAuth implements GoogleAuth {
   Future<String?> idToken() async => token;
 }
 
+class FakeFacebookAuth implements FacebookAuthGateway {
+  FakeFacebookAuth({this.available = false});
+
+  @override
+  bool available;
+
+  /// null = penjual membatalkan.
+  String? token = 'token-facebook';
+
+  @override
+  Future<String?> accessToken() async => token;
+}
+
 class FakeActivityRepository implements ActivityRepository {
   /// Halaman per (filter, before). Kunci: 'auto' atau 'actions|a2'.
   final pages = <String, ActivityPage>{};
@@ -566,6 +580,7 @@ class Fakes {
   final account = FakeAccountRepository();
   final speech = FakeSpeechInput();
   FakeGoogleAuth google = FakeGoogleAuth();
+  FakeFacebookAuth facebook = FakeFacebookAuth();
 
   /// File yang "dipilih" penjual (null = batal).
   ReportFile? pickedFile;
@@ -587,6 +602,7 @@ class Fakes {
         accountRepositoryProvider.overrideWithValue(account),
         speechInputProvider.overrideWithValue(speech),
         googleAuthProvider.overrideWithValue(google),
+        facebookAuthProvider.overrideWithValue(facebook),
         reportFilePickerProvider.overrideWithValue(() async => pickedFile),
       ];
 }

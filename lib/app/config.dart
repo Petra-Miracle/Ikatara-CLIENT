@@ -14,6 +14,10 @@ class AppConfig {
   /// `GOOGLE_CLIENT_ID` di backend. Kosong = tombol Google tidak ditampilkan.
   static const String googleServerClientId = String.fromEnvironment('GOOGLE_SERVER_CLIENT_ID');
 
+  /// App ID Facebook (bukan secret). Build juga butuh `FACEBOOK_CLIENT_TOKEN`
+  /// (dibaca Gradle untuk AndroidManifest). Kosong = tombol Facebook tidak ditampilkan.
+  static const String facebookAppId = String.fromEnvironment('FACEBOOK_APP_ID');
+
   /// Batas waktu request agar koneksi lemah tidak menggantung selamanya.
   static const Duration connectTimeout = Duration(seconds: 15);
   static const Duration receiveTimeout = Duration(seconds: 30);
