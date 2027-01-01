@@ -145,8 +145,16 @@ class FakeApprovalsRepository implements ApprovalsRepository {
 }
 
 class FakeDemoRepository implements DemoRepository {
+  int resetCalls = 0;
+
   @override
   Future<Json> simulateOrder() async => orderCreatedPayload;
+
+  @override
+  Future<Json> resetDemo() async {
+    resetCalls++;
+    return const {'stores': 3, 'orders': 900};
+  }
 }
 
 const orderCreatedPayload = <String, dynamic>{
@@ -579,6 +587,7 @@ class Fakes {
   final activity = FakeActivityRepository();
   final account = FakeAccountRepository();
   final speech = FakeSpeechInput();
+  final demo = FakeDemoRepository();
   FakeGoogleAuth google = FakeGoogleAuth();
   FakeFacebookAuth facebook = FakeFacebookAuth();
 
@@ -592,7 +601,7 @@ class Fakes {
         themeModeStorageProvider.overrideWithValue(themeStorage),
         chatRepositoryProvider.overrideWithValue(chat),
         approvalsRepositoryProvider.overrideWithValue(approvals),
-        demoRepositoryProvider.overrideWithValue(FakeDemoRepository()),
+        demoRepositoryProvider.overrideWithValue(demo),
         rulesRepositoryProvider.overrideWithValue(rules),
         alertsRepositoryProvider.overrideWithValue(alerts),
         productionRepositoryProvider.overrideWithValue(production),

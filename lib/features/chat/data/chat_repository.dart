@@ -176,7 +176,7 @@ class ChatRepository {
 
 final chatRepositoryProvider = Provider<ChatRepository>((ref) => ChatRepository(ref.watch(apiClientProvider)));
 
-/// `POST /demo/orders/simulate` (hanya ada bila server DEMO_MODE=true).
+/// Endpoint `/demo/*` (hanya ada bila server DEMO_MODE=true).
 class DemoRepository {
   const DemoRepository(this._api);
 
@@ -184,6 +184,10 @@ class DemoRepository {
 
   /// Mengembalikan payload yang sama dengan event `order.created`: `{ order, recordedStock }`.
   Future<Json> simulateOrder() => _api.post('/demo/orders/simulate', body: const <String, dynamic>{}, parse: asJson);
+
+  /// `POST /demo/reset`: kembalikan akun demo yang sedang login ke kondisi awal
+  /// (percakapan, pesanan simulasi, persetujuan, dan riwayat hasil uji dihapus).
+  Future<Json> resetDemo() => _api.post('/demo/reset', body: const <String, dynamic>{}, parse: asJson);
 }
 
 final demoRepositoryProvider = Provider<DemoRepository>((ref) => DemoRepository(ref.watch(apiClientProvider)));

@@ -9,6 +9,7 @@ import '../../store_rules/application/store_rules_controller.dart';
 import '../data/card_mapper.dart';
 import '../data/chat_models.dart';
 import '../data/chat_repository.dart';
+import 'live_steps.dart';
 
 /// Keadaan room chat.
 class ChatState {
@@ -97,6 +98,7 @@ class ChatController extends Notifier<ChatState> {
 
   Future<void> _ask(String text, {bool retry = false}) async {
     state = state.copyWith(sending: true);
+    ref.read(liveAgentStepsProvider.notifier).clear();
     try {
       _applyReply(await _repo.send(
         text,
@@ -177,6 +179,7 @@ class ChatController extends Notifier<ChatState> {
     _setStockAnswer(card.orderId, answer);
     _append(ChatMessage(id: _id('s'), role: ChatRole.seller, text: stockAnswerText(answer, available)));
     state = state.copyWith(sending: true);
+    ref.read(liveAgentStepsProvider.notifier).clear();
     try {
       _applyReply(await _repo.answerStock(card.orderId, answer, available: available, conversationId: state.conversationId));
     } on ApiException catch (e) {
@@ -227,6 +230,7 @@ class ChatController extends Notifier<ChatState> {
     if (state.sending) return;
     _append(ChatMessage(id: _id('s'), role: ChatRole.seller, text: sellerText));
     state = state.copyWith(sending: true);
+    ref.read(liveAgentStepsProvider.notifier).clear();
     try {
       _applyReply(await call(state.conversationId));
     } on ApiException catch (e) {

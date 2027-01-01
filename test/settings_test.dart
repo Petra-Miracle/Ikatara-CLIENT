@@ -12,13 +12,12 @@ import 'fakes.dart';
 
 /// Layar Pengaturan di 360dp. Pemeriksaan `/health` diganti nilai tetap
 /// supaya tes tidak bergantung pada jaringan.
-Future<ProviderContainer> pumpSettings(WidgetTester tester, {bool dark = false, bool healthy = true}) async {
+Future<ProviderContainer> pumpSettings(WidgetTester tester, {bool dark = false, bool healthy = true, Fakes? fakes}) async {
   tester.view.physicalSize = const Size(360 * 3, 1400 * 3);
   tester.view.devicePixelRatio = 3;
   addTearDown(tester.view.reset);
-  final fakes = Fakes();
   final container = ProviderContainer(
-    overrides: [...fakes.overrides, serverHealthProvider.overrideWith((ref) async => healthy)],
+    overrides: [...(fakes ?? Fakes()).overrides, serverHealthProvider.overrideWith((ref) async => healthy)],
   );
   addTearDown(container.dispose);
   await container.read(sessionProvider.future);
@@ -65,5 +64,27 @@ void main() {
     await tester.tap(find.text('Keluar'));
     await tester.pumpAndSettle();
     expect(container.read(sessionProvider).value, isNull);
+  });
+
+  testWidgets('akun demo: Kembalikan data demo → konfirmasi → reset dipanggil', (tester) async {
+    final fakes = Fakes();
+    await pumpSettings(tester, fakes: fakes);
+    await tester.scrollUntilVisible(find.text('Kembalikan data demo'), 200);
+    await tester.tap(find.text('Kembalikan data demo'));
+    await tester.pumpAndSettle();
+    expect(find.text('Kembalikan data demo?'), findsOneWidget);
+
+    // Batal → tidak ada yang direset.
+    await tester.tap(find.text('Batal'));
+    await tester.pumpAndSettle();
+    expect(fakes.demo.resetCalls, 0);
+
+    await tester.tap(find.text('Kembalikan data demo'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Ya, kembalikan'));
+    await tester.pumpAndSettle();
+    expect(fakes.demo.resetCalls, 1);
+    expect(find.text('Data demo sudah kembali seperti semula'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 }

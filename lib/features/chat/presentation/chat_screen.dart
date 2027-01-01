@@ -16,7 +16,9 @@ import '../../listing_drafts/presentation/listing_draft_screen.dart';
 import '../../production/application/production_controller.dart';
 import '../application/alerts_controller.dart';
 import '../application/chat_controller.dart';
+import '../application/live_steps.dart';
 import '../application/thinking_preview.dart';
+import '../data/card_mapper.dart';
 import '../data/chat_models.dart';
 import 'widgets/app_drawer.dart';
 import 'widgets/cards/card_renderer.dart';
@@ -346,7 +348,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
 /// beberapa panggilan AI).
 /// Bentuk kerangka mengikuti kalimat penjual ([thinkingPreviewFor]): sapaan
 /// tanpa kerangka, pertanyaan omzet = kerangka grafik, dst.
-class WorkingStatus extends StatefulWidget {
+class WorkingStatus extends ConsumerStatefulWidget {
   const WorkingStatus({super.key, this.prompt});
 
   /// Kalimat terakhir penjual yang sedang dijawab.
@@ -358,10 +360,10 @@ class WorkingStatus extends StatefulWidget {
   static const slowText = 'Masih memproses, tunggu sebentar';
 
   @override
-  State<WorkingStatus> createState() => _WorkingStatusState();
+  ConsumerState<WorkingStatus> createState() => _WorkingStatusState();
 }
 
-class _WorkingStatusState extends State<WorkingStatus> {
+class _WorkingStatusState extends ConsumerState<WorkingStatus> {
   final _timers = <Timer>[];
   bool _skeleton = false;
   bool _slow = false;
@@ -383,11 +385,16 @@ class _WorkingStatusState extends State<WorkingStatus> {
   }
 
   @override
-  Widget build(BuildContext context) => IkataraThinkingIndicator(
-        status: _slow ? WorkingStatus.slowText : WorkingStatus.workingText,
-        showSkeleton: _skeleton,
-        preview: thinkingPreviewFor(widget.prompt),
-      );
+  Widget build(BuildContext context) {
+    // Langkah nyata dari backend (SSE agent.step live); kosong = fase berpikir saja.
+    final steps = ref.watch(liveAgentStepsProvider);
+    return IkataraThinkingIndicator(
+      status: _slow ? WorkingStatus.slowText : WorkingStatus.workingText,
+      steps: [for (final s in steps) ThinkingStep(label: agentStepTitle(s.toolName), done: true)],
+      showSkeleton: _skeleton,
+      preview: thinkingPreviewFor(widget.prompt),
+    );
+  }
 }
 
 /// "Ikatara" + pemilih cakupan toko berbentuk chip ("Semua toko ▾").

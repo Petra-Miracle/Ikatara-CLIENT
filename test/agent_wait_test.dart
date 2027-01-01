@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ikatara/app/config.dart';
 import 'package:ikatara/app/theme.dart';
@@ -35,7 +36,7 @@ void main() {
   });
 
   testWidgets('animasi berpikir: kerangka jawaban setelah 3 detik, teks berganti setelah 10 detik', (tester) async {
-    await tester.pumpWidget(MaterialApp(theme: AppTheme.light(), home: const Scaffold(body: WorkingStatus())));
+    await tester.pumpWidget(ProviderScope(child: MaterialApp(theme: AppTheme.light(), home: const Scaffold(body: WorkingStatus()))));
     expect(find.text(WorkingStatus.workingText), findsOneWidget);
     expect(find.byType(FractionallySizedBox), findsNothing);
     await tester.pump(WorkingStatus.skeletonAfter);

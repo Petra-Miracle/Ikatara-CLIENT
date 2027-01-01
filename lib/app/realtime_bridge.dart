@@ -8,6 +8,7 @@ import '../features/approvals/application/approvals_controller.dart';
 import '../features/auth/application/session_controller.dart';
 import '../features/chat/application/alerts_controller.dart';
 import '../features/chat/application/chat_controller.dart';
+import '../features/chat/application/live_steps.dart';
 import '../features/chat/data/chat_models.dart';
 import 'config.dart';
 
@@ -49,7 +50,19 @@ final realtimeBridgeProvider = Provider<void>((ref) {
         if (ProactiveAlertItem.fromJson(asJson(event.payload)) case final alert?) {
           ref.read(alertsProvider.notifier).addFromEvent(alert);
         }
-      // agent.step sudah ada di respons POST /chat.
+      case 'agent.step':
+        // Langkah live: tampil di animasi berpikir selagi jawaban ditunggu.
+        // Langkah lengkap tetap datang di respons POST /chat.
+        final payload = asJson(event.payload);
+        final chat = ref.read(chatControllerProvider);
+        final conversationId = readString(payload, 'conversationId');
+        final sameConversation =
+            chat.conversationId == null || conversationId == null || conversationId == chat.conversationId;
+        if (chat.sending && sameConversation) {
+          if (LiveAgentStep.fromEvent(payload) case final step?) {
+            ref.read(liveAgentStepsProvider.notifier).add(step);
+          }
+        }
     }
   }
 

@@ -334,18 +334,32 @@ const _toolTitles = {
   'list_connected_stores': 'Melihat toko terhubung',
   'get_orders': 'Mengecek pesanan',
   'get_stock': 'Mengecek stok tercatat',
+  'get_store_products': 'Melihat katalog produkmu',
   'get_store_rules': 'Membaca aturan tokomu',
   'ask_seller_stock_confirmation': 'Mencatat jawaban stokmu',
+  'get_market_trends': 'Membaca data tren pasar',
+  'find_trend_gaps': 'Membandingkan tren dengan produkmu',
+  'create_listing_draft': 'Menyusun draf produk',
+  'get_shipping_deadlines': 'Mengecek batas waktu kirim',
+  'get_sales_anomalies': 'Mengecek perubahan penjualan',
+  'forecast_stockout': 'Memperkirakan stok habis',
+  'create_production_plan': 'Menyusun rencana produksi',
   'accept_order': 'Menyiapkan penerimaan pesanan',
   'reject_or_cancel_order': 'Menyiapkan penolakan pesanan',
   'update_stock': 'Menyiapkan perubahan stok',
   'update_price': 'Menyiapkan perubahan harga',
+  'set_preorder_mode': 'Menyiapkan mode pre-order',
+  'propose_store_rule': 'Menyiapkan usulan aturan',
+  'publish_listing': 'Menyiapkan pemasangan produk',
 };
+
+/// Nama langkah agen dalam bahasa awam; tool yang belum dikenal → "Langkah agen".
+String agentStepTitle(String toolName) => _toolTitles[toolName] ?? 'Langkah agen';
 
 List<AgentStepView> stepViews(List<ApiStep> steps) => [
       for (final s in [...steps]..sort((a, b) => a.index.compareTo(b.index)))
         AgentStepView(
-          title: _toolTitles[s.toolName] ?? 'Langkah agen',
+          title: agentStepTitle(s.toolName),
           result: s.resultSummary,
           state: switch (s.status) {
             'FAILED' || 'BLOCKED_BY_RULE' => AgentStepState.failed,
