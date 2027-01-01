@@ -45,6 +45,32 @@ void main() {
     expect(find.byType(BottomNavigationBar), findsNothing);
   });
 
+  testWidgets('tombol "+": menu mengambang di atas kolom ketik, pilih item → menu tertutup', (tester) async {
+    await pump(tester);
+    await tester.tap(find.byTooltip('Lainnya'));
+    await tester.pumpAndSettle();
+    for (final label in ['Unggah laporan penjualan', 'Perintah /ikatara', 'Picu pesanan simulasi']) {
+      expect(find.text(label), findsOneWidget);
+    }
+    // Menu berada di atas kolom ketik, rata kiri dengan tombol "+".
+    final menuBottom = tester.getBottomLeft(find.text('Picu pesanan simulasi')).dy;
+    expect(menuBottom, lessThan(tester.getTopLeft(find.byType(TextField)).dy));
+    expect(tester.getTopLeft(find.text('Unggah laporan penjualan')).dx,
+        lessThan(tester.getCenter(find.byType(TextField)).dx));
+
+    await tester.tap(find.text('Perintah /ikatara'));
+    await tester.pumpAndSettle();
+    expect(find.text('Picu pesanan simulasi'), findsNothing);
+    expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, '/ikatara@');
+
+    // Ketuk di luar menu → tertutup tanpa aksi.
+    await tester.tap(find.byTooltip('Lainnya'));
+    await tester.pumpAndSettle();
+    await tester.tapAt(const Offset(200, 200));
+    await tester.pumpAndSettle();
+    expect(find.text('Unggah laporan penjualan'), findsNothing);
+  });
+
   testWidgets('mode gelap tampil tanpa error', (tester) async {
     await pump(tester, dark: true);
     expect(tester.takeException(), isNull);

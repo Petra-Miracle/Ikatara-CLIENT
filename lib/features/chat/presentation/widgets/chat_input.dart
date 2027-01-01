@@ -16,7 +16,10 @@ class ChatInput extends ConsumerStatefulWidget {
   const ChatInput({super.key, required this.onSend, required this.onPlus, this.enabled = true});
 
   final ValueChanged<String> onSend;
-  final VoidCallback onPlus;
+
+  /// Tombol "+": menerima posisi kolom ketik di layar supaya menu bisa
+  /// muncul tepat di atasnya.
+  final ValueChanged<Rect> onPlus;
 
   /// false saat agen masih menjawab: penjual tetap bisa mengetik,
   /// tetapi pesan baru dikirim setelah jawaban selesai.
@@ -31,6 +34,13 @@ class _ChatInputState extends ConsumerState<ChatInput> {
   late final TextEditingController _text = TextEditingController(text: ref.read(chatDraftProvider));
 
   late final SpeechInput _speech = ref.read(speechInputProvider);
+  final _pillKey = GlobalKey();
+
+  void _openPlus() {
+    final box = _pillKey.currentContext?.findRenderObject() as RenderBox?;
+    if (box == null || !box.hasSize) return;
+    widget.onPlus(box.localToGlobal(Offset.zero) & box.size);
+  }
   bool _listening = false;
 
   /// Bertambah tiap sesi: hasil yang telat dari sesi lama diabaikan.
@@ -120,6 +130,7 @@ class _ChatInputState extends ConsumerState<ChatInput> {
                   ),
                 ),
               Container(
+                key: _pillKey,
                 decoration: BoxDecoration(
                   color: c.surface,
                   // Radius 28 = kapsul saat satu baris, tetap rapi saat teks
@@ -139,7 +150,7 @@ class _ChatInputState extends ConsumerState<ChatInput> {
                       icon: FLucideIcons.plus,
                       background: c.surfaceMuted,
                       foreground: c.textPrimary,
-                      onPressed: widget.onPlus,
+                      onPressed: _openPlus,
                     ),
                     const SizedBox(width: AppSpacing.xs),
                     Expanded(

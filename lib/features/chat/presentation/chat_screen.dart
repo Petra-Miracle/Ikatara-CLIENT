@@ -23,6 +23,7 @@ import 'widgets/cards/card_renderer.dart';
 import 'widgets/cards/order_cards.dart';
 import 'widgets/chat_input.dart';
 import 'widgets/ikatara_thinking_indicator.dart';
+import 'widgets/plus_menu.dart';
 import 'widgets/message_views.dart';
 import '../../../core/widgets/ik_layout.dart';
 import '../../../core/widgets/ik_ui.dart';
@@ -150,36 +151,29 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
         onEditDraft: _openDraft,
       );
 
-  void _openPlusSheet() {
+  /// Menu "+" di atas kolom ketik. Hanya berisi aksi yang benar-benar jalan.
+  void _openPlusMenu(Rect anchor) {
     final isDemo = ref.read(currentUserProvider)?.isDemo ?? false;
-    showIkSheet<void>(
-      context: context,
-      builder: (sheetContext) => Padding(
-        padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (isDemo)
-              FItem(
-                prefix: const Icon(FLucideIcons.shoppingBag),
-                title: const Text('Picu pesanan simulasi'),
-                onPress: () {
-                  Navigator.of(sheetContext).pop();
-                  _chat.simulateIncomingOrder();
-                },
-              ),
-            FItem(
-              prefix: const Icon(FLucideIcons.fileSpreadsheet),
-              title: const Text('Unggah laporan penjualan'),
-              onPress: () {
-                Navigator.of(sheetContext).pop();
-                context.push(AppRoutes.imports);
-              },
-            ),
-          ],
-        ),
+    showPlusMenu(context, anchor: anchor, items: [
+      PlusMenuItem(
+        icon: FLucideIcons.fileUp,
+        label: 'Unggah laporan penjualan',
+        onTap: () => context.push(AppRoutes.imports),
       ),
-    );
+      null,
+      PlusMenuItem(
+        icon: FLucideIcons.squareSlash,
+        label: 'Perintah /ikatara',
+        // Isi kolom ketik; autocomplete marketplace → toko → produk muncul.
+        onTap: () => ref.read(chatDraftProvider.notifier).set('/ikatara@'),
+      ),
+      if (isDemo)
+        PlusMenuItem(
+          icon: FLucideIcons.shoppingBag,
+          label: 'Picu pesanan simulasi',
+          onTap: _chat.simulateIncomingOrder,
+        ),
+    ]).ignore();
   }
 
   @override
@@ -313,7 +307,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                 ? _QuickPrompts(prompts: state.isEmpty ? _QuickPrompts.starters : _QuickPrompts.followUps, onTap: _send)
                 : const SizedBox(width: double.infinity),
           ),
-          ChatInput(onSend: _send, onPlus: _openPlusSheet, enabled: !state.sending),
+          ChatInput(onSend: _send, onPlus: _openPlusMenu, enabled: !state.sending),
         ],
       ),
     );
