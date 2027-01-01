@@ -22,6 +22,7 @@ import 'widgets/app_drawer.dart';
 import 'widgets/cards/card_renderer.dart';
 import 'widgets/cards/order_cards.dart';
 import 'widgets/chat_input.dart';
+import 'widgets/ikatara_thinking_indicator.dart';
 import 'widgets/message_views.dart';
 import '../../../core/widgets/ik_layout.dart';
 import '../../../core/widgets/ik_ui.dart';
@@ -190,11 +191,10 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     final user = ref.watch(currentUserProvider);
     final alerts = ref.watch(alertsProvider).value ?? const <ProactiveAlertItem>[];
     final draft = ref.watch(chatDraftProvider);
-    // Chip saran cepat di atas input: hanya setelah percakapan berjalan, saat
-    // input kosong, agen tidak sedang bekerja, dan keyboard tertutup (supaya
-    // daftar pesan tidak makin sempit).
-    final showQuickPrompts = !state.isEmpty &&
-        !state.sending &&
+    // Chip saran cepat di atas input: saat input kosong, agen tidak sedang
+    // bekerja, dan keyboard tertutup (supaya daftar pesan tidak makin sempit).
+    // Percakapan baru memakai saran pembuka, setelahnya saran lanjutan.
+    final showQuickPrompts = !state.sending &&
         draft.trim().isEmpty &&
         MediaQuery.viewInsetsOf(context).bottom == 0;
 
@@ -205,8 +205,10 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
 
     final lastQuestion = state.messages.where((m) => m.role == ChatRole.seller).lastOrNull?.text;
     final lastId = state.messages.lastOrNull?.id;
+    // Percakapan baru tanpa apa pun untuk ditampilkan: sapaan di tengah layar.
+    final centeredGreeting = state.isEmpty && !state.loadingHistory && alerts.isEmpty && !state.sending;
     final items = <Widget>[
-      if (state.isEmpty) _Greeting(name: user?.name, onSuggestion: _send),
+      if (state.isEmpty && !centeredGreeting) _Greeting(name: user?.name),
       if (state.loadingHistory) const IkListSkeleton(rows: 3),
       for (final m in state.messages)
         m.role == ChatRole.seller
@@ -239,16 +241,28 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
 
     return Scaffold(
       drawer: const AppDrawer(),
+      backgroundColor: c.bg,
       appBar: AppBar(
-        leading: const IkMenuButton(),
-        titleSpacing: 0,
-        title: const _ScopeTitle(),
-        bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(1),
-          child: Divider(height: 1, thickness: 1, color: c.border),
+        backgroundColor: c.bg,
+        surfaceTintColor: Colors.transparent,
+        scrolledUnderElevation: 0,
+        leadingWidth: 60,
+        leading: Builder(
+          builder: (context) => Padding(
+            padding: const EdgeInsets.only(left: AppSpacing.s),
+            child: _RoundButton(
+              tooltip: 'Buka menu',
+              icon: const Icon(FLucideIcons.menu),
+              onPressed: () => Scaffold.of(context).openDrawer(),
+            ),
+          ),
         ),
+        titleSpacing: 0,
+        centerTitle: true,
+        title: const _ScopeTitle(),
         actions: [
-          IconButton(
+          const SizedBox(width: AppSpacing.xxs),
+          _RoundButton(
             tooltip: pendingApprovals == 0 ? 'Persetujuan' : 'Persetujuan: $pendingApprovals menunggu',
             onPressed: () => context.push(AppRoutes.approvals),
             // Badge Material dipertahankan: Forui 0.25 belum punya badge yang menempel di pojok ikon.
@@ -260,39 +274,44 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
               child: const Icon(FLucideIcons.bell),
             ),
           ),
+          const SizedBox(width: AppSpacing.xs),
           if (user != null)
-            Padding(
-              padding: const EdgeInsets.only(right: 8),
-              child: IconButton(
-                tooltip: 'Akun ${user.name}',
-                padding: EdgeInsets.zero,
-                onPressed: () => context.push(AppRoutes.settings),
-                icon: FAvatar.raw(
-                  size: 36,
-                  style: .delta(backgroundColor: c.userBubble),
-                  child: Text(user.initials, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: c.textPrimary)),
-                ),
-              ),
+            _RoundButton(
+              tooltip: 'Akun ${user.name}',
+              onPressed: () => context.push(AppRoutes.settings),
+              icon: Text(user.initials, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: c.textPrimary)),
             ),
+          const SizedBox(width: AppSpacing.s),
         ],
       ),
       body: Column(
         children: [
           if (offline) const OfflineBanner(),
           Expanded(
-            child: ListView.separated(
-              key: ChatScreen.listKey,
-              controller: _scroll,
-              padding: ikPagePadding(context, top: AppSpacing.m, bottom: AppSpacing.l, safeBottom: false),
-              itemCount: items.length,
-              separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.xl),
-              itemBuilder: (_, i) => items[i],
+            child: LayoutBuilder(
+              builder: (context, box) => ListView.separated(
+                key: ChatScreen.listKey,
+                controller: _scroll,
+                padding: ikPagePadding(context, top: AppSpacing.m, bottom: AppSpacing.l, safeBottom: false),
+                itemCount: centeredGreeting ? 1 : items.length,
+                separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.xl),
+                itemBuilder: (_, i) => centeredGreeting
+                    // Sapaan tepat di tengah area kosong; tetap bisa digulir
+                    // bila teks diperbesar atau HP mendatar.
+                    ? ConstrainedBox(
+                        constraints: BoxConstraints(minHeight: (box.maxHeight - AppSpacing.m - AppSpacing.l).clamp(0, double.infinity)),
+                        child: Center(child: _Greeting(name: user?.name, centered: true)),
+                      )
+                    : items[i],
+              ),
             ),
           ),
           AnimatedSize(
             duration: const Duration(milliseconds: 200),
             curve: Curves.easeOut,
-            child: showQuickPrompts ? _QuickPrompts(onTap: _send) : const SizedBox(width: double.infinity),
+            child: showQuickPrompts
+                ? _QuickPrompts(prompts: state.isEmpty ? _QuickPrompts.starters : _QuickPrompts.followUps, onTap: _send)
+                : const SizedBox(width: double.infinity),
           ),
           ChatInput(onSend: _send, onPlus: _openPlusSheet, enabled: !state.sending),
         ],
@@ -301,38 +320,48 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   }
 }
 
-/// Status saat agen bekerja. Setelah [slowAfter] teksnya berganti supaya penjual
-/// tahu aplikasi tidak macet (agen bisa butuh beberapa panggilan AI).
+/// Status saat agen bekerja: animasi "berpikir" ([IkataraThinkingIndicator]).
+/// Setelah [skeletonAfter] muncul kerangka jawaban; setelah [slowAfter] teksnya
+/// berganti supaya penjual tahu aplikasi tidak macet (agen bisa butuh
+/// beberapa panggilan AI).
 class WorkingStatus extends StatefulWidget {
   const WorkingStatus({super.key});
 
+  static const skeletonAfter = Duration(seconds: 3);
   static const slowAfter = Duration(seconds: 10);
-  static const workingText = 'Ikatara sedang bekerja...';
-  static const slowText = 'Masih memproses, tunggu sebentar...';
+  static const workingText = 'Ikatara sedang berpikir';
+  static const slowText = 'Masih memproses, tunggu sebentar';
 
   @override
   State<WorkingStatus> createState() => _WorkingStatusState();
 }
 
 class _WorkingStatusState extends State<WorkingStatus> {
-  Timer? _timer;
+  final _timers = <Timer>[];
+  bool _skeleton = false;
   bool _slow = false;
 
   @override
   void initState() {
     super.initState();
-    _timer = Timer(WorkingStatus.slowAfter, () => setState(() => _slow = true));
+    _timers
+      ..add(Timer(WorkingStatus.skeletonAfter, () => setState(() => _skeleton = true)))
+      ..add(Timer(WorkingStatus.slowAfter, () => setState(() => _slow = true)));
   }
 
   @override
   void dispose() {
-    _timer?.cancel();
+    for (final t in _timers) {
+      t.cancel();
+    }
     super.dispose();
   }
 
   @override
-  Widget build(BuildContext context) =>
-      AgentStatusRow(summary: _slow ? WorkingStatus.slowText : WorkingStatus.workingText, working: true);
+  Widget build(BuildContext context) => IkataraThinkingIndicator(
+        status: _slow ? WorkingStatus.slowText : WorkingStatus.workingText,
+        showSkeleton: _skeleton,
+      );
 }
 
 /// "Ikatara" + pemilih cakupan toko berbentuk chip ("Semua toko ▾").
@@ -381,8 +410,6 @@ class _ScopeTitle extends ConsumerWidget {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(FLucideIcons.store, size: 16, color: c.textSecondary),
-                    const SizedBox(width: 6),
                     Flexible(
                       child: Text(
                         scope?.label ?? 'Semua toko',
@@ -404,103 +431,84 @@ class _ScopeTitle extends ConsumerWidget {
   }
 }
 
-/// Sapaan besar + 4 kartu saran 2×2 (percakapan baru).
+/// Sapaan percakapan baru: ikon agen + satu kalimat, tanpa teks lain
+/// (gaya layar awal aplikasi chat AI). Saran pembuka ada di chip atas input.
 class _Greeting extends StatelessWidget {
-  const _Greeting({required this.name, required this.onSuggestion});
+  const _Greeting({required this.name, this.centered = false});
 
   final String? name;
-  final ValueChanged<String> onSuggestion;
-
-  /// (ikon, label, perintah yang dikirim, keterangan singkat).
-  static const suggestions = [
-    (FLucideIcons.chartColumn, 'Omzet bulan ini', 'Berapa omzet bulan ini?', 'Ringkasan penjualan'),
-    (FLucideIcons.shoppingBag, 'Pesanan baru', 'Ada pesanan baru?', 'Cek & proses pesanan'),
-    (FLucideIcons.trophy, 'Produk terlaris', 'Produk terlaris apa?', 'Peringkat penjualan'),
-    (FLucideIcons.trendingUp, 'Lagi tren apa?', 'Lagi tren apa?', 'Ide produk dari pasar'),
-  ];
+  final bool centered;
 
   @override
   Widget build(BuildContext context) {
     final c = context.ikatara;
-    Widget pair(int a, int b) => IntrinsicHeight(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Expanded(child: _SuggestionCard(entry: suggestions[a], onTap: onSuggestion)),
-              const SizedBox(width: AppSpacing.s),
-              Expanded(child: _SuggestionCard(entry: suggestions[b], onTap: onSuggestion)),
-            ],
-          ),
-        );
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const SizedBox(height: AppSpacing.xl),
-        GradientText(
-          name == null ? 'Halo!' : 'Halo, $name',
-          style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w800, height: 1.15, letterSpacing: -0.6),
-        ),
-        const SizedBox(height: AppSpacing.xs),
-        Text(
-          'Mau cek apa hari ini?',
-          style: TextStyle(fontSize: 17, color: c.textSecondary, height: 1.4),
-        ),
-        const SizedBox(height: AppSpacing.xl),
-        pair(0, 1),
-        const SizedBox(height: AppSpacing.s),
-        pair(2, 3),
-      ],
-    );
-  }
-}
-
-/// Kartu saran: ikon dalam kotak, label tebal, keterangan singkat.
-class _SuggestionCard extends StatelessWidget {
-  const _SuggestionCard({required this.entry, required this.onTap});
-
-  final (IconData, String, String, String) entry;
-  final ValueChanged<String> onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.ikatara;
-    final (icon, label, prompt, hint) = entry;
-    final radius = BorderRadius.circular(AppRadius.m);
-    return DecoratedBox(
-      decoration: BoxDecoration(borderRadius: radius, boxShadow: c.cardShadow),
-      child: Material(
-        color: c.surface,
-        shape: RoundedRectangleBorder(borderRadius: radius, side: BorderSide(color: c.border)),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: () => onTap(prompt),
-          child: Padding(
-            padding: const EdgeInsets.all(14),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                IkIconTile(icon: icon),
-                const SizedBox(height: AppSpacing.s),
-                Text(label, style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: c.textPrimary, height: 1.3)),
-                const SizedBox(height: 2),
-                Text(hint, style: TextStyle(fontSize: 14, color: c.textSecondary, height: 1.35)),
-              ],
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.l),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: centered ? CrossAxisAlignment.center : CrossAxisAlignment.start,
+        children: [
+          const AgentAvatar(size: 44),
+          const SizedBox(height: AppSpacing.m),
+          Text(
+            name == null ? 'Halo!' : 'Halo, $name',
+            textAlign: centered ? TextAlign.center : TextAlign.start,
+            style: TextStyle(
+              fontSize: 30,
+              fontWeight: FontWeight.w700,
+              height: 1.2,
+              letterSpacing: -0.5,
+              color: c.textPrimary,
             ),
           ),
-        ),
+        ],
       ),
     );
   }
 }
 
-/// Chip saran cepat di atas kolom input (setelah percakapan berjalan).
-/// Labelnya sengaja berbeda dari kartu sapaan supaya tidak terbaca ganda.
-class _QuickPrompts extends StatelessWidget {
-  const _QuickPrompts({required this.onTap});
+/// Tombol ikon bulat berlatar lembut untuk top bar (area sentuh 48dp).
+class _RoundButton extends StatelessWidget {
+  const _RoundButton({required this.tooltip, required this.icon, required this.onPressed});
 
+  final String tooltip;
+  final Widget icon;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.ikatara;
+    return IconButton(
+      tooltip: tooltip,
+      onPressed: onPressed,
+      icon: icon,
+      style: IconButton.styleFrom(
+        fixedSize: const Size.square(48),
+        backgroundColor: c.surfaceMuted,
+        foregroundColor: c.textPrimary,
+        shape: const CircleBorder(),
+      ),
+    );
+  }
+}
+
+/// Chip saran cepat di atas kolom input.
+class _QuickPrompts extends StatelessWidget {
+  const _QuickPrompts({required this.prompts, required this.onTap});
+
+  final List<(IconData, String, String)> prompts;
   final ValueChanged<String> onTap;
 
-  static const prompts = [
+  /// Percakapan baru: (ikon, label, perintah yang dikirim).
+  static const starters = [
+    (FLucideIcons.chartColumn, 'Omzet bulan ini', 'Berapa omzet bulan ini?'),
+    (FLucideIcons.shoppingBag, 'Pesanan baru', 'Ada pesanan baru?'),
+    (FLucideIcons.trophy, 'Produk terlaris', 'Produk terlaris apa?'),
+    (FLucideIcons.trendingUp, 'Lagi tren apa?', 'Lagi tren apa?'),
+  ];
+
+  /// Setelah percakapan berjalan.
+  static const followUps = [
     (FLucideIcons.chartColumn, 'Ringkas omzet', 'Berapa omzet bulan ini?'),
     (FLucideIcons.shoppingBag, 'Cek pesanan', 'Ada pesanan baru?'),
     (FLucideIcons.package, 'Cek stok', 'Produk apa yang stoknya menipis?'),
@@ -511,35 +519,49 @@ class _QuickPrompts extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.ikatara;
-    return SizedBox(
-      height: 56,
-      child: ListView.separated(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.fromLTRB(AppSpacing.s, 4, AppSpacing.s, 4),
-        itemCount: prompts.length,
-        separatorBuilder: (_, _) => const SizedBox(width: AppSpacing.xs),
-        itemBuilder: (_, i) {
-          final (icon, label, prompt) = prompts[i];
-          return Material(
-            color: c.surface,
-            shape: StadiumBorder(side: BorderSide(color: c.border)),
-            clipBehavior: Clip.antiAlias,
-            child: InkWell(
-              onTap: () => onTap(prompt),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 14),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(icon, size: 16, color: c.primary),
-                    const SizedBox(width: 6),
-                    Text(label, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: c.textPrimary)),
-                  ],
-                ),
+    Widget chip((IconData, String, String) entry) {
+      final (icon, label, prompt) = entry;
+      return Material(
+        color: c.surface,
+        shape: StadiumBorder(side: BorderSide(color: c.border)),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: () => onTap(prompt),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 48),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(icon, size: 16, color: c.primary),
+                  const SizedBox(width: 6),
+                  Flexible(
+                    child: Text(label, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: c.textPrimary)),
+                  ),
+                ],
               ),
             ),
-          );
-        },
+          ),
+        ),
+      );
+    }
+
+    // Satu baris (tinggi tetap 56) supaya tidak mendesak daftar pesan di HP kecil.
+    // Row biasa, bukan ListView: hanya 4–5 chip dan semuanya selalu dibangun.
+    return SizedBox(
+      height: 56,
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.fromLTRB(AppSpacing.s, 4, AppSpacing.s, 4),
+        child: Row(
+          children: [
+            for (final (i, p) in prompts.indexed) ...[
+              if (i > 0) const SizedBox(width: AppSpacing.xs),
+              chip(p),
+            ],
+          ],
+        ),
       ),
     );
   }

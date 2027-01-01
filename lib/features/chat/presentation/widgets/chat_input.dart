@@ -122,18 +122,26 @@ class _ChatInputState extends ConsumerState<ChatInput> {
               Container(
                 decoration: BoxDecoration(
                   color: c.surface,
-                  // Radius 24 = kapsul saat satu baris, tetap rapi saat teks
+                  // Radius 28 = kapsul saat satu baris, tetap rapi saat teks
                   // memanjang sampai 4 baris.
-                  borderRadius: BorderRadius.circular(24),
+                  borderRadius: BorderRadius.circular(28),
                   border: Border.all(color: c.border),
                   boxShadow: c.raisedShadow,
                 ),
-                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                padding: const EdgeInsets.all(6),
                 // Input pill chat sengaja tetap TextField + IconButton Material: bentuk pill
                 // mengambang khusus (AGENTS.md §11.1) dan tooltip ikon tidak ada padanannya di FTextField.
                 child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
-                    IconButton(tooltip: 'Lainnya', icon: const Icon(FLucideIcons.plus), onPressed: widget.onPlus),
+                    _CircleButton(
+                      tooltip: 'Lainnya',
+                      icon: FLucideIcons.plus,
+                      background: c.surfaceMuted,
+                      foreground: c.textPrimary,
+                      onPressed: widget.onPlus,
+                    ),
+                    const SizedBox(width: AppSpacing.xs),
                     Expanded(
                       child: TextField(
                         controller: _text,
@@ -149,40 +157,42 @@ class _ChatInputState extends ConsumerState<ChatInput> {
                         textInputAction: TextInputAction.send,
                         minLines: 1,
                         maxLines: 4,
-                        style: TextStyle(fontSize: 16, color: c.textPrimary),
+                        style: TextStyle(fontSize: 17, color: c.textPrimary),
                         decoration: InputDecoration(
                           hintText: _listening ? 'Mendengarkan...' : 'Tanya Ikatara...',
+                          hintStyle: TextStyle(fontSize: 17, color: c.textSecondary),
                           filled: false,
                           border: InputBorder.none,
                           enabledBorder: InputBorder.none,
                           focusedBorder: InputBorder.none,
-                          contentPadding: const EdgeInsets.symmetric(vertical: 12),
+                          contentPadding: const EdgeInsets.symmetric(vertical: 14),
                         ),
                       ),
                     ),
+                    const SizedBox(width: AppSpacing.xs),
+                    // Satu tombol utama bulat di kanan: bicara → berhenti → kirim.
                     if (_listening)
-                      IconButton.filled(
+                      _CircleButton(
                         tooltip: 'Berhenti bicara',
-                        style: IconButton.styleFrom(backgroundColor: c.riskHigh, foregroundColor: c.surface),
-                        icon: const Icon(FLucideIcons.square),
+                        icon: FLucideIcons.square,
+                        background: c.riskHigh,
+                        foreground: c.surface,
                         onPressed: _stopListening,
                       )
                     else if (hasText)
-                      IconButton.filled(
+                      _CircleButton(
                         tooltip: widget.enabled ? 'Kirim' : 'Tunggu jawaban selesai',
-                        style: IconButton.styleFrom(
-                          backgroundColor: c.primary,
-                          foregroundColor: c.onPrimary,
-                          disabledBackgroundColor: c.surfaceMuted,
-                          disabledForegroundColor: c.textSecondary,
-                        ),
-                        icon: const Icon(FLucideIcons.arrowUp),
+                        icon: FLucideIcons.arrowUp,
+                        background: widget.enabled ? c.primary : c.surfaceMuted,
+                        foreground: widget.enabled ? c.onPrimary : c.textSecondary,
                         onPressed: widget.enabled ? _submit : null,
                       )
                     else
-                      IconButton(
+                      _CircleButton(
                         tooltip: 'Bicara',
-                        icon: const Icon(FLucideIcons.mic),
+                        icon: FLucideIcons.mic,
+                        background: c.textPrimary,
+                        foreground: c.surface,
                         onPressed: _listen,
                       ),
                   ],
@@ -194,4 +204,37 @@ class _ChatInputState extends ConsumerState<ChatInput> {
       ),
     );
   }
+}
+
+
+/// Tombol bulat 48dp di dalam pill input.
+class _CircleButton extends StatelessWidget {
+  const _CircleButton({
+    required this.tooltip,
+    required this.icon,
+    required this.background,
+    required this.foreground,
+    required this.onPressed,
+  });
+
+  final String tooltip;
+  final IconData icon;
+  final Color background;
+  final Color foreground;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) => IconButton(
+        tooltip: tooltip,
+        onPressed: onPressed,
+        icon: Icon(icon, size: 22),
+        style: IconButton.styleFrom(
+          fixedSize: const Size.square(48),
+          shape: const CircleBorder(),
+          backgroundColor: background,
+          foregroundColor: foreground,
+          disabledBackgroundColor: background,
+          disabledForegroundColor: foreground,
+        ),
+      );
 }

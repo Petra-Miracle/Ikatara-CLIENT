@@ -5,6 +5,7 @@ import 'package:forui/assets.dart';
 
 import '../../../app/theme.dart';
 import '../../../app/theme_mode.dart';
+import '../../../core/widgets/agent_avatar.dart';
 import 'widgets/sign_in_form.dart';
 import 'widgets/sign_up_form.dart';
 
@@ -188,11 +189,12 @@ class _AuthHeader extends ConsumerWidget {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
+                // Sama dengan ikon aplikasi: monogram "ik" di kotak indigo.
                 DecoratedBox(
-                  decoration: BoxDecoration(color: c.surface, borderRadius: BorderRadius.circular(AppRadius.m)),
-                  child: Padding(
-                    padding: const EdgeInsets.all(6),
-                    child: Image.asset('assets/Icons/Logo-Marks/logo-k.png', width: 36, height: 36),
+                  decoration: BoxDecoration(color: IkataraBrand.indigo, borderRadius: BorderRadius.circular(AppRadius.m)),
+                  child: const Padding(
+                    padding: EdgeInsets.all(6),
+                    child: IkataraMonogram(size: 40, onDark: true),
                   ),
                 ),
                 const SizedBox(width: 12),

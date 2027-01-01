@@ -282,7 +282,7 @@ D:\Ikatara-CLIENT\
 ├── pubspec.yaml
 ├── android/
 ├── assets/
-│   └── icons/                  # logo, app icon, ikon fitur (lihat §11.2)
+│   └── Icons/                  # monogram "ik" (Logo-Marks/), app icon (App/), logo login sosial (Brands/) — lihat §11.2
 ├── lib/
 │   ├── main.dart
 │   ├── app/                    # router, theme, config
@@ -498,7 +498,15 @@ Pesan/perintah atau event (pesanan baru)
 
 ### 11.2 Identitas visual & warna
 
-Sumber identitas: `assets/icons/` (logo K Ikatara + app icon). Semua warna lewat token di `lib/app/theme.dart` (akses lewat `context.ikatara`); **jangan hard-code warna** di widget.
+Sumber identitas: **monogram "ik"** (paket sumber `assets/Icons/New/Ikatara-Monogram-ik.zip`, SVG di `assets/Icons/Logo-Marks/ikatara-monogram-*.svg`, app icon `assets/Icons/App/AppIcon.png`). Batang huruf **i** (mengkudu) = penjual, lengan huruf **k** (indigo) = agen AI yang membentuk kurung kode, titik i diganti **percikan kunyit** = keputusan bersama manusia dan AI. Di aplikasi monogram digambar lewat `IkataraMonogram` / `AgentAvatar` (`lib/core/widgets/agent_avatar.dart`). Semua warna UI lewat token di `lib/app/theme.dart` (akses lewat `context.ikatara`); **jangan hard-code warna** di widget.
+
+| Warna monogram (`IkataraBrand`) | Kode | Dipakai untuk |
+|---|---|---|
+| Mengkudu | `#B5442E` | Batang i di latar terang |
+| Mengkudu terang | `#E0644A` | Batang i di latar gelap/indigo |
+| Indigo | `#1F2347` | Lengan k di latar terang; latar app icon, avatar agen, kotak logo |
+| Kunyit | `#E3A93B` | Percikan; titik animasi berpikir |
+| Krem | `#FAF7F2` | Lengan k di latar gelap/indigo |
 
 | Token | Terang | Gelap |
 |---|---|---|
@@ -519,13 +527,14 @@ Sumber identitas: `assets/icons/` (logo K Ikatara + app icon). Semua warna lewat
 | MEDIUM | `#8A5A00` | `#F5B544` | tangan · "Perlu persetujuan" |
 | HIGH | `#B3261E` | `#F2836B` | perisai · "Konfirmasi ganda" |
 
-1. **Gradasi brand** `#46A4E8 → #4E48DC → #EE762F` **hanya** untuk logo, ikon agen, teks sapaan, dan splash.
+1. **Warna monogram** (`IkataraBrand`) **hanya** untuk logo, avatar agen, dan animasi berpikir, bukan untuk teks, tombol, atau status. Gradasi lama `#46A4E8 → #4E48DC → #EE762F` (`BrandGradient`) hanya tersisa untuk teks sapaan; jangan dipakai di elemen baru.
 2. Oranye murni `#EE762F` dan biru langit `#46A4E8` **dilarang** untuk teks/tombol di mode terang (kontras di atas putih < 3). Oranye tidak dipakai untuk status, supaya tidak tertukar dengan warna risiko.
 3. Badge risiko **selalu** warna + ikon + label teks, tidak mengandalkan warna saja.
 4. Chip marketplace: label teks + titik warna, **tanpa logo resmi marketplace**.
 5. Ikon UI berupa ikon garis satu warna (Forui/Lucide) yang diwarnai lewat tema.
 6. Aset gambar buatan AI dicatat di `ASSETS_CREDITS.md` dan Surat Pernyataan Orisinalitas.
-7. **Menunggu keputusan tim:** bentuk bintang 4 sudut di logo (vs. belah ketupat bermotif tenun). Sampai diputuskan, jangan menambah bentuk sparkle/bintang baru di elemen UI lain.
+7. **Aturan pakai monogram:** beri ruang kosong di sekeliling logo minimal setinggi percikan; di bawah 48 px pakai versi **kecil** (titik belah ketupat, garis lebih tebal); jangan mengubah warna, memutar, atau meregangkan logo. Percikan kunyit **hanya** milik monogram (boleh berputar di avatar saat agen bekerja); jangan menambah bentuk sparkle/bintang di elemen UI lain.
+8. **Animasi berpikir** (`IkataraThinkingIndicator`): avatar berputar + teks status berkilau + tiga titik; kerangka jawaban muncul setelah 3 detik; langkah agen hanya ditampilkan bila datanya nyata dari backend (jangan mengarang langkah). Semua animasi berhenti saat "kurangi animasi" aktif.
 
 ---
 

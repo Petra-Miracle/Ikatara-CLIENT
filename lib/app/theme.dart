@@ -292,6 +292,27 @@ class BrandGradient {
         );
 }
 
+/// Warna monogram "ik" (assets/Icons/New/Ikatara-Monogram-ik.zip). HANYA untuk
+/// logo dan ikon agen; jangan dipakai untuk teks, tombol, atau status.
+class IkataraBrand {
+  const IkataraBrand._();
+
+  /// Batang huruf i di latar terang.
+  static const mengkudu = Color(0xFFB5442E);
+
+  /// Batang huruf i di latar gelap.
+  static const mengkuduLight = Color(0xFFE0644A);
+
+  /// Lengan huruf k di latar terang; latar ikon aplikasi & avatar agen.
+  static const indigo = Color(0xFF1F2347);
+
+  /// Percikan (titik huruf i).
+  static const kunyit = Color(0xFFE3A93B);
+
+  /// Lengan huruf k di latar gelap.
+  static const krem = Color(0xFFFAF7F2);
+}
+
 /// Warna layar Masuk/Daftar. Semua dari token; gradasi memakai `primary` →
 /// `secondary` (biru → violet), BUKAN gradasi brand yang khusus untuk logo
 /// (AGENTS.md §11.2 butir 1). Teks di atas gradasi memakai `onPrimary`.

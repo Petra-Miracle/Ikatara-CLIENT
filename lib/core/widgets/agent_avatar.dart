@@ -4,9 +4,100 @@ import 'package:flutter/material.dart';
 
 import '../../app/theme.dart';
 
-/// Ikon agen: belah ketupat bergradasi brand (motif garis tenun sederhana).
-/// Berputar pelan saat [working] = true. Sengaja bukan bentuk sparkle
-/// (AGENTS.md §11.2 butir 7).
+/// Monogram "ik" Ikatara (assets/Icons/New/Ikatara-Monogram-ik.zip):
+/// batang i (mengkudu, penjual) + lengan k (agen AI) + percikan kunyit.
+///
+/// Digambar dengan kode (geometri sama persis dengan SVG di
+/// `assets/Icons/Logo-Marks/`) supaya percikannya bisa dianimasikan.
+/// Di bawah 48 px memakai versi "kecil" (titik belah ketupat, garis lebih
+/// tebal), sesuai aturan pakai logo.
+class IkataraMonogram extends StatelessWidget {
+  const IkataraMonogram({super.key, this.size = 48, this.onDark = false, this.sparkPhase = 0, this.small});
+
+  final double size;
+
+  /// true: warna untuk latar gelap/indigo (batang mengkudu terang, lengan krem).
+  final bool onDark;
+
+  /// 0..1: fase putaran percikan (animasi "berpikir"). 0 = diam.
+  final double sparkPhase;
+
+  /// Paksa versi kecil/besar. null = otomatis (kecil bila di bawah 48 px).
+  final bool? small;
+
+  @override
+  Widget build(BuildContext context) => CustomPaint(
+        size: Size.square(size),
+        painter: MonogramPainter(onDark: onDark, small: small ?? size < 48, phase: sparkPhase),
+      );
+}
+
+class MonogramPainter extends CustomPainter {
+  const MonogramPainter({required this.onDark, required this.small, this.phase = 0});
+
+  final bool onDark;
+  final bool small;
+  final double phase;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final stem = onDark ? IkataraBrand.mengkuduLight : IkataraBrand.mengkudu;
+    final arm = onDark ? IkataraBrand.krem : IkataraBrand.indigo;
+    final w = small ? 20.0 : 18.0;
+    canvas
+      ..save()
+      ..scale(size.width / 120)
+      ..translate(-5, 0)
+      // Batang i.
+      ..drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(31, 46, w, 58), Radius.circular(w / 2)), Paint()..color = stem)
+      // Lengan k.
+      ..drawPath(
+        Path()
+          ..moveTo(90, 46)
+          ..lineTo(small ? 60 : 58, 75)
+          ..lineTo(90, 104),
+        Paint()
+          ..color = arm
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = w
+          ..strokeCap = StrokeCap.round
+          ..strokeJoin = StrokeJoin.round,
+      );
+    final spark = Paint()..color = IkataraBrand.kunyit;
+    if (small) {
+      // Titik belah ketupat untuk ukuran kecil.
+      canvas
+        ..save()
+        ..translate(41, 25)
+        ..rotate(math.pi / 4)
+        ..drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(-11, -11, 22, 22), const Radius.circular(4)), spark)
+        ..restore();
+    } else {
+      // Percikan: berputar 90° dan membesar di tengah siklus saat [phase] > 0.
+      final path = Path()
+        ..moveTo(0, -15)
+        ..cubicTo(1.8, -3.6, 3.6, -1.8, 15, 0)
+        ..cubicTo(3.6, 1.8, 1.8, 3.6, 0, 15)
+        ..cubicTo(-1.8, 3.6, -3.6, 1.8, -15, 0)
+        ..cubicTo(-3.6, -1.8, -1.8, -3.6, 0, -15)
+        ..close();
+      canvas
+        ..save()
+        ..translate(40, 25)
+        ..rotate(Curves.easeInOut.transform(phase) * math.pi / 2)
+        ..scale(1 + 0.3 * math.sin(math.pi * phase))
+        ..drawPath(path, spark)
+        ..restore();
+    }
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(MonogramPainter old) => old.onDark != onDark || old.small != small || old.phase != phase;
+}
+
+/// Ikon agen: monogram di lingkaran indigo. Saat [working], percikan berputar
+/// dan lingkaran berpendar kunyit. Berhenti bila "kurangi animasi" aktif.
 class AgentAvatar extends StatefulWidget {
   const AgentAvatar({super.key, this.size = 24, this.working = false});
 
@@ -18,14 +109,12 @@ class AgentAvatar extends StatefulWidget {
 }
 
 class _AgentAvatarState extends State<AgentAvatar> with SingleTickerProviderStateMixin {
-  // Hanya dibuat bila perlu berputar (hemat ticker untuk ikon statis).
+  // Hanya dibuat bila perlu bergerak (hemat ticker untuk ikon statis).
   AnimationController? _spin;
 
   AnimationController _ensureSpin() =>
-      _spin ??= AnimationController(vsync: this, duration: const Duration(seconds: 2));
+      _spin ??= AnimationController(vsync: this, duration: const Duration(milliseconds: 1400));
 
-  /// Putar hanya bila agen sedang bekerja DAN pengguna tidak meminta
-  /// pengurangan animasi (aksesibilitas, prefers-reduced-motion).
   bool get _shouldSpin => widget.working && !MediaQuery.disableAnimationsOf(context);
 
   void _syncSpin() {
@@ -51,48 +140,36 @@ class _AgentAvatarState extends State<AgentAvatar> with SingleTickerProviderStat
     super.dispose();
   }
 
+  Widget _face(double t) {
+    final s = widget.size;
+    final glow = _shouldSpin ? 0.35 + 0.55 * math.sin(math.pi * t) : 0.0;
+    return Container(
+      width: s,
+      height: s,
+      decoration: BoxDecoration(
+        color: IkataraBrand.indigo,
+        shape: BoxShape.circle,
+        boxShadow: [
+          if (glow > 0)
+            BoxShadow(color: IkataraBrand.kunyit.withValues(alpha: glow * 0.6), blurRadius: s * 0.4, spreadRadius: 1),
+        ],
+      ),
+      padding: EdgeInsets.all(s * 0.12),
+      // Saat bergerak selalu versi percikan (yang berputar), supaya bentuknya tidak berganti.
+      child: IkataraMonogram(size: s * 0.76, onDark: true, sparkPhase: t, small: !_shouldSpin && s * 0.76 < 48),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final mark = CustomPaint(size: Size.square(widget.size), painter: _DiamondPainter(context.ikatara.surface));
     return Semantics(
       label: widget.working ? 'Ikatara sedang bekerja' : 'Ikatara',
       excludeSemantics: true,
-      child: _shouldSpin ? RotationTransition(turns: _ensureSpin(), child: mark) : mark,
+      child: _shouldSpin
+          ? AnimatedBuilder(animation: _ensureSpin(), builder: (_, _) => _face(_spin!.value))
+          : _face(0),
     );
   }
-}
-
-class _DiamondPainter extends CustomPainter {
-  _DiamondPainter(this.inner);
-
-  final Color inner;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final s = size.width;
-    final center = Offset(s / 2, s / 2);
-    Path diamond(double r) => Path()
-      ..moveTo(center.dx, center.dy - r)
-      ..lineTo(center.dx + r, center.dy)
-      ..lineTo(center.dx, center.dy + r)
-      ..lineTo(center.dx - r, center.dy)
-      ..close();
-
-    final rect = Offset.zero & size;
-    canvas.drawPath(diamond(s / 2), Paint()..shader = BrandGradient.linear.createShader(rect));
-    // Belah ketupat dalam: garis tenun.
-    canvas.drawPath(diamond(s * 0.22), Paint()..color = inner);
-    canvas.drawPath(
-      diamond(s * 0.36),
-      Paint()
-        ..color = inner
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = math.max(1, s * 0.06),
-    );
-  }
-
-  @override
-  bool shouldRepaint(_DiamondPainter old) => old.inner != inner;
 }
 
 /// Teks bergradasi brand (hanya untuk sapaan, AGENTS.md §11.2 butir 1).

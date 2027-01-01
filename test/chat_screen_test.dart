@@ -32,7 +32,7 @@ void main() {
 
   final chatList = find.descendant(of: find.byKey(ChatScreen.listKey), matching: find.byType(Scrollable)).first;
 
-  testWidgets('layar awal: sapaan dengan nama akun, 4 kartu saran, input, tanpa bottom nav', (tester) async {
+  testWidgets('layar awal: sapaan dengan nama akun, 4 chip saran, input, tanpa bottom nav', (tester) async {
     await pump(tester);
     expect(find.text('Halo, Mama Ria'), findsOneWidget);
     for (final s in ['Omzet bulan ini', 'Pesanan baru', 'Produk terlaris', 'Lagi tren apa?']) {
@@ -50,7 +50,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('kartu saran → POST /chat → kartu omzet + timeline langkah dari backend', (tester) async {
+  testWidgets('chip saran → POST /chat → kartu omzet + timeline langkah dari backend', (tester) async {
     final (container, fakes) = await pump(tester);
     fakes.chat.replies.add(reply(
       [agentCard('sales_summary', salesSummaryPayload, text: 'Omzet Desember naik 14%.')],
